@@ -520,6 +520,28 @@ Matériel & GPU NVIDIA GeForce RTX 3060 Laptop, PyTorch 2.11, Segmentation Model
 \end{tabularx}
 \end{table}
 
+\begin{table}[H]
+\centering\small
+\caption{Réglages et déroulement de l'entraînement par modèle (moyenne $\pm$ écart-type sur 5 graines). Tous les autres hyperparamètres sont communs (tableau précédent) \rem{5}.}
+\label{tab:hyper-modeles}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+& & \multicolumn{2}{c}{BUSI} & \multicolumn{2}{c}{Kvasir-SEG} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Modèle & Taux d'appr. & Meilleure époque & Dice val. & Meilleure époque & Dice val. \\
+\midrule
+CNN simple & $10^{-3}$ & 25,8\,{\footnotesize$\pm$}\,9,2 & 0,669\,{\footnotesize$\pm$}\,0,016 & 37,8\,{\footnotesize$\pm$}\,5,5 & 0,801\,{\footnotesize$\pm$}\,0,007 \\
+U-Net & $10^{-4}$ & 27,2\,{\footnotesize$\pm$}\,12,3 & 0,751\,{\footnotesize$\pm$}\,0,025 & 17,8\,{\footnotesize$\pm$}\,5,0 & 0,894\,{\footnotesize$\pm$}\,0,010 \\
+U-Net++ & $10^{-4}$ & 24,2\,{\footnotesize$\pm$}\,10,9 & 0,734\,{\footnotesize$\pm$}\,0,016 & 15,0\,{\footnotesize$\pm$}\,7,0 & 0,893\,{\footnotesize$\pm$}\,0,008 \\
+Attention U-Net & $10^{-4}$ & 15,6\,{\footnotesize$\pm$}\,6,7 & 0,741\,{\footnotesize$\pm$}\,0,025 & 26,2\,{\footnotesize$\pm$}\,8,1 & 0,896\,{\footnotesize$\pm$}\,0,004 \\
+DeepLabV3+ & $10^{-4}$ & 16,6\,{\footnotesize$\pm$}\,2,6 & 0,748\,{\footnotesize$\pm$}\,0,013 & 24,0\,{\footnotesize$\pm$}\,12,5 & 0,900\,{\footnotesize$\pm$}\,0,007 \\
+SegFormer & $10^{-4}$ & 18,0\,{\footnotesize$\pm$}\,11,5 & 0,758\,{\footnotesize$\pm$}\,0,031 & 36,0\,{\footnotesize$\pm$}\,10,3 & 0,926\,{\footnotesize$\pm$}\,0,004 \\
+\midrule
+\multicolumn{6}{@{}p{0.97\linewidth}}{\footnotesize Otsu : flou 3, nettoyage 9, plus grande zone hors bord (BUSI, Dice val. 0,201) ; zones claires, flou 3, nettoyage 9 (Kvasir-SEG, 0,342).}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
 \textbf{Graines \rem{12}.} Le découpage reste fixe ; la graine change l'initialisation des nouvelles couches, l'augmentation et l'ordre des images. Soit 60 entraînements : 6 réseaux × 5 graines × 2 jeux. On garde les poids de l'époque au meilleur Dice de validation.
 
 
@@ -685,6 +707,8 @@ Tous les réseaux sont prudents : ils colorient très peu de fond à tort, mais 
 \label{fig:categories}
 \end{figure}
 
+Les tableaux~\ref{tab:cat-busi} et~\ref{tab:cat-kvasir} (annexe) donnent, pour chaque modèle et chaque catégorie, le Dice, l'IoU, la précision, le rappel et le F1.
+
 Les tumeurs malignes sont les plus difficiles (Dice de 0,59 à 0,69, contre 0,73 à 0,82 pour les bénignes) : elles sont plus grandes, ont des contours irréguliers et produisent souvent des ombres acoustiques. C'est là que SegFormer gagne le plus (0,686 contre 0,633 à 0,651 pour les réseaux ResNet34), grâce à l'auto-attention qui exploite le contexte global. Sur Kvasir-SEG, les petits polypes sont les plus difficiles (0,87 à 0,89, contre 0,91 à 0,93 pour les moyens), car quelques pixels de contour mal classés pèsent lourd sur une petite surface.
 
 \subsection{Types d'erreurs}
@@ -814,10 +838,10 @@ N° & Remarque & Réponse apportée & Où \\
 2 & Vérifier l'absence de fuite & découpage par groupe de quasi-doublons (figure~\ref{fig:split}) + 3 contrôles automatiques & § 3 \\
 3 & Détailler le prétraitement & tableau des opérations et de leur raison & § 4 \\
 4 & Présenter les architectures & schéma commun, schéma des 4 variantes, couches et paramètres & § 5 \\
-5 & Hyperparamètres de chaque modèle & tableau commun, taux d'apprentissage choisi sur la validation & § 6 \\
+5 & Hyperparamètres de chaque modèle & tableau commun + tableau par modèle (taux d'apprentissage, meilleure époque, Dice de validation) & § 6 \\
 6 & Courbes de perte, Dice et IoU & courbes moyenne $\pm$ écart-type par modèle et par jeu & § 7, annexe \\
 7 & Ajouter Attention U-Net, DeepLabV3+, SegFormer & 3 modèles ajoutés, 7 algorithmes au total & § 5 \\
-8 & Dice, IoU, précision, rappel, F1 par modèle et catégorie & tableaux par modèle, figure par catégorie & § 7, § 8.1 \\
+8 & Dice, IoU, précision, rappel, F1 par modèle et catégorie & tableaux par modèle, figure et tableaux complets par catégorie (avec F1) & § 7, § 8.1, annexe \\
 9 & Vérifier le mAP, harmoniser Otsu & mAP vérifié sur des cas tests + variante par instances ; Otsu réglé sur la validation de chaque jeu & § 6 \\
 10 & Visualisations image / masque réel / prédits & comparaisons visuelles des 7 algorithmes & annexe \\
 11 & Analyse des erreurs & lésions manquées, fausses alertes, pixels manqués & § 8.2 \\
@@ -887,10 +911,56 @@ SegFormer est le modèle le plus précis sur les deux jeux (Dice 0,781 et 0,916)
 % =====================================================================
 \newpage
 \appendix
-\section*{Annexe --- Figures complémentaires}
-\addcontentsline{toc}{section}{Annexe --- Figures complémentaires}
+\section*{Annexe --- Tableaux et figures complémentaires}
+\addcontentsline{toc}{section}{Annexe --- Tableaux et figures complémentaires}
 
-Les figures ci-dessous proviennent du notebook 04, exécuté sur les 60 réseaux entraînés.
+Les tableaux et figures ci-dessous proviennent du notebook 04, exécuté sur les 60 réseaux entraînés.
+
+\subsection*{Tableaux détaillés par catégorie}
+
+\begin{table}[H]
+\centering
+\caption{BUSI : métriques de test par catégorie (moyenne sur 5 graines ; écarts-types dans \texttt{outputs/v2/}). Sur les images normales, chaque métrique vaut 1 si l'image est laissée vide, 0 sinon ; le rappel n'y est pas défini \rem{8}.}
+\label{tab:cat-busi}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{Bénigne (62 img.)}} & \multicolumn{5}{c}{\textbf{Maligne (31 img.)}} & \multicolumn{5}{c}{\textbf{Normale (18 img.)}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-11} \cmidrule(lr){12-16}
+Modèle & Dice & IoU & Préc. & Rapp. & F1 & Dice & IoU & Préc. & Rapp. & F1 & Dice & IoU & Préc. & Rapp. & F1 \\
+\midrule
+Otsu & 0,096 & 0,076 & 0,199 & 0,095 & 0,096 & 0,124 & 0,088 & 0,413 & 0,091 & 0,124 & 0,000 & 0,000 & 0,000 & --- & 0,000 \\
+CNN simple & 0,734 & 0,636 & 0,719 & 0,816 & 0,734 & 0,586 & 0,462 & 0,770 & 0,532 & 0,586 & 0,711 & 0,711 & 0,711 & --- & 0,711 \\
+U-Net & 0,811 & 0,740 & 0,815 & 0,841 & 0,811 & 0,633 & 0,531 & 0,749 & 0,589 & 0,633 & 0,678 & 0,678 & 0,678 & --- & 0,678 \\
+U-Net++ & 0,819 & 0,747 & 0,825 & 0,852 & 0,819 & 0,651 & 0,545 & 0,786 & 0,611 & 0,651 & 0,711 & 0,711 & 0,711 & --- & 0,711 \\
+Attention U-Net & 0,809 & 0,734 & 0,810 & 0,860 & 0,809 & 0,638 & 0,536 & 0,735 & 0,623 & 0,638 & 0,656 & 0,656 & 0,656 & --- & 0,656 \\
+DeepLabV3+ & 0,810 & 0,736 & 0,815 & 0,841 & 0,810 & 0,644 & 0,538 & 0,773 & 0,612 & 0,644 & 0,678 & 0,678 & 0,678 & --- & 0,678 \\
+SegFormer & 0,817 & 0,740 & 0,806 & 0,863 & 0,817 & 0,686 & 0,580 & 0,766 & 0,668 & 0,686 & 0,822 & 0,822 & 0,822 & --- & 0,822 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{table}[H]
+\centering
+\caption{Kvasir-SEG : métriques de test par taille de polype (terciles de la surface), moyenne sur 5 graines \rem{8}.}
+\label{tab:cat-kvasir}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lrrrrrrrrrrrrrrr@{}}
+\toprule
+ & \multicolumn{5}{c}{\textbf{Petits (50 img.)}} & \multicolumn{5}{c}{\textbf{Moyens (50 img.)}} & \multicolumn{5}{c}{\textbf{Grands (50 img.)}} \\
+\cmidrule(lr){2-6} \cmidrule(lr){7-11} \cmidrule(lr){12-16}
+Modèle & Dice & IoU & Préc. & Rapp. & F1 & Dice & IoU & Préc. & Rapp. & F1 & Dice & IoU & Préc. & Rapp. & F1 \\
+\midrule
+Otsu & 0,135 & 0,074 & 0,075 & 0,896 & 0,135 & 0,298 & 0,179 & 0,182 & 0,918 & 0,298 & 0,601 & 0,450 & 0,501 & 0,867 & 0,601 \\
+CNN simple & 0,762 & 0,658 & 0,737 & 0,842 & 0,762 & 0,833 & 0,744 & 0,868 & 0,833 & 0,833 & 0,787 & 0,686 & 0,935 & 0,725 & 0,787 \\
+U-Net & 0,867 & 0,799 & 0,841 & 0,927 & 0,867 & 0,914 & 0,856 & 0,912 & 0,936 & 0,914 & 0,891 & 0,828 & 0,959 & 0,860 & 0,891 \\
+U-Net++ & 0,873 & 0,808 & 0,864 & 0,910 & 0,873 & 0,915 & 0,858 & 0,920 & 0,930 & 0,915 & 0,881 & 0,816 & 0,950 & 0,852 & 0,881 \\
+Attention U-Net & 0,879 & 0,816 & 0,863 & 0,923 & 0,879 & 0,918 & 0,862 & 0,924 & 0,929 & 0,918 & 0,887 & 0,823 & 0,966 & 0,848 & 0,887 \\
+DeepLabV3+ & 0,870 & 0,796 & 0,850 & 0,925 & 0,870 & 0,923 & 0,867 & 0,921 & 0,940 & 0,923 & 0,894 & 0,830 & 0,955 & 0,866 & 0,894 \\
+SegFormer & 0,891 & 0,828 & 0,876 & 0,928 & 0,891 & 0,934 & 0,884 & 0,935 & 0,943 & 0,934 & 0,922 & 0,871 & 0,957 & 0,909 & 0,922 \\
+\bottomrule
+\end{tabular}}
+\end{table}
 
 \begin{figure}[H]
 \centering
