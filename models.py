@@ -10,6 +10,9 @@ et renvoient des logits (N, 1, 256, 256) : sigmoid(logits) > 0,5 = pixel de lés
     attention_unet  Attention U-Net (Oktay et al., 2018) : portes d'attention sur les skip connections, même encodeur
     deeplabv3plus   DeepLabV3+, même encodeur (convolutions dilatées ASPP)
     segformer       SegFormer, encodeur Mix Transformer MiT-B2 pré-entraîné ImageNet
+
+Ablation (remarques de la partie deep learning, ablations.py) :
+    resnet_sans_saut  même encodeur ResNet34 et même décodeur que U-Net, mais SANS connexion de saut
 """
 import torch
 import torch.nn as nn
@@ -17,10 +20,12 @@ import torch.nn.functional as F
 import segmentation_models_pytorch as smp
 
 MODELES = ["cnn_simple", "unet", "unetpp", "attention_unet", "deeplabv3plus", "segformer"]
+MODELES_ABLATION = ["resnet_sans_saut"]   # hors de run_all.py : utilisé seulement par ablations.py
 
 NOMS = {
     "cnn_simple": "CNN simple", "unet": "U-Net", "unetpp": "U-Net++",
     "attention_unet": "Attention U-Net", "deeplabv3plus": "DeepLabV3+", "segformer": "SegFormer",
+    "resnet_sans_saut": "ResNet34 sans saut",
 }
 
 # Learning rate par défaut de chaque modèle (choisi sur la validation : notebooks 02, 03 et run_all --lrs)
@@ -31,6 +36,7 @@ LR_DEFAUT = {
     "attention_unet": 1e-4,
     "deeplabv3plus": 1e-4,
     "segformer": 1e-4,
+    "resnet_sans_saut": 1e-4,
 }
 
 
@@ -121,6 +127,29 @@ class AttentionUNet(nn.Module):
         return self.tete(y)
 
 
+class ResNetSansSaut(nn.Module):
+    """Ablation : même encodeur ResNet34 et mêmes blocs de décodeur que U-Net, mais AUCUNE connexion de saut.
+
+    Comparé à U-Net (même encodeur, même décodeur, même pré-entraînement ou non), il isole l'effet des connexions
+    de saut ; comparé au CNN simple (aucun saut, aucun pré-entraînement), il isole l'effet de la taille du réseau.
+    """
+
+    def __init__(self, encoder_weights="imagenet", in_channels=3, decoder_channels=(256, 128, 64, 32, 16)):
+        super().__init__()
+        self.encoder = smp.encoders.get_encoder("resnet34", in_channels=in_channels, depth=5, weights=encoder_weights)
+        ch = list(self.encoder.out_channels)
+        entrees = [ch[-1]] + list(decoder_channels[:-1])
+        self.blocs = nn.ModuleList(
+            [BlocDecodeurAttention(i, 0, o) for i, o in zip(entrees, decoder_channels)])   # 0 = pas de saut
+        self.tete = nn.Conv2d(decoder_channels[-1], 1, 3, padding=1)
+
+    def forward(self, x):
+        y = self.encoder(x)[-1]          # seule la sortie la plus profonde (8 x 8) est utilisée
+        for bloc in self.blocs:
+            y = bloc(y)
+        return self.tete(y)
+
+
 # ---------------------------------------------------------------- fabrique
 def creer_modele(nom, pretrained=True):
     """Construit le réseau `nom`. pretrained=False : poids aléatoires (tests rapides, sans téléchargement)."""
@@ -137,7 +166,9 @@ def creer_modele(nom, pretrained=True):
         return smp.DeepLabV3Plus("resnet34", encoder_weights=w, in_channels=3, classes=1)
     if nom == "segformer":
         return smp.Segformer("mit_b2", encoder_weights=w, in_channels=3, classes=1)
-    raise ValueError(f"Modèle inconnu : {nom}. Choix : {MODELES}")
+    if nom == "resnet_sans_saut":
+        return ResNetSansSaut(encoder_weights=w, in_channels=3)
+    raise ValueError(f"Modèle inconnu : {nom}. Choix : {MODELES + MODELES_ABLATION}")
 
 
 def complexite(modele):
@@ -151,7 +182,7 @@ if __name__ == "__main__":
     # python models.py  -> tableau de complexité des 6 réseaux (pour le rapport)
     import pandas as pd
     lignes = []
-    for nom in MODELES:
+    for nom in MODELES + MODELES_ABLATION:
         m = creer_modele(nom, pretrained=False).eval()
         with torch.no_grad():
             sortie = m(torch.zeros(1, 3, 256, 256))

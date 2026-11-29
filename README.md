@@ -196,6 +196,23 @@ python train.py --dataset kvasir --modele unet --limite 16 --epoques 2 --sans-pr
 
 Chaque entraînement écrit dans `runs/<dataset>/<modele>/graine<g>/` : `historique.csv` (pertes, Dice et IoU par époque), `resume.json` (configuration, scores, temps, mémoire GPU, paramètres) et `best.pth` (poids).
 
+### Expériences complémentaires (remarques de la partie deep learning)
+
+```bash
+# 1) Taux d'apprentissage des réseaux entraînés de zéro, choisi sur la validation (12 entraînements)
+python ablations.py reglage
+# 2) Effet du pré-entraînement, des connexions de saut et de la taille : U-Net, SegFormer et ResNet34 sans saut, de zéro (30)
+python ablations.py pretrain
+# 3) Effet du volume de données : U-Net et U-Net++ sur 25 % et 50 % de l'entraînement, graines 0 à 2 (24)
+python ablations.py volume
+# ou les trois d'affilée (environ 5 à 6 h sur un RTX 3060), avec reprise automatique
+python ablations.py tout
+# Test rapide sans GPU ni téléchargement
+python ablations.py tout --limite 64 --epoques 2 --graines 0 --graines-volume 0 --sans-telechargement
+```
+
+Puis `05_ablations.ipynb` : évaluation des nouveaux réseaux sur le test (mesure seulement, aucun choix), échelle d'ablation, effet du volume de données, cartes et sélectivité des portes d'attention. Sorties dans `outputs/v3/`.
+
 ## 8. Structure du dépôt
 
 ```
@@ -206,12 +223,15 @@ medvision-smart/
 ├── 03_unet_unetpp.ipynb          U-Net et U-Net++ (étape 1)
 ├── 04_evaluation.ipynb           évaluation finale (v2) : test, 5 graines, statistiques, erreurs, coûts
 ├── 04_evaluation_etape1.ipynb    archive de l'étape 1 (une graine, BUSI)
-├── models.py                     les 6 réseaux + complexité
+├── 05_ablations.ipynb            expériences complémentaires : pré-entraînement, volume de données, attention
+├── models.py                     les 6 réseaux + ResNet34 sans saut (ablation) + complexité
 ├── train.py                      entraînement d'un modèle
 ├── run_all.py                    toutes les expériences (reprise automatique)
+├── ablations.py                  expériences complémentaires (reprise automatique)
 ├── utils.py                      lecture des données, métriques communes
 ├── splits.csv / splits_kvasir.csv  découpages officiels (ne jamais les refaire)
 ├── requirements.txt
+├── rapport/                      rapport technique LaTeX (source, PDF, figures)
 └── outputs/                      figures et tableaux
 ```
 
