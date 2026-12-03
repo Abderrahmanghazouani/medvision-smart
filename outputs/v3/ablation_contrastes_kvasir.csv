@@ -1,0 +1,7 @@
+facteur,gain de Dice,IC 95 %,"images améliorées / dégradées (|Δ| > 0,01)",p (Holm),significatif
+taille / encodeur profond (A → B),-0.024,[-0.043 ; -0.004],45 / 79,0.0182,oui
+connexions de saut (B → C),-0.013,[-0.031 ; +0.004],69 / 59,0.8358,non
+"pré-entraînement, U-Net (C → D)",+0.134,[+0.103 ; +0.168],118 / 11,0.0000,oui
+"pré-entraînement, SegFormer",+0.140,[+0.111 ; +0.172],129 / 8,0.0000,oui
+"SegFormer vs U-Net, tous deux de zéro",+0.018,[-0.005 ; +0.043],64 / 54,0.2375,non
+"SegFormer vs U-Net, tous deux pré-entraînés",+0.025,[+0.014 ; +0.036],73 / 21,0.0000,oui

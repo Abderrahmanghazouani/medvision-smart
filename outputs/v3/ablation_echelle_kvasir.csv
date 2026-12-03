@@ -1,0 +1,7 @@
+configuration,paramètres (M),graines,Dice,IoU
+"A. CNN simple, de zéro",1.75,5,0.794 ± 0.005,0.696 ± 0.005
+"B. ResNet34 sans saut, de zéro",23.64,5,0.770 ± 0.034,0.672 ± 0.035
+"C. U-Net, de zéro",24.44,5,0.757 ± 0.028,0.667 ± 0.032
+"D. U-Net, pré-entraîné",24.44,5,0.891 ± 0.007,0.828 ± 0.009
+"SegFormer, de zéro",24.72,5,0.775 ± 0.005,0.685 ± 0.006
+"SegFormer, pré-entraîné",24.72,5,0.916 ± 0.005,0.861 ± 0.005

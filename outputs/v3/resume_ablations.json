@@ -1,0 +1,260 @@
+{
+  "busi": {
+    "echelle": {
+      "A. CNN simple, de zéro": {
+        "paramètres (M)": 1.75,
+        "graines": 5,
+        "Dice": "0.689 ± 0.017",
+        "IoU": "0.600 ± 0.017"
+      },
+      "B. ResNet34 sans saut, de zéro": {
+        "paramètres (M)": 23.64,
+        "graines": 5,
+        "Dice": "0.688 ± 0.028",
+        "IoU": "0.607 ± 0.033"
+      },
+      "C. U-Net, de zéro": {
+        "paramètres (M)": 24.44,
+        "graines": 5,
+        "Dice": "0.647 ± 0.027",
+        "IoU": "0.569 ± 0.029"
+      },
+      "D. U-Net, pré-entraîné": {
+        "paramètres (M)": 24.44,
+        "graines": 5,
+        "Dice": "0.740 ± 0.018",
+        "IoU": "0.672 ± 0.020"
+      },
+      "SegFormer, de zéro": {
+        "paramètres (M)": 24.72,
+        "graines": 5,
+        "Dice": "0.604 ± 0.025",
+        "IoU": "0.517 ± 0.031"
+      },
+      "SegFormer, pré-entraîné": {
+        "paramètres (M)": 24.72,
+        "graines": 5,
+        "Dice": "0.781 ± 0.026",
+        "IoU": "0.709 ± 0.032"
+      }
+    },
+    "contrastes": {
+      "taille / encodeur profond (A → B)": {
+        "gain de Dice": "-0.001",
+        "IC 95 %": "[-0.035 ; +0.033]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "50 / 42",
+        "p (Holm)": "1.0000",
+        "significatif": "non"
+      },
+      "connexions de saut (B → C)": {
+        "gain de Dice": "-0.041",
+        "IC 95 %": "[-0.083 ; -0.006]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "53 / 40",
+        "p (Holm)": "1.0000",
+        "significatif": "non"
+      },
+      "pré-entraînement, U-Net (C → D)": {
+        "gain de Dice": "+0.093",
+        "IC 95 %": "[+0.052 ; +0.136]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "67 / 24",
+        "p (Holm)": "0.0000",
+        "significatif": "oui"
+      },
+      "pré-entraînement, SegFormer": {
+        "gain de Dice": "+0.178",
+        "IC 95 %": "[+0.130 ; +0.231]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "84 / 14",
+        "p (Holm)": "0.0000",
+        "significatif": "oui"
+      },
+      "SegFormer vs U-Net, tous deux de zéro": {
+        "gain de Dice": "-0.043",
+        "IC 95 %": "[-0.077 ; -0.010]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "34 / 63",
+        "p (Holm)": "0.0254",
+        "significatif": "oui"
+      },
+      "SegFormer vs U-Net, tous deux pré-entraînés": {
+        "gain de Dice": "+0.042",
+        "IC 95 %": "[+0.011 ; +0.075]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "38 / 36",
+        "p (Holm)": "0.7797",
+        "significatif": "non"
+      }
+    },
+    "volume": {
+      "25 %": {
+        "U-Net": "0.707 ± 0.039",
+        "U-Net++": "0.658 ± 0.027",
+        "U-Net++ − U-Net": "-0.049",
+        "p (Wilcoxon)": "0.009"
+      },
+      "50 %": {
+        "U-Net": "0.711 ± 0.046",
+        "U-Net++": "0.685 ± 0.025",
+        "U-Net++ − U-Net": "-0.026",
+        "p (Wilcoxon)": "0.980"
+      },
+      "100 %": {
+        "U-Net": "0.748 ± 0.020",
+        "U-Net++": "0.756 ± 0.031",
+        "U-Net++ − U-Net": "+0.008",
+        "p (Wilcoxon)": "0.726"
+      }
+    }
+  },
+  "kvasir": {
+    "echelle": {
+      "A. CNN simple, de zéro": {
+        "paramètres (M)": 1.75,
+        "graines": 5,
+        "Dice": "0.794 ± 0.005",
+        "IoU": "0.696 ± 0.005"
+      },
+      "B. ResNet34 sans saut, de zéro": {
+        "paramètres (M)": 23.64,
+        "graines": 5,
+        "Dice": "0.770 ± 0.034",
+        "IoU": "0.672 ± 0.035"
+      },
+      "C. U-Net, de zéro": {
+        "paramètres (M)": 24.44,
+        "graines": 5,
+        "Dice": "0.757 ± 0.028",
+        "IoU": "0.667 ± 0.032"
+      },
+      "D. U-Net, pré-entraîné": {
+        "paramètres (M)": 24.44,
+        "graines": 5,
+        "Dice": "0.891 ± 0.007",
+        "IoU": "0.828 ± 0.009"
+      },
+      "SegFormer, de zéro": {
+        "paramètres (M)": 24.72,
+        "graines": 5,
+        "Dice": "0.775 ± 0.005",
+        "IoU": "0.685 ± 0.006"
+      },
+      "SegFormer, pré-entraîné": {
+        "paramètres (M)": 24.72,
+        "graines": 5,
+        "Dice": "0.916 ± 0.005",
+        "IoU": "0.861 ± 0.005"
+      }
+    },
+    "contrastes": {
+      "taille / encodeur profond (A → B)": {
+        "gain de Dice": "-0.024",
+        "IC 95 %": "[-0.043 ; -0.004]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "45 / 79",
+        "p (Holm)": "0.0182",
+        "significatif": "oui"
+      },
+      "connexions de saut (B → C)": {
+        "gain de Dice": "-0.013",
+        "IC 95 %": "[-0.031 ; +0.004]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "69 / 59",
+        "p (Holm)": "0.8358",
+        "significatif": "non"
+      },
+      "pré-entraînement, U-Net (C → D)": {
+        "gain de Dice": "+0.134",
+        "IC 95 %": "[+0.103 ; +0.168]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "118 / 11",
+        "p (Holm)": "0.0000",
+        "significatif": "oui"
+      },
+      "pré-entraînement, SegFormer": {
+        "gain de Dice": "+0.140",
+        "IC 95 %": "[+0.111 ; +0.172]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "129 / 8",
+        "p (Holm)": "0.0000",
+        "significatif": "oui"
+      },
+      "SegFormer vs U-Net, tous deux de zéro": {
+        "gain de Dice": "+0.018",
+        "IC 95 %": "[-0.005 ; +0.043]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "64 / 54",
+        "p (Holm)": "0.2375",
+        "significatif": "non"
+      },
+      "SegFormer vs U-Net, tous deux pré-entraînés": {
+        "gain de Dice": "+0.025",
+        "IC 95 %": "[+0.014 ; +0.036]",
+        "images améliorées / dégradées (|Δ| > 0,01)": "73 / 21",
+        "p (Holm)": "0.0000",
+        "significatif": "oui"
+      }
+    },
+    "volume": {
+      "25 %": {
+        "U-Net": "0.851 ± 0.012",
+        "U-Net++": "0.850 ± 0.004",
+        "U-Net++ − U-Net": "-0.001",
+        "p (Wilcoxon)": "0.119"
+      },
+      "50 %": {
+        "U-Net": "0.872 ± 0.000",
+        "U-Net++": "0.870 ± 0.006",
+        "U-Net++ − U-Net": "-0.002",
+        "p (Wilcoxon)": "0.412"
+      },
+      "100 %": {
+        "U-Net": "0.890 ± 0.009",
+        "U-Net++": "0.890 ± 0.007",
+        "U-Net++ − U-Net": "+0.001",
+        "p (Wilcoxon)": "0.377"
+      }
+    }
+  },
+  "attention": {
+    "BUSI · porte 0 (16×16)": {
+      "α dans la lésion": "0.830 ± 0.010",
+      "α hors lésion": "0.471 ± 0.011",
+      "rapport lésion / fond": "1.777 ± 0.067",
+      "part des pixels où α > 0,9": "0.060 ± 0.009"
+    },
+    "BUSI · porte 1 (32×32)": {
+      "α dans la lésion": "0.757 ± 0.048",
+      "α hors lésion": "0.481 ± 0.012",
+      "rapport lésion / fond": "1.577 ± 0.121",
+      "part des pixels où α > 0,9": "0.057 ± 0.013"
+    },
+    "BUSI · porte 2 (64×64)": {
+      "α dans la lésion": "0.544 ± 0.202",
+      "α hors lésion": "0.478 ± 0.024",
+      "rapport lésion / fond": "1.157 ± 0.459",
+      "part des pixels où α > 0,9": "0.031 ± 0.011"
+    },
+    "BUSI · porte 3 (128×128)": {
+      "α dans la lésion": "0.563 ± 0.137",
+      "α hors lésion": "0.495 ± 0.032",
+      "rapport lésion / fond": "1.176 ± 0.340",
+      "part des pixels où α > 0,9": "0.034 ± 0.024"
+    },
+    "Kvasir-SEG · porte 0 (16×16)": {
+      "α dans la lésion": "0.778 ± 0.010",
+      "α hors lésion": "0.440 ± 0.008",
+      "rapport lésion / fond": "1.783 ± 0.041",
+      "part des pixels où α > 0,9": "0.040 ± 0.005"
+    },
+    "Kvasir-SEG · porte 1 (32×32)": {
+      "α dans la lésion": "0.756 ± 0.018",
+      "α hors lésion": "0.451 ± 0.009",
+      "rapport lésion / fond": "1.689 ± 0.061",
+      "part des pixels où α > 0,9": "0.045 ± 0.007"
+    },
+    "Kvasir-SEG · porte 2 (64×64)": {
+      "α dans la lésion": "0.622 ± 0.068",
+      "α hors lésion": "0.464 ± 0.020",
+      "rapport lésion / fond": "1.355 ± 0.191",
+      "part des pixels où α > 0,9": "0.034 ± 0.009"
+    },
+    "Kvasir-SEG · porte 3 (128×128)": {
+      "α dans la lésion": "0.554 ± 0.196",
+      "α hors lésion": "0.482 ± 0.042",
+      "rapport lésion / fond": "1.212 ± 0.537",
+      "part des pixels où α > 0,9": "0.024 ± 0.006"
+    }
+  }
+}

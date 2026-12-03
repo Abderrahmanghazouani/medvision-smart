@@ -1,0 +1,12 @@
+{
+  "busi": {
+    "unet": 0.0001,
+    "segformer": 0.0001,
+    "resnet_sans_saut": 0.0001
+  },
+  "kvasir": {
+    "unet": 0.0001,
+    "segformer": 0.0001,
+    "resnet_sans_saut": 0.001
+  }
+}
