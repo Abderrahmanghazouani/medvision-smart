@@ -37,13 +37,14 @@ ap.add_argument("--limite", type=int, default=None)
 ap.add_argument("--sans-pretrain", action="store_true")
 a = ap.parse_args()
 
-reglage = len(a.lrs) > 1
+reglage = len(a.lrs) > 1          # plusieurs taux d'apprentissage donnés = mode réglage sur la validation
 FICHIER_LR = "lr_choisis.json"   # écrit par le réglage, relu par les expériences finales
 lr_choisis = json.load(open(FICHIER_LR, encoding="utf-8")) if os.path.exists(FICHIER_LR) else {}
 total = len(a.datasets) * len(a.modeles) * len(a.graines) * len(a.lrs)
 n, debut = 0, time.time()
 for dataset in a.datasets:
     print(f"\n=== Chargement de {dataset} ===", flush=True)
+    # Lecture des images une seule fois par dataset, partagée par tous les entraînements (gain de temps).
     donnees = {s: charger_partition(dataset, s, 256, a.limite) for s in ("train", "val")}
     for modele in a.modeles:
         for lr in a.lrs:
@@ -53,7 +54,7 @@ for dataset in a.datasets:
             for graine in a.graines:
                 n += 1
                 fichier = os.path.join(sortie, dataset, modele, f"graine{graine}", "resume.json")
-                if os.path.exists(fichier):
+                if os.path.exists(fichier):       # reprise : un entraînement terminé n'est jamais refait
                     print(f"[{n}/{total}] déjà fait : {fichier}")
                     continue
                 print(f"\n[{n}/{total}] {dataset} | {modele} | graine {graine} | lr {lr} "
@@ -76,6 +77,7 @@ if resumes:
     # Réglage : on retient, pour chaque dataset et chaque modèle, le learning rate au meilleur Dice de validation
     if reglage:
         choix = {}
+        # Pour chaque dataset et chaque modèle, on garde le taux au meilleur Dice de VALIDATION (jamais le test).
         meilleurs = t.groupby(["dataset", "modele", "lr"])["dice_val"].mean().reset_index()
         for (ds, mod), g2 in meilleurs.groupby(["dataset", "modele"]):
             choix.setdefault(ds, {})[mod] = float(g2.loc[g2["dice_val"].idxmax(), "lr"])

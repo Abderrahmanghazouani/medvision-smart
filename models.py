@@ -44,6 +44,8 @@ LR_DEFAUT = {
 def bloc_conv(entree, sortie):
     """Deux convolutions 3x3 + BatchNorm + ReLU."""
     return nn.Sequential(
+        # padding=1 : une convolution 3x3 garde la taille de l'image. BatchNorm stabilise l'apprentissage,
+        # ReLU apporte la non-linéarité. Deux convolutions à la suite voient une zone de 5x5 pixels.
         nn.Conv2d(entree, sortie, 3, padding=1), nn.BatchNorm2d(sortie), nn.ReLU(inplace=True),
         nn.Conv2d(sortie, sortie, 3, padding=1), nn.BatchNorm2d(sortie), nn.ReLU(inplace=True),
     )
@@ -54,23 +56,28 @@ class CNNSimple(nn.Module):
 
     def __init__(self, in_channels=3, f=16):
         super().__init__()
+        # Encodeur : le nombre de filtres double à chaque niveau (16, 32, 64, 128) pendant que l'image est
+        # divisée par 2 : on échange de la résolution contre des caractéristiques plus abstraites.
         self.enc1, self.enc2 = bloc_conv(in_channels, f), bloc_conv(f, 2 * f)
         self.enc3, self.enc4 = bloc_conv(2 * f, 4 * f), bloc_conv(4 * f, 8 * f)
-        self.pool = nn.MaxPool2d(2)
-        self.centre = bloc_conv(8 * f, 16 * f)
+        self.pool = nn.MaxPool2d(2)                    # divise la hauteur et la largeur par 2
+        self.centre = bloc_conv(8 * f, 16 * f)         # goulot : 16 x 16 pixels, 256 filtres
+        # Décodeur : convolution transposée (agrandissement x2 appris), puis deux convolutions.
         self.up4, self.dec4 = nn.ConvTranspose2d(16 * f, 8 * f, 2, stride=2), bloc_conv(8 * f, 8 * f)
         self.up3, self.dec3 = nn.ConvTranspose2d(8 * f, 4 * f, 2, stride=2), bloc_conv(4 * f, 4 * f)
         self.up2, self.dec2 = nn.ConvTranspose2d(4 * f, 2 * f, 2, stride=2), bloc_conv(2 * f, 2 * f)
         self.up1, self.dec1 = nn.ConvTranspose2d(2 * f, f, 2, stride=2), bloc_conv(f, f)
-        self.sortie = nn.Conv2d(f, 1, 1)
+        self.sortie = nn.Conv2d(f, 1, 1)               # 1 canal = logit « lésion » pour chaque pixel
 
     def forward(self, x):
+        # 256 -> 128 -> 64 -> 32 -> 16 pixels. Aucune sortie de l'encodeur n'est gardée pour le décodeur :
+        # c'est la différence avec U-Net, et la raison des contours flous de ce modèle.
         x = self.pool(self.enc1(x))
         x = self.pool(self.enc2(x))
         x = self.pool(self.enc3(x))
         x = self.pool(self.enc4(x))
         x = self.centre(x)
-        x = self.dec4(self.up4(x))
+        x = self.dec4(self.up4(x))                     # 16 -> 32 -> 64 -> 128 -> 256 pixels
         x = self.dec3(self.up3(x))
         x = self.dec2(self.up2(x))
         x = self.dec1(self.up1(x))
@@ -88,8 +95,10 @@ class PorteAttention(nn.Module):
         self.psi = nn.Sequential(nn.Conv2d(ch_inter, 1, 1), nn.BatchNorm2d(1), nn.Sigmoid())
 
     def forward(self, g, x):
+        # wg et wx projettent g et x dans un même espace (convolutions 1x1) ; leur somme est forte là où le
+        # décodeur ET l'encodeur « voient » quelque chose. psi la réduit à 1 canal, la sigmoïde la met dans [0, 1].
         alpha = self.psi(F.relu(self.wg(g) + self.wx(x)))   # carte d'attention entre 0 et 1
-        return x * alpha
+        return x * alpha                               # alpha proche de 0 : détail effacé ; proche de 1 : conservé
 
 
 class BlocDecodeurAttention(nn.Module):
@@ -99,8 +108,9 @@ class BlocDecodeurAttention(nn.Module):
         self.conv = bloc_conv(ch_in + ch_skip, ch_out)
 
     def forward(self, x, skip=None):
-        x = F.interpolate(x, scale_factor=2, mode="nearest")
+        x = F.interpolate(x, scale_factor=2, mode="nearest")   # agrandit x2 la carte du décodeur
         if skip is not None:
+            # La connexion de saut passe d'abord par la porte, puis est concaténée (axe des canaux) au décodeur.
             x = torch.cat([x, self.porte(x, skip)], dim=1)
         return self.conv(x)
 
@@ -119,9 +129,10 @@ class AttentionUNet(nn.Module):
         self.tete = nn.Conv2d(decoder_channels[-1], 1, 3, padding=1)
 
     def forward(self, x):
-        f = self.encoder(x)
+        f = self.encoder(x)                            # 6 cartes : l'entrée puis 5 niveaux (128, 64, 32, 16, 8 pixels)
+        # Sauts du plus profond au plus fin (16, 32, 64, 128 pixels) ; le dernier bloc (256 pixels) n'en a pas.
         skips = f[1:-1][::-1] + [None]
-        y = f[-1]
+        y = f[-1]                                      # point de départ du décodeur : le goulot (8 x 8)
         for bloc, s in zip(self.blocs, skips):
             y = bloc(y, s)
         return self.tete(y)
@@ -153,7 +164,8 @@ class ResNetSansSaut(nn.Module):
 # ---------------------------------------------------------------- fabrique
 def creer_modele(nom, pretrained=True):
     """Construit le réseau `nom`. pretrained=False : poids aléatoires (tests rapides, sans téléchargement)."""
-    w = "imagenet" if pretrained else None
+    w = "imagenet" if pretrained else None             # None : encodeur initialisé au hasard (entraîné de zéro)
+    # classes=1 : une seule sortie par pixel (lésion / fond), car la segmentation est binaire.
     if nom == "cnn_simple":
         return CNNSimple(in_channels=3)
     if nom == "unet":
@@ -172,6 +184,8 @@ def creer_modele(nom, pretrained=True):
 
 
 def complexite(modele):
+    # Compte les paramètres entraînables et les couches qui portent des poids (convolutions et couches linéaires) ;
+    # BatchNorm et ReLU ne sont pas comptées comme couches.
     """Nombre de paramètres et de couches à poids (convolutions, convolutions transposées, linéaires)."""
     n_params = sum(p.numel() for p in modele.parameters())
     n_couches = sum(isinstance(m, (nn.Conv2d, nn.ConvTranspose2d, nn.Linear)) for m in modele.modules())
