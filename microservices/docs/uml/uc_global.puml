@@ -1,0 +1,54 @@
+@startuml
+!include style.iuml
+left to right direction
+skinparam packageStyle rectangle
+actor "Radiologue" as R
+actor "Administrateur" as A
+actor "ai-inference\n<<système>>" as IA
+actor "RabbitMQ\n<<système>>" as MQ
+rectangle "MedVision Smart" {
+  package "auth-service" {
+    usecase "S'authentifier" as UC1
+    usecase "Rafraîchir le jeton" as UC2
+    usecase "Gérer les comptes\net les rôles" as UC3
+  }
+  package "exam-image-service" {
+    usecase "Téléverser un examen\n(image + métadonnées)" as UC4
+    usecase "Consulter les examens" as UC5
+    usecase "Supprimer un examen" as UC6
+  }
+  package "segmentation-service" {
+    usecase "Lancer une segmentation" as UC7
+    usecase "Comparer plusieurs\nmodèles" as UC8
+    usecase "Consulter les statistiques\npar modèle" as UC9
+  }
+  package "mask-review-service" {
+    usecase "Consulter les revues\nen attente" as UC10
+    usecase "Statuer sur un masque" as UC11
+    usecase "Corriger un masque" as UC12
+    usecase "Consulter l'historique" as UC13
+  }
+  package "ai-inference" {
+    usecase "Consulter les modèles\ndisponibles" as UC14
+  }
+}
+R --> UC1
+R --> UC4
+R --> UC5
+R --> UC6
+R --> UC7
+R --> UC9
+R --> UC10
+R --> UC11
+R --> UC13
+A --> UC1
+A --> UC3
+A --> UC14
+A --> UC9
+UC8 .> UC7 : <<extend>>
+UC12 .> UC11 : <<extend>>
+UC7 --> IA
+UC7 --> MQ
+UC11 --> MQ
+UC1 <.. UC2 : <<extend>>
+@enduml

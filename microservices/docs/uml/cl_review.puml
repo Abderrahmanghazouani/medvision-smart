@@ -1,0 +1,52 @@
+@startuml
+!include style.iuml
+class Revue <<Entity>> {
+  - id : UUID
+  - segmentationId : UUID {unique}
+  - examId : UUID
+  - modele : String
+  - masqueSourceUrl : String
+  - statut : StatutRevue
+  - dateCreation : Instant
+  - dateDerniereDecision : Instant
+}
+class Decision <<Entity>> {
+  - id : UUID
+  - type : TypeDecision
+  - commentaire : String
+  - auteurId : UUID
+  - version : int
+  - date : Instant
+}
+class MasqueCorrige <<Entity>> {
+  - id : UUID
+  - objectKey : String
+  - largeur : int
+  - hauteur : int
+}
+class EvenementTraite <<Entity>> {
+  - eventId : UUID
+  - type : String
+  - dateTraitement : Instant
+}
+enum StatutRevue <<enumeration>> {
+  EN_ATTENTE
+  VALIDEE
+  CORRIGEE
+  REJETEE
+}
+enum TypeDecision <<enumeration>> {
+  VALIDER
+  CORRIGER
+  REJETER
+}
+Revue "1" *-- "0..*" Decision : historique >
+Decision "1" *-- "0..1" MasqueCorrige : accompagne >
+Revue ..> StatutRevue
+Decision ..> TypeDecision
+note right of Decision
+  Une décision n'est jamais modifiée :
+  une nouvelle décision crée une
+  nouvelle version (historique)
+end note
+@enduml

@@ -1,0 +1,23 @@
+@startuml
+!include style.iuml
+left to right direction
+actor Radiologue as R
+actor "segmentation-service\n<<système>>" as S
+actor "RabbitMQ\n<<système>>" as M
+rectangle "exam-image-service" {
+  usecase "Téléverser un examen" as U1
+  usecase "Vérifier les métadonnées\n(aucune donnée identifiante)" as U2
+  usecase "Consulter la liste\ndes examens" as U3
+  usecase "Consulter le détail\nd'un examen" as U4
+  usecase "Supprimer un examen" as U5
+  usecase "Fournir l'image\nd'un examen" as U6
+  usecase "Mettre à jour le statut\nde l'examen" as U7
+}
+R --> U1
+R --> U3
+R --> U4
+R --> U5
+U1 .> U2 : <<include>>
+S --> U6
+M --> U7
+@enduml

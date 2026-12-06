@@ -1,0 +1,520 @@
+% =====================================================================
+\clearpage
+\part{Architecture microservices (sprint 1)}
+% =====================================================================
+
+\section{Analyse des besoins (T1.1)}
+\label{sec:besoins}
+
+\subsection{Besoins fonctionnels}
+Les besoins sont numérotés pour être retrouvés dans la suite du rapport (cas d'utilisation, API, matrice de traçabilité). La priorité suit la méthode MoSCoW : \textbf{M} indispensable, \textbf{S} important, \textbf{C} souhaitable.
+
+{\small
+\begin{longtable}{@{}P{1.25cm}P{12.6cm}c@{}}
+\caption{Besoins fonctionnels.}\label{tab:bf}\\
+\toprule
+Code & Besoin & Prio. \\
+\midrule
+\endfirsthead
+\toprule
+Code & Besoin & Prio. \\
+\midrule
+\endhead
+\multicolumn{3}{@{}l}{\textit{Gestion des examens et des images}}\\
+BF-01 & Le radiologue téléverse une image (PNG ou JPEG) accompagnée de métadonnées fictives (jeu de données, modalité, date, commentaire). & M \\
+BF-02 & Le système enregistre l'image, attribue un identifiant d'examen (\code{examId}) et renvoie l'adresse de stockage (URI). & M \\
+BF-03 & Le radiologue consulte la liste des examens, filtrée par jeu de données, date ou statut. & M \\
+BF-04 & Le radiologue consulte le détail d'un examen : image, métadonnées, statut, segmentations associées. & M \\
+BF-05 & Le système refuse toute métadonnée identifiante (nom, numéro de dossier, date de naissance). & M \\
+BF-06 & Le radiologue supprime un examen qu'il a créé, ainsi que les fichiers associés. & C \\
+\multicolumn{3}{@{}l}{\textit{Segmentation automatique}}\\
+BF-07 & Le radiologue lance la segmentation d'un examen en choisissant un modèle : U-Net, U-Net++ ou SegFormer. & M \\
+BF-08 & Le radiologue lance plusieurs modèles sur le même examen pour les comparer. & S \\
+BF-09 & Le service d'inférence prétraite l'image (256~$\times$~256, normalisation), prédit et renvoie un masque binaire avec le temps de calcul. & M \\
+BF-10 & Le système enregistre chaque masque produit avec ses métriques : modèle, latence, surface de la lésion. & M \\
+BF-11 & Le système indique le statut de chaque segmentation : en cours, terminée, en échec. & M \\
+BF-12 & Lorsqu'un masque de référence existe (images de test BUSI ou Kvasir-SEG), le système calcule le Dice et l'IoU du masque prédit. & C \\
+\multicolumn{3}{@{}l}{\textit{Revue et validation humaine}}\\
+BF-13 & À la fin d'une segmentation, une revue \og en attente \fg{} est créée automatiquement. & M \\
+BF-14 & Le radiologue visualise l'image avec les masques superposés et compare les masques des différents modèles. & M \\
+BF-15 & Le radiologue valide un masque, le corrige (en déposant un masque modifié) ou le rejette, avec un commentaire. & M \\
+BF-16 & Le système conserve l'historique complet des décisions : auteur, date, décision, version du masque. & M \\
+BF-17 & Après validation, le système calcule le Dice entre le masque proposé par l'IA et le masque validé. & S \\
+BF-18 & Le radiologue consulte des statistiques par modèle : taux de validation sans correction, Dice IA / humain moyen, latence moyenne. & C \\
+\multicolumn{3}{@{}l}{\textit{Authentification et administration}}\\
+BF-19 & Un utilisateur s'authentifie et reçoit un jeton d'accès (JWT). & M \\
+BF-20 & L'accès aux fonctionnalités dépend du rôle de l'utilisateur (radiologue, administrateur). & M \\
+BF-21 & L'administrateur crée, désactive et attribue un rôle aux comptes utilisateurs. & S \\
+BF-22 & L'administrateur consulte la liste des modèles disponibles et l'état des services. & C \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Besoins non fonctionnels}
+Chaque besoin non fonctionnel a une conséquence directe sur l'architecture ; c'est ce lien qui justifie les choix de la section~\ref{sec:justif}.
+
+{\small
+\begin{longtable}{@{}P{1.25cm}P{2.2cm}P{5.6cm}P{6.2cm}@{}}
+\caption{Besoins non fonctionnels et conséquences sur l'architecture.}\label{tab:bnf}\\
+\toprule
+Code & Catégorie & Exigence & Conséquence sur l'architecture \\
+\midrule
+\endfirsthead
+\toprule
+Code & Catégorie & Exigence & Conséquence sur l'architecture \\
+\midrule
+\endhead
+BNF-01 & Confidentialité & Aucune donnée identifiante n'est stockée ; métadonnées fictives uniquement. & Validation des métadonnées dans exam-image-service (refus HTTP 422). \\
+BNF-02 & Sécurité & Toute requête est authentifiée ; les droits dépendent du rôle ; les services internes ne sont pas exposés. & API Gateway point d'entrée unique, JWT, auth-service, réseau Docker interne. \\
+BNF-03 & Performance & Un masque est renvoyé en moins de 2~s par modèle sur CPU (environ 30~ms sur GPU). & Appel REST synchrone vers ai-inference, sans file intermédiaire. \\
+BNF-04 & Résilience & Une panne du service IA ne bloque ni la consultation des examens ni la revue des masques déjà produits. & Circuit breaker, timeout et retry (Resilience4j) ; services indépendants. \\
+BNF-05 & Découplage & La revue humaine, différée, ne doit ni ralentir ni dépendre de la segmentation. & Événements RabbitMQ \code{segmentation.terminee} et \code{masque.valide}. \\
+BNF-06 & Fiabilité & Aucun événement n'est perdu ; un message en erreur est isolé pour analyse. & Files durables, ACK manuel, DLQ, consommateurs idempotents. \\
+BNF-07 & Traçabilité & L'historique des décisions est conservé ; une requête est suivie d'un service à l'autre. & Historique versionné dans mask-review-service ; Zipkin et identifiant de corrélation. \\
+BNF-08 & Observabilité & L'état, la latence et le taux d'erreur de chaque service sont visibles. & Actuator + Micrometer, Prometheus, Grafana ; \code{/metrics} sur ai-inference. \\
+BNF-09 & Évolutivité & Le service IA, plus gourmand, peut être répliqué indépendamment. & ai-inference isolé et sans état ; découverte de services par Consul. \\
+BNF-10 & Maintenabilité & Chaque service est développé, testé et déployé indépendamment. & Une base par service ; contrats OpenAPI versionnés (\ep{/api/v1}). \\
+BNF-11 & Interopérabilité & Les services Java et Python communiquent par des contrats standards. & REST/JSON ; Consul utilisable depuis plusieurs langages. \\
+BNF-12 & Portabilité & L'ensemble se lance sur n'importe quel poste en une commande. & Docker et Docker Compose. \\
+BNF-13 & Stockage & Les fichiers volumineux (images, masques) ne sont pas stockés en base relationnelle. & Stockage objet MinIO ; PostgreSQL pour les métadonnées. \\
+\bottomrule
+\end{longtable}
+}
+
+% ---------------------------------------------------------------------
+\section{Acteurs du système (T1.2)}
+\label{sec:acteurs}
+
+\begin{table}[H]
+\centering\small
+\caption{Acteurs humains et acteurs systèmes.}
+\label{tab:acteurs}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.4cm}>{\raggedright}p{2cm}X@{}}
+\toprule
+Acteur & Type & Rôle et actions principales \\
+\midrule
+\textbf{Radiologue} & Humain & Utilisateur médical principal, responsable de la décision finale. Se connecte, téléverse une image, lance une segmentation, compare les masques, valide, corrige ou rejette, consulte l'historique et les statistiques. \\
+\textbf{Administrateur} & Humain & Responsable de la plateforme. Gère les comptes et les rôles, consulte les modèles disponibles, surveille l'état des services (Grafana). \\
+\textbf{ai-inference} & Système & Exécute les modèles U-Net, U-Net++ et SegFormer à la demande de segmentation-service. \\
+\textbf{RabbitMQ} & Système & Transmet les événements \code{segmentation.terminee} et \code{masque.valide} entre services. \\
+\textbf{Prometheus, Grafana, Zipkin} & Système & Collectent les métriques et les traces, déclenchent les alertes. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Droits par rôle (repris dans les règles de la Gateway et des services).}
+\label{tab:droits}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Fonctionnalité & RADIOLOGUE & ADMIN \\
+\midrule
+Téléverser et consulter des examens & oui & lecture seule \\
+Lancer une segmentation & oui & non \\
+Valider, corriger ou rejeter un masque & oui & non \\
+Consulter l'historique et les statistiques & oui & oui \\
+Gérer les comptes et les rôles & non & oui \\
+Consulter les modèles et l'état des services & non & oui \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Domaines métier et découpage en microservices (T1.3, T1.4, T1.5)}
+\label{sec:decoupage}
+
+\subsection{Démarche}
+Le découpage suit l'approche \textbf{Domain-Driven Design} (chapitre 13 du cours) : on identifie d'abord les domaines métier (bounded contexts), chacun avec son vocabulaire, ses règles et ses données, puis on fait correspondre un microservice à chaque domaine. Les critères retenus sont ceux du cours : cohésion métier, propriétaire unique de chaque donnée, isolation des traitements lourds, indépendance technologique et granularité raisonnable (ni \og nanoservices \fg{}, ni \og monolithe distribué \fg{}).
+
+\subsection{Domaines métier identifiés}
+\begin{table}[H]
+\centering\small
+\caption{Domaines métier, vocabulaire et données possédées.}
+\label{tab:domaines}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.5cm}>{\raggedright}p{4.2cm}>{\raggedright}p{4.4cm}X@{}}
+\toprule
+Domaine & Responsabilité & Vocabulaire & Besoins couverts \\
+\midrule
+Examens et images & Recevoir, stocker et mettre à disposition les images et leurs métadonnées fictives & examen, image, métadonnée, jeu de données, modalité, statut & BF-01 à 06, BNF-01, BNF-13 \\
+Segmentation & Orchestrer les segmentations, conserver masques et métriques & tâche, modèle, masque prédit, latence, surface, Dice, IoU & BF-07, 08, 10--12, 17 \\
+Inférence IA & Exécuter les modèles : prétraitement, prédiction, seuillage & modèle, poids, probabilité, seuil, masque binaire & BF-09, BF-22, BNF-03, BNF-09 \\
+Revue humaine & Comparer, corriger et valider les masques, avec historique & revue, décision, masque corrigé, version, historique & BF-13 à 16, BF-18 \\
+Identité et accès & Authentifier les utilisateurs et gérer leurs rôles & utilisateur, rôle, jeton & BF-19 à 21, BNF-02 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Correspondance domaines et microservices}
+\begin{table}[H]
+\centering\small
+\caption{Microservices retenus et propriété des données.}
+\label{tab:services}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.4cm}>{\raggedright}p{3.2cm}>{\raggedright}p{4.6cm}X@{}}
+\toprule
+Microservice & Technologie & Stockage propre & Données dont il est l'unique propriétaire \\
+\midrule
+exam-image-service & Java, Spring Boot 3 & PostgreSQL \code{exam_db} + MinIO bucket \code{images} & examens, images, métadonnées \\
+segmentation-service & Java, Spring Boot 3 & PostgreSQL \code{segmentation_db} + MinIO bucket \code{masks} & tâches, masques prédits, métriques \\
+ai-inference & Python, FastAPI, PyTorch & aucun (sans état) ; poids en lecture seule & aucune donnée métier \\
+mask-review-service & Java, Spring Boot 3 & PostgreSQL \code{review_db} + MinIO bucket \code{reviewed-masks} & revues, décisions, masques corrigés \\
+auth-service & Java, Spring Boot 3, Spring Security & PostgreSQL \code{auth_db} & comptes, rôles, jetons de rafraîchissement \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Les quatre premiers services sont imposés par la fiche du sujet ; \textbf{auth-service} est ajouté pour la stratégie de sécurité (T1.11). Aucun service n'accède aux tables d'un autre : l'échange passe toujours par une API REST ou par un événement. Les références inter-services (par exemple \code{examId} dans segmentation-service) sont de simples identifiants, sans clé étrangère.
+
+\subsection{Pourquoi ce découpage}
+\textbf{ai-inference est séparé de segmentation-service} pour quatre raisons : la technologie diffère (PyTorch en Python, services métier en Java) ; la charge diffère, et le cours recommande d'isoler le traitement d'images pour le dimensionner indépendamment ; un nouveau modèle se déploie sans toucher à la logique métier ; enfin ai-inference ne fait que calculer et ne conserve aucun état.
+
+\textbf{La revue est séparée de la segmentation} car les deux domaines n'ont ni le même acteur (machine contre humain), ni le même rythme (quelques millisecondes contre plusieurs minutes ou jours), ni les mêmes règles (calcul automatique contre décision historisée).
+
+\begin{table}[H]
+\centering\small
+\caption{Découpages envisagés puis écartés.}
+\label{tab:ecartes}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{5cm}>{\raggedright}p{1.9cm}X@{}}
+\toprule
+Proposition & Décision & Raison \\
+\midrule
+Un service par modèle (unet, unetpp, segformer) & Écartée & \og Nanoservices \fg{} : trois services identiques, coût d'exploitation triplé. Un seul ai-inference charge les trois modèles. \\
+notification-service & Écartée & Aucun canal externe (e-mail, SMS) dans le sujet ; l'événement suffit à créer la revue. \\
+metrics-service séparé & Écartée & Les métriques appartiennent au domaine Segmentation ; les séparer créerait un partage de données. \\
+Registre de modèles MLflow & Reportée & Les poids sont publiés dans la Release GitHub \code{v2-modeles} ; MLflow n'apporte pas assez de valeur à ce stade. \\
+Fusion exam-image et mask-review & Écartée & Domaines, rythmes et propriétaires de données différents. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Diagramme d'architecture globale (T1.13)}
+\label{sec:archi}
+
+La figure~\ref{fig:archi} présente l'architecture complète. Elle respecte les conventions de la consigne : \textbf{flèches continues} pour les appels synchrones HTTP/REST, annotées avec la méthode et l'endpoint ; \textbf{flèches en pointillés} pour les événements asynchrones, avec le producteur, les consommateurs et le nom de l'événement ; chaque service est relié à \textbf{sa propre base}. Les numéros \textcircled{\scriptsize 1} à \textcircled{\scriptsize 10} suivent le scénario métier complet décrit dans le cartouche. Le fichier source éditable est \code{architecture_medvision.drawio}.
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.93\textheight,keepaspectratio]{fig/architecture.pdf}
+\caption{Architecture microservices de MedVision Smart (source : \protect\code{architecture_medvision.drawio}).}
+\label{fig:archi}
+\end{figure}
+\end{landscape}
+
+\subsection{Scénario métier de bout en bout}
+\begin{enumerate}[label=\textcircled{\scriptsize\arabic*}]
+\item Le radiologue se connecte : \ep{POST /api/v1/auth/login}. auth-service renvoie un JWT signé (rôle RADIOLOGUE).
+\item Il téléverse une image et ses métadonnées fictives : \ep{POST /api/v1/exams}. exam-image-service stocke l'image dans MinIO et renvoie \code{examId} et l'URI.
+\item Il lance la segmentation : \ep{POST /api/v1/segmentations} avec \code{examId} et le modèle choisi.
+\item segmentation-service récupère l'image auprès d'exam-image-service : \ep{GET /api/v1/exams/{id}/image} (OpenFeign).
+\item Il appelle ai-inference : \ep{POST /api/v1/predict}, qui renvoie le masque binaire et la latence. L'appel est protégé par Resilience4j.
+\item segmentation-service enregistre le masque (MinIO) et les métriques (PostgreSQL), puis publie l'événement \code{segmentation.terminee}.
+\item mask-review-service crée une revue EN\_ATTENTE ; exam-image-service passe l'examen au statut SEGMENTE.
+\item Le radiologue compare les masques et statue : \ep{POST /api/v1/reviews/{id}/decision}.
+\item Si le masque est validé ou corrigé, mask-review-service publie \code{masque.valide}.
+\item segmentation-service calcule le Dice IA / humain ; exam-image-service passe l'examen au statut VALIDE.
+\end{enumerate}
+
+% ---------------------------------------------------------------------
+\section{Fiches descriptives des microservices (T1.5)}
+\label{sec:fiches}
+Toutes les routes publiques sont préfixées par \ep{/api/v1/} et passent par la Gateway. Chaque service s'enregistre dans Consul, expose un endpoint de santé et ses métriques pour Prometheus. Le détail des endpoints (DTO, codes de réponse) figure dans le catalogue des API (section~\ref{sec:api}).
+
+\begin{fiche}{exam-image-service --- examens et images}
+\champ{Responsabilité} Gérer les images et leurs métadonnées fictives : stockage, consultation, statut de l'examen. Seul service autorisé à écrire dans \code{exam_db} et dans le bucket \code{images}.\\[2pt]
+\champ{Fonctionnalités} Téléverser un examen (image + métadonnées) et renvoyer \code{examId} et l'URI ; refuser toute métadonnée identifiante ; lister et filtrer les examens ; fournir l'image aux autres services ; mettre à jour le statut (CREE, SEGMENTE, VALIDE) sur réception d'événements ; supprimer un examen.\\[2pt]
+\champ{Technologies} Java 17, Spring Boot 3 (Web, Data JPA, Validation, Security resource server, AMQP, Actuator), client MinIO, springdoc-openapi, MapStruct, Flyway.\\[2pt]
+\champ{Persistance} PostgreSQL \code{exam_db} (tables \code{examen}, \code{image}, \code{metadonnee}, \code{evenement_traite}) ; MinIO bucket \code{images}.\\[2pt]
+\champ{API REST} \ep{POST /api/v1/exams} ; \ep{GET /api/v1/exams} ; \ep{GET /api/v1/exams/{id}} ; \ep{GET /api/v1/exams/{id}/image} ; \ep{DELETE /api/v1/exams/{id}}.\\[2pt]
+\champ{Événements} Reçoit \code{segmentation.terminee} (statut SEGMENTE) et \code{masque.valide} (statut VALIDE). N'en émet aucun.\\[2pt]
+\champ{Appels sortants} Aucun appel vers un autre service métier (service en amont).\\[2pt]
+\champ{Besoins couverts} BF-01 à BF-06, BNF-01, BNF-13.
+\end{fiche}
+
+\begin{fiche}{segmentation-service --- orchestration des segmentations}
+\champ{Responsabilité} Lancer les tâches d'inférence pour U-Net, U-Net++ et SegFormer, enregistrer les masques et les métriques, calculer le Dice IA / humain après la revue.\\[2pt]
+\champ{Fonctionnalités} Créer une tâche (un ou plusieurs modèles) ; récupérer l'image ; appeler ai-inference ; stocker le masque ; calculer la surface, la latence et, si une référence existe, le Dice et l'IoU ; publier \code{segmentation.terminee} ; fournir les statistiques par modèle.\\[2pt]
+\champ{Technologies} Java 17, Spring Boot 3 (Web, Data JPA, AMQP, Actuator), Spring Cloud OpenFeign, Spring Cloud Consul, Resilience4j, client MinIO, MapStruct, Flyway.\\[2pt]
+\champ{Persistance} PostgreSQL \code{segmentation_db} (tables \code{tache_segmentation}, \code{masque_predit}, \code{metrique}, \code{evenement_traite}) ; MinIO bucket \code{masks}.\\[2pt]
+\champ{API REST} \ep{POST /api/v1/segmentations} ; \ep{POST /api/v1/segmentations/batch} ; \ep{GET /api/v1/segmentations?examId=} ; \ep{GET /api/v1/segmentations/{id}} ; \ep{GET /api/v1/segmentations/{id}/mask} ; \ep{GET /api/v1/segmentations/stats}.\\[2pt]
+\champ{Événements} Émet \code{segmentation.terminee} ; reçoit \code{masque.valide} (calcul de la métrique \code{DICE_IA_HUMAIN}).\\[2pt]
+\champ{Appels sortants} exam-image-service (\ep{GET /api/v1/exams/{id}}, \ep{/image}) et ai-inference (\ep{POST /api/v1/predict}), avec timeout, retry et circuit breaker.\\[2pt]
+\champ{Besoins couverts} BF-07, BF-08, BF-10 à BF-12, BF-17, BF-18, BNF-04.
+\end{fiche}
+
+\begin{fiche}{ai-inference --- exécution des modèles (Python / FastAPI)}
+\champ{Responsabilité} Exécuter les modèles de deep learning et renvoyer, pour une image, un masque binaire de la lésion. Service technique \textbf{sans état}, appelé uniquement par segmentation-service (et par l'administrateur pour la liste des modèles).\\[2pt]
+\champ{Fonctionnalités} Charger au démarrage U-Net, U-Net++ (imposés) et SegFormer (meilleur modèle de notre étude) pour chaque jeu de données, soit 6 jeux de poids ; prétraiter exactement comme à l'entraînement (RVB 3 canaux, 256~$\times$~256, normalisation ImageNet) ; prédire, appliquer la sigmoïde et le seuil de 0,5 ; remettre le masque à la taille d'origine ; mesurer la latence et la surface.\\[2pt]
+\champ{Technologies} Python 3.11, FastAPI, Uvicorn, PyTorch, segmentation\_models\_pytorch, transformers (SegFormer MiT-B2), OpenCV, Pydantic, prometheus-fastapi-instrumentator.\\[2pt]
+\champ{Persistance} Aucune base. Poids \code{.pt} (fp16, Release GitHub \code{v2-modeles}) montés en lecture seule dans \code{/models}.\\[2pt]
+\champ{API REST} \ep{POST /api/v1/predict} ; \ep{GET /api/v1/models} ; \ep{GET /health} ; \ep{GET /metrics}.\\[2pt]
+\champ{Événements} Aucun, par choix : l'inférence est rapide (BNF-03) et son résultat est attendu immédiatement ; une file serait artificielle.\\[2pt]
+\champ{Besoins couverts} BF-07, BF-09, BF-22, BNF-03, BNF-08, BNF-09, BNF-11.
+\end{fiche}
+
+\begin{fiche}{mask-review-service --- revue et validation humaine}
+\champ{Responsabilité} Permettre la comparaison, la correction et la validation des masques par un radiologue, avec un historique complet et non modifiable.\\[2pt]
+\champ{Fonctionnalités} Créer automatiquement une revue EN\_ATTENTE à chaque segmentation terminée ; lister les revues ; enregistrer une décision VALIDER, CORRIGER (avec masque corrigé) ou REJETER ; versionner chaque décision ; publier \code{masque.valide}.\\[2pt]
+\champ{Technologies} Java 17, Spring Boot 3 (Web, Data JPA, AMQP, Actuator), client MinIO, MapStruct, Flyway.\\[2pt]
+\champ{Persistance} PostgreSQL \code{review_db} (tables \code{revue}, \code{decision}, \code{masque_corrige}, \code{evenement_traite}) ; MinIO bucket \code{reviewed-masks}.\\[2pt]
+\champ{API REST} \ep{GET /api/v1/reviews} ; \ep{GET /api/v1/reviews/{id}} ; \ep{POST /api/v1/reviews/{id}/decision} ; \ep{GET /api/v1/reviews/{id}/historique} ; \ep{GET /api/v1/reviews/{id}/masque-valide}.\\[2pt]
+\champ{Événements} Reçoit \code{segmentation.terminee} ; émet \code{masque.valide} (décision VALIDER ou CORRIGER).\\[2pt]
+\champ{Appels sortants} Aucun appel synchrone : l'URL signée du masque prédit arrive dans l'événement (patron \og claim check \fg{}).\\[2pt]
+\champ{Besoins couverts} BF-13 à BF-16, BF-18, BNF-05, BNF-07.
+\end{fiche}
+
+\begin{fiche}{auth-service --- identité et accès}
+\champ{Responsabilité} Authentifier les utilisateurs, gérer les comptes et les rôles, émettre et renouveler les jetons.\\[2pt]
+\champ{Fonctionnalités} Connexion par e-mail et mot de passe (BCrypt) ; émission d'un JWT d'accès signé RS256 (15~min) et d'un jeton de rafraîchissement (7~jours) ; publication de la clé publique (JWKS) ; gestion des comptes par l'administrateur.\\[2pt]
+\champ{Technologies} Java 17, Spring Boot 3, Spring Security, Spring Authorization (Nimbus JOSE + JWT), Data JPA, Flyway.\\[2pt]
+\champ{Persistance} PostgreSQL \code{auth_db} (tables \code{utilisateur}, \code{role}, \code{utilisateur_role}, \code{jeton_rafraichissement}).\\[2pt]
+\champ{API REST} \ep{POST /api/v1/auth/login} ; \ep{POST /api/v1/auth/refresh} ; \ep{GET /api/v1/auth/me} ; \ep{GET /api/v1/auth/jwks} ; \ep{GET|POST /api/v1/users} ; \ep{PATCH /api/v1/users/{id}/statut} ; \ep{PUT /api/v1/users/{id}/roles}.\\[2pt]
+\champ{Événements} Aucun : la sécurité ne doit pas dépendre de la disponibilité du broker.\\[2pt]
+\champ{Besoins couverts} BF-19 à BF-21, BNF-02.
+\end{fiche}
+
+\begin{fiche}{api-gateway --- point d'entrée unique (infrastructure)}
+\champ{Responsabilité} Recevoir toutes les requêtes du client, vérifier le JWT, contrôler le rôle, router vers le bon service et appliquer les politiques transverses.\\[2pt]
+\champ{Technologies} Spring Cloud Gateway, Spring Cloud Consul (routes \code{lb://nom-du-service}), Spring Security OAuth2 Resource Server.\\[2pt]
+\champ{Fonctions transverses} Validation du JWT avec la clé publique mise en cache ; propagation des en-têtes \code{X-User-Id} et \code{X-Correlation-Id} ; CORS pour l'application Angular ; timeouts ; journalisation des accès.
+\end{fiche}
+
+% ---------------------------------------------------------------------
+\section{Matrice des communications interservices (T1.8, T1.9)}
+\label{sec:matrice}
+
+\subsection{Vue d'ensemble}
+\begin{table}[H]
+\centering\small
+\caption{Matrice des communications : la ligne appelle ou publie vers la colonne (S = synchrone REST, A = asynchrone RabbitMQ).}
+\label{tab:matrice-grille}
+\begin{tabular}{@{}l*{6}{c}@{}}
+\toprule
+\diagbox{De}{Vers} & gateway & auth & exam-image & segmentation & ai-inference & mask-review \\
+\midrule
+Client web & S & --- & --- & --- & --- & --- \\
+api-gateway & --- & S & S & S & S\,(admin) & S \\
+segmentation & --- & --- & S + A & --- & S & A \\
+mask-review & --- & --- & A & A & --- & --- \\
+exam-image & --- & --- & --- & --- & --- & --- \\
+ai-inference & --- & --- & --- & --- & --- & --- \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+La matrice confirme l'absence de cycle synchrone : exam-image-service et ai-inference n'appellent personne, et les retours d'information vers l'amont passent par des événements. Une panne en aval ne peut donc pas bloquer un service situé en amont.
+
+\subsection{Communications synchrones (REST)}
+{\small
+\begin{longtable}{@{}P{2.4cm}P{2.6cm}P{4.1cm}P{3.2cm}P{2.6cm}@{}}
+\caption{Communications synchrones.}\label{tab:sync}\\
+\toprule
+Appelant & Appelé & Méthode et endpoint & Données échangées & Mécanisme \\
+\midrule
+\endfirsthead
+\toprule
+Appelant & Appelé & Méthode et endpoint & Données échangées & Mécanisme \\
+\midrule
+\endhead
+Client web & api-gateway & toutes les routes \ep{/api/v1/**} & JSON, multipart & HTTPS, Bearer JWT \\
+api-gateway & auth-service & \ep{/api/v1/auth/**}, \ep{/api/v1/users/**} & identifiants, comptes & route \code{lb://auth-service} \\
+api-gateway & exam-image-service & \ep{/api/v1/exams/**} & image, métadonnées & route \code{lb://exam-image-service} \\
+api-gateway & segmentation-service & \ep{/api/v1/segmentations/**} & \code{examId}, modèle & route \code{lb://segmentation-service} \\
+api-gateway & mask-review-service & \ep{/api/v1/reviews/**} & décision, masque corrigé & route \code{lb://mask-review-service} \\
+api-gateway & ai-inference & \ep{GET /api/v1/models} (ADMIN) & liste des modèles & route \code{lb://ai-inference} \\
+segmentation & exam-image-service & \ep{GET /api/v1/exams/{id}} puis \ep{/image} & métadonnées ; image PNG & OpenFeign, timeout 3~s, 2 retries \\
+segmentation & ai-inference & \ep{POST /api/v1/predict} & image, modèle, jeu ; masque, latence & OpenFeign, timeout 10~s, retry, circuit breaker \\
+api-gateway & auth-service & \ep{GET /api/v1/auth/jwks} & clé publique RS256 & au démarrage, puis cache \\
+\bottomrule
+\end{longtable}
+}
+
+\subsection{Communications asynchrones (RabbitMQ)}
+{\small
+\begin{longtable}{@{}P{2.5cm}P{2.4cm}P{3.4cm}P{2.5cm}P{4.1cm}@{}}
+\caption{Communications asynchrones (exchange topic \protect\code{medvision.events}).}\label{tab:async}\\
+\toprule
+Événement (routing key) & Producteur & File (queue) & Consommateur & Résultat \\
+\midrule
+\endfirsthead
+\toprule
+Événement & Producteur & File & Consommateur & Résultat \\
+\midrule
+\endhead
+\code{segmentation.terminee} & segmentation-service & \code{review.segmentation-terminee.q} & mask-review-service & création d'une revue EN\_ATTENTE (idempotente sur \code{segmentationId}) \\
+\code{segmentation.terminee} & segmentation-service & \code{exam.segmentation-terminee.q} & exam-image-service & statut de l'examen SEGMENTE \\
+\code{masque.valide} & mask-review-service & \code{segmentation.masque-valide.q} & segmentation-service & calcul et stockage de \code{DICE_IA_HUMAIN} \\
+\code{masque.valide} & mask-review-service & \code{exam.masque-valide.q} & exam-image-service & statut de l'examen VALIDE \\
+\bottomrule
+\end{longtable}
+}
+Chaque file est durable et associée à une DLQ via l'exchange \code{medvision.dlx}. Le format complet des messages est donné dans le catalogue des événements (section~\ref{sec:events}).
+
+% ---------------------------------------------------------------------
+\section{Technologies et bases de données (T1.6, T1.7)}
+\label{sec:techno}
+
+Le tableau~\ref{tab:recap} est le tableau récapitulatif demandé par la consigne, avec ses colonnes imposées.
+
+{\small
+\begin{longtable}{@{}P{2.2cm}P{2.6cm}P{2.8cm}P{2.4cm}P{2.4cm}P{2.1cm}@{}}
+\caption{Tableau récapitulatif : microservice, responsabilité, technologies, base de données, REST, événements.}\label{tab:recap}\\
+\toprule
+Microservice & Responsabilité & Technologies & Base de données & REST & Événements \\
+\midrule
+\endfirsthead
+\toprule
+Microservice & Responsabilité & Technologies & Base de données & REST & Événements \\
+\midrule
+\endhead
+auth-service & Authentification, comptes, rôles, JWT & Spring Boot 3, Spring Security, JPA & PostgreSQL \code{auth_db} & \ep{/api/v1/auth/**}, \ep{/api/v1/users/**} & aucun \\
+exam-image-service & Examens, images, métadonnées fictives & Spring Boot 3, JPA, AMQP, client MinIO & PostgreSQL \code{exam_db} + MinIO \code{images} & \ep{/api/v1/exams/**} & reçoit \code{segmentation.terminee}, \code{masque.valide} \\
+segmentation-service & Tâches d'inférence, masques, métriques & Spring Boot 3, OpenFeign, Resilience4j, AMQP & PostgreSQL \code{segmentation_db} + MinIO \code{masks} & \ep{/api/v1/segmentations/**} & émet \code{segmentation.terminee} ; reçoit \code{masque.valide} \\
+ai-inference & Inférence U-Net, U-Net++, SegFormer & Python 3.11, FastAPI, PyTorch, OpenCV & aucune (poids \code{.pt}) & \ep{/api/v1/predict}, \ep{/api/v1/models} & aucun \\
+mask-review-service & Comparaison, correction, validation, historique & Spring Boot 3, JPA, AMQP, client MinIO & PostgreSQL \code{review_db} + MinIO \code{reviewed-masks} & \ep{/api/v1/reviews/**} & reçoit \code{segmentation.terminee} ; émet \code{masque.valide} \\
+api-gateway & Point d'entrée, routage, JWT & Spring Cloud Gateway & aucune & toutes les routes & aucun \\
+\bottomrule
+\end{longtable}
+}
+
+\begin{table}[H]
+\centering\small
+\caption{Pile technologique et versions de référence.}
+\label{tab:pile}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.6cm}>{\raggedright}p{4.6cm}X@{}}
+\toprule
+Rôle & Technologie (version) & Usage \\
+\midrule
+Services métier & Java 17, Spring Boot 3.3 & Web, Data JPA, Validation, AMQP, Actuator \\
+Microservices transverses & Spring Cloud 2023.0 & Gateway, OpenFeign, Consul Discovery et Config, LoadBalancer \\
+Résilience & Resilience4j 2 & timeout, retry, circuit breaker, bulkhead \\
+Service IA & Python 3.11, FastAPI, PyTorch 2 & inférence U-Net, U-Net++, SegFormer \\
+Base relationnelle & PostgreSQL 16 & une base par service, migrations Flyway \\
+Stockage objet & MinIO (API S3) & images, masques prédits, masques corrigés \\
+Messagerie & RabbitMQ 3.13 (AMQP 0-9-1) & exchange topic, files durables, DLQ \\
+Découverte et configuration & Consul 1.18 & registre, health checks, configuration KV \\
+Observabilité & Prometheus, Alertmanager, Grafana, Zipkin & métriques, alertes, tableaux de bord, traces \\
+Documentation des API & springdoc-openapi, OpenAPI de FastAPI & contrats OpenAPI 3 générés \\
+Conteneurs & Docker, Docker Compose & un conteneur par service, réseau interne \\
+Client & Angular 17 & application web du radiologue et de l'administrateur \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Choix des bases.} Les métadonnées des examens, les tâches, les métriques, les revues et les comptes sont des données structurées, liées entre elles et soumises à des contraintes (unicité, clés étrangères, transactions) : une base relationnelle s'impose, et PostgreSQL est la référence libre. Les images et les masques sont des fichiers de plusieurs centaines de kilo-octets : ils vont dans un stockage objet (MinIO, compatible S3) et la base ne conserve que la clé de l'objet (BNF-13). Il s'agit de la persistance polyglotte présentée dans le cours (chapitre 13).
+
+% ---------------------------------------------------------------------
+\section{Services d'infrastructure (T1.10)}
+\label{sec:infra}
+
+\subsection{API Gateway}
+\begin{table}[H]
+\centering\small
+\caption{Routes de la Gateway.}
+\label{tab:routes}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.6cm}>{\raggedright}p{4.2cm}>{\raggedright}p{2.6cm}X@{}}
+\toprule
+Prédicat (chemin) & Destination & Accès & Filtres \\
+\midrule
+\ep{/api/v1/auth/login}, \ep{/refresh}, \ep{/jwks} & \code{lb://auth-service} & public & limitation de débit \\
+\ep{/api/v1/auth/me} & \code{lb://auth-service} & authentifié & JWT \\
+\ep{/api/v1/users/**} & \code{lb://auth-service} & ADMIN & JWT, rôle \\
+\ep{/api/v1/exams/**} & \code{lb://exam-image-service} & RADIOLOGUE, ADMIN (lecture) & JWT, rôle, taille max 10~Mo \\
+\ep{/api/v1/segmentations/**} & \code{lb://segmentation-service} & RADIOLOGUE, ADMIN (stats) & JWT, rôle \\
+\ep{/api/v1/reviews/**} & \code{lb://mask-review-service} & RADIOLOGUE & JWT, rôle \\
+\ep{/api/v1/models} & \code{lb://ai-inference} & ADMIN & JWT, rôle \\
+\bottomrule
+\end{tabularx}
+\end{table}
+La route \ep{/api/v1/predict} d'ai-inference n'est \textbf{pas} exposée : seul segmentation-service l'appelle, sur le réseau interne.
+
+\subsection{Découverte de services et configuration : Consul}
+Chaque service s'enregistre dans Consul au démarrage sous un nom logique (par exemple \code{segmentation-service}), avec un health check HTTP toutes les 10~s (\code{/actuator/health}, ou \code{/health} pour ai-inference). Une instance en état \og critical \fg{} est retirée des résultats de découverte. La Gateway et les clients OpenFeign utilisent les noms logiques (\code{lb://}) : aucune adresse n'est codée en dur, et plusieurs instances d'un même service sont réparties automatiquement (Spring Cloud LoadBalancer).
+
+La configuration est centralisée dans le stockage clé-valeur de Consul (Spring Cloud Consul Config) : \code{config/application/data} pour les paramètres communs (adresse de RabbitMQ, de MinIO, de Zipkin) et \code{config/<service>/data} pour les paramètres propres (seuils Resilience4j, taille maximale d'image). Une modification est prise en compte sans redéploiement. Les secrets (mots de passe, clé privée RS256) ne sont pas dans Consul : ils sont injectés par variables d'environnement depuis un fichier \code{.env} non versionné.
+
+\subsection{Pourquoi Consul plutôt qu'Eureka}
+Le cours compare les deux solutions (chapitre 16). Consul est retenu parce qu'il fonctionne avec plusieurs langages (ai-inference est en Python, alors qu'Eureka est surtout pensé pour l'écosystème Spring), qu'il intègre des health checks natifs et qu'il fournit en plus la configuration clé-valeur, ce qui évite un Config Server séparé : un composant de moins à déployer.
+
+% ---------------------------------------------------------------------
+\section{Stratégie de sécurité (T1.11)}
+\label{sec:securite}
+
+\begin{itemize}
+\item \textbf{Authentification centralisée} : auth-service vérifie l'e-mail et le mot de passe (haché avec BCrypt) et émet un \textbf{JWT d'accès signé RS256}, valable 15~minutes, avec les claims \code{sub} (identifiant), \code{roles} et \code{exp}, ainsi qu'un jeton de rafraîchissement de 7~jours, stocké haché et révocable.
+\item \textbf{Vérification sans appel réseau} : la Gateway et chaque service vérifient la signature avec la clé publique publiée par auth-service (\ep{/api/v1/auth/jwks}), mise en cache. La signature asymétrique évite de partager un secret entre services et d'appeler auth-service à chaque requête.
+\item \textbf{Défense en profondeur (Zero Trust)} : la Gateway contrôle le rôle par route, et chaque service Spring est aussi configuré en \og resource server \fg{} et revérifie le jeton (\code{@PreAuthorize}). Les appels OpenFeign propagent le jeton de l'utilisateur.
+\item \textbf{Moindre exposition} : seuls la Gateway (8080) et l'application web sont accessibles de l'extérieur ; les services, les bases, MinIO, RabbitMQ et Consul restent sur le réseau Docker interne \code{medvision-net}.
+\item \textbf{Confidentialité des données} : métadonnées fictives seulement, avec refus des clés identifiantes (BNF-01) ; accès aux fichiers MinIO par URL signée à durée limitée.
+\item \textbf{Secrets} : variables d'environnement et fichier \code{.env} non versionné ; comptes RabbitMQ et PostgreSQL dédiés par service, avec des droits minimaux ; compte \code{guest} de RabbitMQ désactivé.
+\item \textbf{Transport} : HTTPS entre le navigateur et la Gateway ; TLS activable entre services pour un déploiement réel.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Résilience, monitoring et traçabilité (T1.12)}
+\label{sec:resilience}
+
+\subsection{Résilience}
+\begin{table}[H]
+\centering\small
+\caption{Politiques de résilience (Resilience4j, paramètres stockés dans Consul KV).}
+\label{tab:resilience}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.9cm}>{\raggedright}p{6.1cm}X@{}}
+\toprule
+Appel protégé & Politique & Comportement en cas d'échec \\
+\midrule
+segmentation $\rightarrow$ ai-inference & timeout 10~s ; 2 nouvelles tentatives avec attente exponentielle (0,5~s puis 1~s) ; circuit breaker ouvert si 50~\% d'échecs sur 10 appels, pendant 30~s ; bulkhead de 4 appels simultanés & tâche marquée ECHEC, réponse 503 explicite ; le reste de la plateforme continue \\
+segmentation $\rightarrow$ exam-image & timeout 3~s ; 2 nouvelles tentatives & réponse 503, tâche ECHEC \\
+Consommateurs RabbitMQ & 3 tentatives avec délai (TTL), puis DLQ ; ACK manuel ; idempotence par \code{eventId} & message isolé dans la DLQ, alerte \\
+Gateway & timeout de réponse de 15~s ; limitation de débit sur la connexion & 504 ou 429 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Monitoring}
+\begin{itemize}
+\item \textbf{Métriques} : Actuator + Micrometer exposent \code{/actuator/prometheus} sur chaque service Spring ; ai-inference expose \code{/metrics}. Prometheus les collecte toutes les 15~s.
+\item \textbf{Tableaux de bord Grafana} : \og Système \fg{} (CPU, mémoire, conteneurs), \og Services \fg{} selon la méthode RED du cours (débit, taux d'erreur, latence p95 par service) et \og Métier \fg{} (segmentations par modèle, latence d'inférence, taux de validation sans correction, profondeur des files RabbitMQ).
+\item \textbf{Alertes (Alertmanager)} : service arrêté plus d'une minute ; taux d'erreur 5xx supérieur à 5~\% ; latence p95 d'inférence supérieure à 2~s ; circuit breaker ouvert ; message présent dans une DLQ.
+\item \textbf{Santé} : probes de vivacité et de disponibilité exposées par Actuator, utilisées par Consul et par Docker Compose (\code{healthcheck}).
+\end{itemize}
+
+\subsection{Traçabilité}
+\begin{itemize}
+\item \textbf{Traçage distribué} : Micrometer Tracing propage le contexte (en-têtes W3C \code{traceparent}) dans les appels HTTP et les messages RabbitMQ ; les traces sont envoyées à Zipkin, ce qui permet de suivre un scénario de la Gateway jusqu'à ai-inference.
+\item \textbf{Identifiant de corrélation} : la Gateway génère \code{X-Correlation-Id}, repris dans les logs de chaque service et dans le champ \code{correlationId} des événements.
+\item \textbf{Journaux structurés} : logs JSON avec le service, la version, le niveau, l'identifiant de corrélation et l'utilisateur.
+\item \textbf{Traçabilité métier} : historique des décisions versionné et non modifiable dans mask-review-service (BNF-07).
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Justification des choix architecturaux (T1.14)}
+\label{sec:justif}
+
+{\small
+\begin{longtable}{@{}P{3.2cm}P{3.3cm}P{8.9cm}@{}}
+\caption{Choix, alternatives et justifications.}\label{tab:justif}\\
+\toprule
+Choix retenu & Alternative écartée & Justification \\
+\midrule
+\endfirsthead
+\toprule
+Choix retenu & Alternative écartée & Justification \\
+\midrule
+\endhead
+REST synchrone vers ai-inference & File de messages (RabbitMQ) & L'inférence dure environ 30~ms sur GPU et moins de 2~s sur CPU (BNF-03), et le radiologue attend le masque. Une file ajouterait de la latence et de la complexité sans bénéfice : ce serait une file \og artificielle \fg{}, que la consigne demande d'éviter. La robustesse est assurée par Resilience4j (BNF-04). \\
+RabbitMQ pour \code{segmentation.terminee} et \code{masque.valide} & Tout en REST & La revue humaine a un rythme différent (minutes ou jours) : segmentation-service ne doit ni attendre mask-review-service ni échouer s'il est arrêté (BNF-05). Un événement ajoute aussi plusieurs consommateurs sans modifier le producteur (publish/subscribe). Ces deux événements sont les seuls points où le découplage est réel. \\
+RabbitMQ & Kafka & Notre volume est faible et nous n'avons pas besoin de rejouer l'historique des événements. RabbitMQ offre le routage par exchange topic, l'ACK manuel et les DLQ, étudiés dans le cours (chapitre 19), avec une exploitation plus simple. \\
+Une base PostgreSQL par service & Base partagée & Principe \og database per service \fg{} : chaque service évolue et se déploie seul (BNF-10) ; une base partagée créerait un \og monolithe distribué \fg{}. \\
+MinIO pour les fichiers & Stockage des images en base (BLOB) & Les images et les masques sont volumineux ; un stockage objet compatible S3 est adapté, et la base ne garde que la clé (BNF-13). \\
+Consul & Eureka + Config Server & Compatible avec plusieurs langages (ai-inference en Python), health checks natifs, configuration KV intégrée : un composant de moins (BNF-09, BNF-11). \\
+JWT RS256 + JWKS & Jeton opaque, session, Keycloak & Vérification locale sans appel réseau ; aucun secret partagé ; Keycloak serait plus complet mais plus lourd à exploiter pour notre périmètre (BNF-02). \\
+ai-inference en FastAPI & Inférence dans Spring (DJL, ONNX Runtime Java) & Les modèles sont en PyTorch ; les servir en Python garantit exactement le même prétraitement qu'à l'entraînement, sans conversion (BNF-11). \\
+Un seul ai-inference pour les 3 modèles & Un service par modèle & Évite les \og nanoservices \fg{} : même code, même cycle de vie. \\
+Docker Compose & Kubernetes & Suffisant pour un environnement de démonstration (BNF-12). Les images Docker restent déployables sur Kubernetes plus tard sans changement. \\
+OpenFeign & RestTemplate, WebClient & Clients déclaratifs, intégrés à Consul (\code{lb://}) et à Resilience4j ; code plus lisible. \\
+Spring Cloud Gateway & Exposition directe des services & Point d'entrée unique : authentification, rôles, CORS et journalisation à un seul endroit ; services internes protégés (BNF-02). \\
+\bottomrule
+\end{longtable}
+}

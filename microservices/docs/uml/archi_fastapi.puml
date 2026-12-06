@@ -1,0 +1,22 @@
+@startuml
+!include style.iuml
+skinparam rectangle {
+  FontStyle normal
+}
+package "ai-inference (Python / FastAPI)" {
+  rectangle "<b>routers</b>\npredict.py, models.py, health.py\n(APIRouter)" as RT #fff2cc
+  rectangle "<b>schemas</b>\nResultatPrediction, ModeleInfo\n(Pydantic)" as SC #ffffff
+  rectangle "<b>services</b>\nServiceInference" as SV #fff2cc
+  rectangle "<b>preprocessing</b>\nPretraitement\n(OpenCV, NumPy)" as PP #ffffff
+  rectangle "<b>models</b>\nRegistreModeles, ModeleCharge\n(PyTorch, smp, transformers)" as MD #fff2cc
+  rectangle "<b>core</b>\nconfig.py, consul.py,\nmetrics.py, logging.py" as CO #ffffff
+}
+actor "segmentation-service" as S
+folder "/models (poids .pt)" as W
+S --> RT : POST /api/v1/predict
+RT --> SV
+RT ..> SC
+SV --> PP
+SV --> MD
+MD --> W : chargement au démarrage
+@enduml

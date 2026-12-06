@@ -1,0 +1,568 @@
+% =====================================================================
+\clearpage
+\part{Conception détaillée (sprint 2)}
+% =====================================================================
+
+\section{Processus métier en BPMN 2.0 (T2.1, T2.2, T2.3)}
+\label{sec:bpmn}
+
+\subsection{Processus principaux}
+Trois processus couvrent le cycle de vie complet d'un examen. Ils sont modélisés en BPMN~2.0 avec un couloir (lane) par acteur ou par microservice, ce qui montre directement l'intervention de chaque service. Les événements intermédiaires de type message représentent la publication et la réception des événements RabbitMQ.
+
+\begin{table}[H]
+\centering\small
+\caption{Processus métier modélisés.}
+\label{tab:processus}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.2cm}>{\raggedright}p{4.3cm}X@{}}
+\toprule
+Processus & Déclencheur et résultat & Objectif \\
+\midrule
+P1 --- Téléversement d'un examen & Nouvel examen $\rightarrow$ examen créé (ou refusé) & Enregistrer une image et ses métadonnées fictives en refusant toute donnée identifiante \\
+P2 --- Segmentation assistée & Examen créé $\rightarrow$ revue disponible (ou échec signalé) & Produire un masque par modèle et préparer la revue humaine \\
+P3 --- Revue et validation & Revue en attente $\rightarrow$ examen validé (ou masque rejeté) & Faire valider ou corriger le masque par un radiologue et mesurer l'écart IA / humain \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig/P1_televersement.pdf}
+\caption{Processus P1 --- Téléversement d'un examen (fichier \protect\code{P1_televersement.bpmn}).}
+\label{fig:p1}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{fig/P2_segmentation.pdf}
+\caption{Processus P2 --- Segmentation assistée d'un examen (fichier \protect\code{P2_segmentation.bpmn}).}
+\label{fig:p2}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{fig/P3_revue.pdf}
+\caption{Processus P3 --- Revue et validation d'un masque (fichier \protect\code{P3_revue.bpmn}).}
+\label{fig:p3}
+\end{figure}
+\end{landscape}
+
+\subsection{Intervention des microservices dans les processus}
+\begin{table}[H]
+\centering\small
+\caption{Rôle de chaque microservice dans les processus BPMN.}
+\label{tab:interventions}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.2cm}>{\raggedright}p{3.9cm}>{\raggedright}p{4.2cm}X@{}}
+\toprule
+Microservice & P1 Téléversement & P2 Segmentation & P3 Revue \\
+\midrule
+exam-image-service & vérifie, stocke l'image, crée l'examen & fournit l'image ; passe l'examen à SEGMENTE & passe l'examen à VALIDE \\
+segmentation-service & --- & crée la tâche, orchestre l'inférence, enregistre, publie \code{segmentation.terminee} & calcule le Dice IA / humain \\
+ai-inference & --- & prétraite, prédit, seuille & --- \\
+mask-review-service & --- & crée la revue EN\_ATTENTE & enregistre la décision, publie \code{masque.valide} \\
+auth-service & authentifie le radiologue (préalable) & idem & idem \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Cas d'utilisation (T2.4, T2.5, T2.6)}
+\label{sec:uc}
+
+\subsection{Diagramme global}
+\begin{figure}[H]
+\centering
+\includegraphics[height=0.72\textheight,keepaspectratio]{fig/uc_global.pdf}
+\caption{Diagramme global des cas d'utilisation, regroupés par microservice.}
+\label{fig:ucglobal}
+\end{figure}
+
+\subsection{Cas d'utilisation par microservice}
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{fig/uc_exam.pdf}\\[-2pt]{\small (a) exam-image-service}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.48\linewidth}\centering
+\includegraphics[width=\linewidth]{fig/uc_auth.pdf}\\[-2pt]{\small (b) auth-service}
+\end{minipage}
+\caption{Cas d'utilisation d'exam-image-service et d'auth-service.}
+\label{fig:uc1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.56\linewidth}\centering
+\includegraphics[width=\linewidth]{fig/uc_seg.pdf}\\[-2pt]{\small (a) segmentation-service}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.42\linewidth}\centering
+\includegraphics[width=\linewidth]{fig/uc_ai.pdf}\\[-2pt]{\small (b) ai-inference}
+\end{minipage}
+\caption{Cas d'utilisation de segmentation-service et d'ai-inference.}
+\label{fig:uc2}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.75\linewidth]{fig/uc_review.pdf}
+\caption{Cas d'utilisation de mask-review-service.}
+\label{fig:uc3}
+\end{figure}
+
+\subsection{Descriptions textuelles des principaux cas d'utilisation}
+
+\newcommand{\uc}[9]{%
+\begin{table}[H]\centering\small
+\caption{Cas d'utilisation : #1.}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{3.1cm}X@{}}
+\toprule
+Acteur principal & #2 \\ Microservice & #3 \\ Préconditions & #4 \\
+Scénario nominal & #5 \\ Scénarios alternatifs & #6 \\ Postconditions & #7 \\
+Règles métier & #8 \\ Besoins couverts & #9 \\
+\bottomrule
+\end{tabularx}\end{table}}
+
+\uc{UC-01 Téléverser un examen}{Radiologue}{exam-image-service}
+{Le radiologue est authentifié (rôle RADIOLOGUE).}
+{1. Le radiologue choisit une image et saisit les métadonnées fictives. 2. Le système vérifie le format et la taille de l'image. 3. Le système vérifie les métadonnées. 4. Le système stocke l'image dans MinIO. 5. Le système crée l'examen au statut CREE. 6. Le système renvoie \code{examId}, la référence et l'URI de l'image.}
+{2a. Format non pris en charge : 415. 2b. Fichier de plus de 10~Mo : 413. 3a. Métadonnée identifiante : 422 avec le champ refusé.}
+{L'examen existe au statut CREE ; l'image est dans le bucket \code{images}.}
+{Formats PNG ou JPEG ; clés interdites : nom, prénom, date de naissance, numéro de dossier.}
+{BF-01, BF-02, BF-05, BNF-01}
+
+\uc{UC-02 Lancer une segmentation}{Radiologue}{segmentation-service (avec exam-image-service et ai-inference)}
+{L'examen existe ; le radiologue est authentifié.}
+{1. Le radiologue choisit un ou plusieurs modèles et lance la segmentation. 2. Le système crée une tâche EN\_COURS par modèle. 3. Il récupère l'image de l'examen. 4. Il demande l'inférence à ai-inference. 5. Il stocke le masque et les métriques, passe la tâche à TERMINEE. 6. Il publie \code{segmentation.terminee} et renvoie le résultat.}
+{1a. Examen inconnu : 404. 1b. Modèle inconnu : 400. 4a. ai-inference indisponible ou délai dépassé : la tâche passe à ECHEC, réponse 503.}
+{Une tâche TERMINEE avec son masque ; une revue EN\_ATTENTE sera créée par mask-review-service.}
+{Modèles autorisés : UNET, UNETPP, SEGFORMER ; le jeu de poids dépend du jeu de données de l'examen.}
+{BF-07 à BF-11, BNF-03, BNF-04}
+
+\uc{UC-03 Statuer sur un masque}{Radiologue}{mask-review-service}
+{Une revue EN\_ATTENTE existe pour la segmentation.}
+{1. Le radiologue ouvre la revue et compare les masques des modèles superposés à l'image. 2. Il choisit VALIDER, CORRIGER ou REJETER et ajoute un commentaire. 3. Le système enregistre une nouvelle décision (version n) et met à jour le statut de la revue. 4. Pour VALIDER ou CORRIGER, le système publie \code{masque.valide}.}
+{2a. CORRIGER : le radiologue dépose un masque corrigé, stocké dans \code{reviewed-masks} ; sans masque : 400. 2b. REJETER : aucun événement publié.}
+{La décision est historisée ; l'examen passera au statut VALIDE ; le Dice IA / humain sera calculé.}
+{Une décision n'est jamais modifiée : une nouvelle décision crée une nouvelle version.}
+{BF-13 à BF-17, BNF-07}
+
+\uc{UC-04 S'authentifier}{Radiologue, Administrateur}{auth-service}
+{Le compte existe et est actif.}
+{1. L'utilisateur saisit son e-mail et son mot de passe. 2. Le système vérifie le mot de passe (BCrypt). 3. Il émet un JWT d'accès (15~min) et un jeton de rafraîchissement (7~jours). 4. Le client utilise le JWT dans l'en-tête \code{Authorization}.}
+{2a. Identifiants invalides ou compte désactivé : 401. 4a. Jeton expiré : rafraîchissement par \ep{POST /api/v1/auth/refresh}.}
+{L'utilisateur accède aux routes autorisées par son rôle.}
+{Après 5 échecs consécutifs, le compte est bloqué 15~minutes.}
+{BF-19, BF-20, BNF-02}
+
+% ---------------------------------------------------------------------
+\section{Diagrammes de classes (T2.7, T2.8)}
+\label{sec:classes}
+Chaque microservice possède son propre modèle de domaine. Les entités portent le stéréotype \code{<<Entity>>} (JPA) ; les énumérations fixent les valeurs autorisées. Les compositions (losange plein) indiquent qu'une partie n'existe pas sans son tout : une image n'existe pas sans son examen, une décision n'existe pas sans sa revue. Les identifiants venant d'un autre service (\code{examId}, \code{segmentationId}) sont de simples attributs, sans association, car chaque service est propriétaire de ses données.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{fig/cl_exam.pdf}
+\caption{Diagramme de classes d'exam-image-service.}
+\label{fig:clexam}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig/cl_seg.pdf}
+\caption{Diagramme de classes de segmentation-service.}
+\label{fig:clseg}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{fig/cl_review.pdf}
+\caption{Diagramme de classes de mask-review-service.}
+\label{fig:clrev}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\begin{minipage}[t]{0.42\linewidth}\centering
+\includegraphics[width=\linewidth]{fig/cl_auth.pdf}\\[-2pt]{\small (a) auth-service}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.55\linewidth}\centering
+\includegraphics[width=\linewidth]{fig/cl_ai.pdf}\\[-2pt]{\small (b) ai-inference (classes Python, sans persistance)}
+\end{minipage}
+\caption{Diagrammes de classes d'auth-service et d'ai-inference.}
+\label{fig:clauth}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Associations et cardinalités principales.}
+\label{tab:cardinalites}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.2cm}>{\raggedright}p{5.6cm}X@{}}
+\toprule
+Service & Association & Signification \\
+\midrule
+exam-image & Examen 1 --- 1 Image & un examen contient exactement une image \\
+exam-image & Examen 1 --- 0..* Metadonnee & métadonnées libres facultatives (fictives) \\
+segmentation & TacheSegmentation 1 --- 0..1 MasquePredit & pas de masque si la tâche est en échec \\
+segmentation & TacheSegmentation 1 --- 0..* Metrique & latence, surface, Dice de référence, Dice IA / humain \\
+mask-review & Revue 1 --- 0..* Decision & historique versionné des décisions \\
+mask-review & Decision 1 --- 0..1 MasqueCorrige & présent seulement pour CORRIGER \\
+auth & Utilisateur * --- 1..* Role & un utilisateur a au moins un rôle \\
+auth & Utilisateur 1 --- 0..* JetonRafraichissement & un jeton par session \\
+ai-inference & RegistreModeles 1 --- 6 ModeleCharge & 3 modèles $\times$ 2 jeux de données \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'entité \code{EvenementTraite}, présente dans chaque service consommateur, enregistre l'identifiant des événements déjà traités : elle garantit l'idempotence lorsqu'un message est redélivré par RabbitMQ.
+
+% ---------------------------------------------------------------------
+\section{Diagrammes de séquence (T2.9, T2.10)}
+\label{sec:sequences}
+Les diagrammes de séquence détaillent les scénarios principaux et distinguent les interactions synchrones (flèches pleines vers un service, avec la réponse en pointillés) et asynchrones (publication vers RabbitMQ, puis distribution aux files des consommateurs).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig/seq_auth.pdf}
+\caption{Séquence S1 --- Authentification et appel protégé par la Gateway.}
+\label{fig:seqauth}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.9\linewidth]{fig/seq_exam.pdf}
+\caption{Séquence S2 --- Téléversement d'un examen.}
+\label{fig:seqexam}
+\end{figure}
+
+\begin{landscape}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{fig/seq_seg.pdf}
+\caption{Séquence S3 --- Segmentation d'un examen : appels synchrones protégés par Resilience4j, puis publication asynchrone de \protect\code{segmentation.terminee}.}
+\label{fig:seqseg}
+\end{figure}
+\begin{figure}[p]
+\centering
+\includegraphics[width=\linewidth,height=0.9\textheight,keepaspectratio]{fig/seq_review.pdf}
+\caption{Séquence S4 --- Revue, décision et publication de \protect\code{masque.valide}.}
+\label{fig:seqrev}
+\end{figure}
+\end{landscape}
+
+% ---------------------------------------------------------------------
+\section{Modèle de données (T2.11)}
+\label{sec:donnees}
+Chaque service possède sa base PostgreSQL, créée et versionnée par des migrations Flyway. Les identifiants sont des UUID, générés par le service, ce qui évite toute collision lorsque les identifiants circulent entre services. Les énumérations sont stockées sous forme de texte (\code{varchar}) pour rester lisibles et évolutives.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig/er_1.pdf}
+\caption{Schémas des bases \protect\code{auth_db} et \protect\code{exam_db}.}
+\label{fig:er1}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig/er_2.pdf}
+\caption{Schémas des bases \protect\code{segmentation_db} et \protect\code{review_db}.}
+\label{fig:er2}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Contraintes et index principaux.}
+\label{tab:contraintes}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.4cm}X@{}}
+\toprule
+Base & Contraintes et index \\
+\midrule
+\code{auth_db} & \code{email} unique ; \code{role.nom} unique ; index sur \code{jeton_rafraichissement.utilisateur_id} \\
+\code{exam_db} & \code{reference} unique ; \code{image.examen_id} unique (relation 1--1) ; index sur \code{(jeu_donnees, statut, date_creation)} ; contrainte \code{CHECK} sur les statuts \\
+\code{segmentation_db} & \code{masque_predit.tache_id} unique ; index sur \code{tache_segmentation.exam_id} et \code{(modele, statut)} ; index sur \code{metrique(tache_id, nom)} \\
+\code{review_db} & \code{revue.segmentation_id} unique (idempotence de la création) ; \code{(revue_id, version)} unique ; index sur \code{revue(statut, exam_id)} \\
+Toutes (consommateurs) & \code{evenement_traite.event_id} clé primaire : un événement n'est traité qu'une fois \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% ---------------------------------------------------------------------
+\section{Catalogue des API REST (T2.12)}
+\label{sec:api}
+
+\subsection{Conventions communes}
+\begin{itemize}
+\item Préfixe \ep{/api/v1/} : la version figure dans le chemin ; une évolution incompatible donnera \ep{/api/v2/}, la v1 restant disponible pendant une période de dépréciation (principe ouvert/fermé du cours).
+\item JSON en UTF-8, noms de champs en \code{camelCase}, dates ISO~8601 en UTC ; \code{multipart/form-data} pour les fichiers.
+\item Pagination : \code{?page=0&size=20&sort=dateCreation,desc} ; la réponse contient \code{content}, \code{page}, \code{size}, \code{totalElements}.
+\item Erreurs au format \textbf{Problem Details} (RFC~9457, \code{ProblemDetail} de Spring) : \code{type}, \code{title}, \code{status}, \code{detail}, \code{instance}, \code{correlationId}.
+\item Codes communs : 400 requête invalide, 401 non authentifié, 403 rôle insuffisant, 404 ressource absente, 409 conflit, 422 règle métier violée, 503 dépendance indisponible.
+\item Chaque service publie son contrat OpenAPI~3 (\ep{/v3/api-docs} pour Spring, \ep{/openapi.json} pour FastAPI).
+\end{itemize}
+
+\newcommand{\apitable}[2]{%
+{\small
+\begin{longtable}{@{}P{1.2cm}P{4.4cm}P{3.1cm}P{3.6cm}P{2.6cm}@{}}
+\caption{#1}\\
+\toprule
+Méthode & Endpoint & Entrée & Sortie (succès) & Codes \\
+\midrule
+\endfirsthead
+\toprule
+Méthode & Endpoint & Entrée & Sortie (succès) & Codes \\
+\midrule
+\endhead
+#2
+\bottomrule
+\end{longtable}}}
+
+\apitable{API d'auth-service.}{
+POST & \ep{/api/v1/auth/login} & \code{LoginRequest} \{email, motDePasse\} & \code{TokenResponse} \{accessToken, refreshToken, expiresIn, roles\} & 200, 400, 401, 423 \\
+POST & \ep{/api/v1/auth/refresh} & \{refreshToken\} & \code{TokenResponse} & 200, 401 \\
+GET & \ep{/api/v1/auth/me} & --- & \code{UtilisateurDTO} & 200, 401 \\
+GET & \ep{/api/v1/auth/jwks} & --- & clés publiques (JWK Set) & 200 \\
+GET & \ep{/api/v1/users} (ADMIN) & pagination & page de \code{UtilisateurDTO} & 200, 403 \\
+POST & \ep{/api/v1/users} (ADMIN) & \code{CreationUtilisateurDTO} & \code{UtilisateurDTO} & 201, 400, 409 \\
+PATCH & \ep{/api/v1/users/{id}/statut} (ADMIN) & \{actif\} & \code{UtilisateurDTO} & 200, 404 \\
+PUT & \ep{/api/v1/users/{id}/roles} (ADMIN) & \{roles[]\} & \code{UtilisateurDTO} & 200, 400, 404 \\
+}
+
+\apitable{API d'exam-image-service.}{
+POST & \ep{/api/v1/exams} & multipart : \code{image}, \code{metadonnees} (\code{ExamenCreationDTO}) & \code{ExamenDTO} \{examId, reference, imageUri, statut\} + en-tête \code{Location} & 201, 400, 413, 415, 422 \\
+GET & \ep{/api/v1/exams} & filtres \code{jeuDonnees}, \code{statut}, \code{du}, \code{au}, pagination & page de \code{ExamenResumeDTO} & 200 \\
+GET & \ep{/api/v1/exams/{id}} & --- & \code{ExamenDTO} (avec métadonnées) & 200, 404 \\
+GET & \ep{/api/v1/exams/{id}/image} & --- & image PNG/JPEG & 200, 404 \\
+DELETE & \ep{/api/v1/exams/{id}} & --- & --- & 204, 403, 404 \\
+}
+
+\apitable{API de segmentation-service.}{
+POST & \ep{/api/v1/segmentations} & \code{SegmentationRequestDTO} \{examId, modele\} & \code{SegmentationDTO} \{segmentationId, statut, latenceMs, surfacePx\} & 201, 400, 404, 503 \\
+POST & \ep{/api/v1/segmentations/batch} & \{examId, modeles[]\} & liste de \code{SegmentationDTO} & 201, 400, 404 \\
+GET & \ep{/api/v1/segmentations?examId=} & \code{examId} & liste de \code{SegmentationDTO} & 200 \\
+GET & \ep{/api/v1/segmentations/{id}} & --- & \code{SegmentationDTO} avec métriques & 200, 404 \\
+GET & \ep{/api/v1/segmentations/{id}/mask} & --- & masque PNG & 200, 404 \\
+GET & \ep{/api/v1/segmentations/stats?modele=} & \code{modele}, \code{jeuDonnees} & \code{StatistiquesDTO} \{nb, tauxValidation, diceIaHumainMoyen, latenceMoyenne\} & 200 \\
+}
+
+\apitable{API d'ai-inference.}{
+POST & \ep{/api/v1/predict} (interne) & multipart : \code{image}, \code{modele}, \code{dataset} & \code{ResultatPrediction} \{masque\_png, largeur, hauteur, surface\_px, latence\_ms\} & 200, 400, 404, 413, 503 \\
+GET & \ep{/api/v1/models} (ADMIN) & --- & liste de \code{ModeleInfo} \{modele, dataset, parametres, dice\_test\} & 200 \\
+GET & \ep{/health} & --- & \{status, modeles\_charges\} & 200, 503 \\
+GET & \ep{/metrics} & --- & format Prometheus & 200 \\
+}
+
+\apitable{API de mask-review-service.}{
+GET & \ep{/api/v1/reviews} & filtres \code{statut}, \code{examId}, pagination & page de \code{RevueDTO} & 200 \\
+GET & \ep{/api/v1/reviews/{id}} & --- & \code{RevueDTO} avec la dernière décision & 200, 404 \\
+POST & \ep{/api/v1/reviews/{id}/decision} & multipart : \code{type}, \code{commentaire}, \code{masqueCorrige} (si CORRIGER) & \code{DecisionDTO} \{decisionId, version, statut\} & 201, 400, 403, 404 \\
+GET & \ep{/api/v1/reviews/{id}/historique} & --- & liste de \code{DecisionDTO} & 200, 404 \\
+GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'origine) & 200, 404, 409 \\
+}
+
+\subsection{Exemples de DTO}
+\begin{minipage}[t]{0.49\linewidth}
+\textbf{Requête} \ep{POST /api/v1/segmentations}
+\begin{lstlisting}
+{
+  "examId": "6f1c2a7e-8a4b-4c1e-9f0d-2b7e5c3a9d11",
+  "modele": "SEGFORMER"
+}
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\textbf{Réponse 201}
+\begin{lstlisting}
+{
+  "segmentationId": "b2d4...e7",
+  "examId": "6f1c2a7e-...-2b7e5c3a9d11",
+  "modele": "SEGFORMER",
+  "statut": "TERMINEE",
+  "latenceMs": 41.7,
+  "surfacePx": 18342,
+  "maskUri": "/api/v1/segmentations/b2d4...e7/mask"
+}
+\end{lstlisting}
+\end{minipage}
+
+\textbf{Erreur 503 (ai-inference indisponible)}
+\begin{lstlisting}
+{
+  "type": "https://medvision.ma/erreurs/ia-indisponible",
+  "title": "Service d'inférence indisponible",
+  "status": 503,
+  "detail": "Le circuit vers ai-inference est ouvert ; la tâche est marquée ECHEC.",
+  "instance": "/api/v1/segmentations",
+  "correlationId": "7c9e1f2a-4b6d-4e8f-a1b2-c3d4e5f60718"
+}
+\end{lstlisting}
+
+% ---------------------------------------------------------------------
+\section{Catalogue des événements métiers (T2.13)}
+\label{sec:events}
+
+\subsection{Topologie RabbitMQ}
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig/rabbit.pdf}
+\caption{Exchanges, routing keys, files et consommateurs.}
+\label{fig:rabbit}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Éléments de la topologie.}
+\label{tab:topologie}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{4.5cm}>{\raggedright}p{3.2cm}X@{}}
+\toprule
+Élément & Type & Configuration \\
+\midrule
+\code{medvision.events} & exchange topic & durable ; reçoit tous les événements métier \\
+\code{medvision.dlx} & exchange direct & dead-letter exchange : reçoit les messages rejetés \\
+\code{review.segmentation-terminee.q} & file & durable ; binding \code{segmentation.terminee} ; DLQ associée \\
+\code{exam.segmentation-terminee.q} & file & durable ; binding \code{segmentation.terminee} ; DLQ associée \\
+\code{segmentation.masque-valide.q} & file & durable ; binding \code{masque.valide} ; DLQ associée \\
+\code{exam.masque-valide.q} & file & durable ; binding \code{masque.valide} ; DLQ associée \\
+\code{<nom-de-file>.dlq} & file & une par file ; conserve les messages en échec pour analyse \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Événements}
+\begin{table}[H]
+\centering\small
+\caption{Catalogue des événements.}
+\label{tab:events}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{3.1cm}>{\raggedright}p{2.7cm}>{\raggedright}p{3.6cm}X@{}}
+\toprule
+Événement & Producteur & Consommateurs & Déclenchement et effet \\
+\midrule
+\code{segmentation.terminee} & segmentation-service & mask-review-service, exam-image-service & publié quand une tâche passe à TERMINEE ; crée la revue EN\_ATTENTE et passe l'examen à SEGMENTE \\
+\code{masque.valide} & mask-review-service & segmentation-service, exam-image-service & publié après une décision VALIDER ou CORRIGER ; calcule le Dice IA / humain et passe l'examen à VALIDE \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{minipage}[t]{0.49\linewidth}
+\textbf{\code{segmentation.terminee}}
+\begin{lstlisting}
+{
+  "eventId": "e1a7...", "type": "segmentation.terminee",
+  "occurredAt": "2026-12-06T10:15:30Z",
+  "correlationId": "7c9e...",
+  "segmentationId": "b2d4...", "examId": "6f1c...",
+  "modele": "SEGFORMER", "jeuDonnees": "BUSI",
+  "maskUrl": "https://minio/masks/b2d4.png?X-Amz-...",
+  "largeur": 562, "hauteur": 471,
+  "latenceMs": 41.7, "surfacePx": 18342
+}
+\end{lstlisting}
+\end{minipage}\hfill
+\begin{minipage}[t]{0.49\linewidth}
+\textbf{\code{masque.valide}}
+\begin{lstlisting}
+{
+  "eventId": "f3c9...", "type": "masque.valide",
+  "occurredAt": "2026-12-06T10:42:05Z",
+  "correlationId": "9a1b...",
+  "revueId": "c5e8...", "segmentationId": "b2d4...",
+  "examId": "6f1c...", "decision": "CORRIGER",
+  "version": 1, "auteurId": "a8f2...",
+  "masqueValideUrl": "https://minio/reviewed-masks/c5e8-v1.png?X-Amz-..."
+}
+\end{lstlisting}
+\end{minipage}
+
+\subsection{Garanties de livraison}
+\begin{itemize}
+\item \textbf{Côté producteur} : confirmations de publication (publisher confirms) et messages persistants ; l'événement est publié après la validation de la transaction en base.
+\item \textbf{Côté consommateur} : ACK manuel après traitement réussi ; en cas d'erreur, trois nouvelles tentatives avec délai, puis rejet sans remise en file vers la DLQ (évite les boucles infinies).
+\item \textbf{Idempotence} : chaque consommateur enregistre \code{eventId} dans \code{evenement_traite} et ignore un événement déjà traité ; mask-review-service s'appuie aussi sur l'unicité de \code{segmentation_id}.
+\item \textbf{Patron \og claim check \fg{}} : l'événement transporte une URL signée MinIO, valable 24~h, plutôt que le masque lui-même ; les messages restent légers.
+\end{itemize}
+
+% ---------------------------------------------------------------------
+\section{Architecture interne des microservices (T2.14)}
+\label{sec:interne}
+
+\subsection{Services Spring Boot}
+Les quatre services Spring Boot suivent la même architecture en couches. La figure~\ref{fig:interne} la détaille pour segmentation-service, le service le plus complet ; les autres services reprennent les mêmes paquetages, sans les couches qui ne les concernent pas (par exemple, auth-service n'a ni \code{messaging} ni \code{storage}).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{fig/archi_interne.pdf}
+\caption{Architecture interne de segmentation-service (paquetage \protect\code{ma.medvision.segmentation}).}
+\label{fig:interne}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Rôle de chaque couche.}
+\label{tab:couches}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright}p{2.4cm}>{\raggedright}p{4.6cm}X@{}}
+\toprule
+Couche & Exemple & Responsabilité \\
+\midrule
+Controller & \code{SegmentationController} & expose l'API REST, valide les entrées (\code{@Valid}), ne contient aucune logique métier \\
+DTO & \code{SegmentationRequestDTO}, \code{SegmentationDTO} & objets échangés avec l'extérieur ; découplent l'API du modèle interne \\
+Mapper & \code{SegmentationMapper} (MapStruct) & conversion entre entités et DTO \\
+Service & \code{SegmentationService} & logique métier et transactions (\code{@Transactional}) \\
+Repository & \code{TacheSegmentationRepository} & accès aux données (Spring Data JPA) \\
+Entity & \code{TacheSegmentation} & modèle persistant (\code{@Entity}) \\
+Client & \code{InferenceClient}, \code{ExamImageClient} & appels sortants OpenFeign, protégés par Resilience4j \\
+Messaging & \code{SegmentationEventPublisher}, \code{MasqueValideListener} & publication et consommation des événements RabbitMQ \\
+Storage & \code{MasqueStorage} & lecture et écriture des fichiers dans MinIO \\
+Exception & \code{GlobalExceptionHandler} & traduit les exceptions en \code{ProblemDetail} \\
+Config & \code{RabbitConfig}, \code{SecurityConfig} & déclaration des files, sécurité, clients \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Service Python ai-inference}
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\linewidth]{fig/archi_fastapi.pdf}
+\caption{Architecture interne d'ai-inference (FastAPI).}
+\label{fig:fastapi}
+\end{figure}
+Les routeurs FastAPI exposent les endpoints et valident les entrées avec Pydantic ; \code{ServiceInference} orchestre le prétraitement et la prédiction ; \code{RegistreModeles} charge les six jeux de poids une seule fois au démarrage ; le module \code{core} gère la configuration (lue dans Consul), l'enregistrement dans Consul, les métriques Prometheus et les journaux.
+
+% ---------------------------------------------------------------------
+\section{Cohérence entre les diagrammes et l'architecture (T2.15)}
+\label{sec:coherence}
+
+{\small
+\begin{longtable}{@{}P{1.4cm}P{1.2cm}P{2.5cm}P{4.6cm}P{3.0cm}P{1.6cm}@{}}
+\caption{Matrice de traçabilité : besoin, cas d'utilisation, service, API ou événement, processus.}\label{tab:trace}\\
+\toprule
+Besoin & UC & Service & API ou événement & Classe ou table & Processus \\
+\midrule
+\endfirsthead
+\toprule
+Besoin & UC & Service & API ou événement & Classe ou table & Processus \\
+\midrule
+\endhead
+BF-01, 02 & UC-01 & exam-image & \ep{POST /api/v1/exams} & Examen, Image & P1 \\
+BF-03, 04 & --- & exam-image & \ep{GET /api/v1/exams}, \ep{/{id}} & Examen & --- \\
+BF-05 & UC-01 & exam-image & 422 sur \ep{POST /api/v1/exams} & Metadonnee & P1 \\
+BF-07, 08 & UC-02 & segmentation & \ep{POST /api/v1/segmentations}, \ep{/batch} & TacheSegmentation & P2 \\
+BF-09 & UC-02 & ai-inference & \ep{POST /api/v1/predict} & ModeleCharge & P2 \\
+BF-10, 11 & UC-02 & segmentation & \code{segmentation.terminee} & MasquePredit, Metrique & P2 \\
+BF-13 & --- & mask-review & consomme \code{segmentation.terminee} & Revue & P2 \\
+BF-14, 15 & UC-03 & mask-review & \ep{POST /api/v1/reviews/{id}/decision} & Decision, MasqueCorrige & P3 \\
+BF-16 & UC-03 & mask-review & \ep{GET /api/v1/reviews/{id}/historique} & Decision (version) & P3 \\
+BF-17 & UC-03 & segmentation & consomme \code{masque.valide} & Metrique DICE\_IA\_HUMAIN & P3 \\
+BF-18 & --- & segmentation & \ep{GET /api/v1/segmentations/stats} & Metrique & --- \\
+BF-19, 20 & UC-04 & auth & \ep{POST /api/v1/auth/login}, Gateway & Utilisateur, Role & --- \\
+BF-21 & --- & auth & \ep{/api/v1/users/**} & Utilisateur, Role & --- \\
+BF-22 & --- & ai-inference & \ep{GET /api/v1/models} & ModeleInfo & --- \\
+\bottomrule
+\end{longtable}
+}
+
+Vérifications réalisées :
+\begin{itemize}
+\item \textbf{Services} : les cinq microservices sont identiques dans le diagramme d'architecture, les fiches, les couloirs BPMN, les cas d'utilisation et les diagrammes de séquence.
+\item \textbf{Événements} : \code{segmentation.terminee} et \code{masque.valide} ont les mêmes producteurs et consommateurs dans la matrice des communications, la topologie RabbitMQ, les processus P2 et P3 et les séquences S3 et S4.
+\item \textbf{Données} : chaque entité des diagrammes de classes correspond à une table du modèle de données, dans la base de son unique service propriétaire.
+\item \textbf{API} : chaque endpoint cité dans les séquences et le scénario de l'architecture figure dans le catalogue des API, avec ses codes de réponse.
+\item \textbf{Statuts} : les statuts CREE, SEGMENTE et VALIDE (examen), EN\_COURS, TERMINEE et ECHEC (tâche), EN\_ATTENTE, VALIDEE, CORRIGEE et REJETEE (revue) sont les mêmes dans les classes, les tables, les processus et les séquences.
+\item \textbf{Besoins} : tous les besoins fonctionnels BF-01 à BF-22 sont couverts par au moins un service et une API ou un événement.
+\end{itemize}

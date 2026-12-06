@@ -15,6 +15,16 @@ Les dossiers des services (`api-gateway/`, `auth-service/`, `exam-image-service/
 `segmentation-service/`, `mask-review-service/`, `ai-inference/`) seront créés au
 démarrage du développement.
 
+## Livrables d'architecture et de conception (sprints 1 et 2)
+
+| Fichier | Contenu |
+|---|---|
+| `docs/MedVision_Architecture_Conception.pdf` | Rapport complet : architecture (sprint 1) et conception détaillée (sprint 2) |
+| `docs/architecture_medvision.drawio` | Diagramme d'architecture éditable (draw.io), exports `.png` et `.pdf` |
+| `docs/bpmn/*.bpmn` | Processus métier BPMN 2.0 (P1 téléversement, P2 segmentation, P3 revue), ouvrables dans bpmn.io |
+| `docs/uml/*.puml` | Sources PlantUML : cas d'utilisation, classes, séquences, modèle de données, architecture interne, topologie RabbitMQ |
+| `docs/rapport/` | Sources LaTeX du rapport (compilation pdfLaTeX, compatible Overleaf) |
+
 ## Méthode de travail
 
 - Une issue GitHub par tâche, avec le label du sprint et la personne assignée.

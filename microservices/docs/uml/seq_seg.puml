@@ -1,0 +1,43 @@
+@startuml
+!include style.iuml
+hide footbox
+autonumber
+actor Radiologue as U
+participant "api-gateway" as G
+participant "segmentation-service" as S
+participant "exam-image-service" as E
+participant "ai-inference" as IA
+participant "MinIO\n(bucket masks)" as M
+database "segmentation_db" as DB
+queue "RabbitMQ\nmedvision.events" as Q
+participant "mask-review-service" as R
+U -> G : POST /api/v1/segmentations {examId, modele}
+G -> S : POST /api/v1/segmentations
+S -> DB : INSERT tache (statut EN_COURS)
+S -> E : GET /api/v1/exams/{examId} (OpenFeign)
+E --> S : 200 {jeuDonnees, imageUri}
+S -> E : GET /api/v1/exams/{examId}/image
+E --> S : 200 image/png
+group Resilience4j : timeout 10 s, 2 nouvelles tentatives, circuit breaker
+  S -> IA : POST /api/v1/predict (image, modele, dataset)
+  IA -> IA : prétraiter (256×256, ImageNet)\nprédire, seuil 0,5
+  IA --> S : 200 {masque_png, surface_px, latence_ms}
+end
+alt inférence réussie
+  S -> M : putObject(masks/{tacheId}.png)
+  S -> DB : UPDATE tache (TERMINEE)\nINSERT masque_predit, metriques
+  S -> Q : publish segmentation.terminee\n{eventId, segmentationId, examId, modele, maskUrl}
+  S --> G : 201 Created {segmentationId, statut: TERMINEE, latenceMs}
+  G --> U : 201
+  Q -> R : review.segmentation-terminee.q
+  R -> R : créer la revue EN_ATTENTE\n(idempotence : eventId)
+  R --> Q : ACK
+  Q -> E : exam.segmentation-terminee.q
+  E -> E : statut examen = SEGMENTE
+  E --> Q : ACK
+else ai-inference indisponible (circuit ouvert ou délai dépassé)
+  S -> DB : UPDATE tache (ECHEC, messageErreur)
+  S --> G : 503 Service Unavailable (ProblemDetail)
+  G --> U : 503 « IA momentanément indisponible »
+end
+@enduml

@@ -1,0 +1,38 @@
+@startuml
+!include style.iuml
+hide footbox
+autonumber
+actor Radiologue as U
+participant "api-gateway" as G
+participant "mask-review-service" as R
+participant "MinIO\n(reviewed-masks)" as M
+database "review_db" as DB
+queue "RabbitMQ\nmedvision.events" as Q
+participant "segmentation-service" as S
+participant "exam-image-service" as E
+U -> G : GET /api/v1/reviews?statut=EN_ATTENTE&examId=...
+G -> R : GET /api/v1/reviews
+R -> DB : SELECT revues
+R --> U : 200 [revues par modèle, masqueSourceUrl]
+U -> U : comparer les masques superposés à l'image
+U -> G : POST /api/v1/reviews/{id}/decision\n(type, commentaire, masqueCorrige?)
+G -> R : POST /api/v1/reviews/{id}/decision
+alt type = CORRIGER sans masque
+  R --> U : 400 Bad Request
+else décision recevable
+  opt type = CORRIGER
+    R -> M : putObject(reviewed-masks/{revueId}-v{n}.png)
+  end
+  R -> DB : INSERT decision (version n)\nUPDATE revue.statut
+  R --> U : 201 Created {decisionId, version, statut}
+  opt type = VALIDER ou CORRIGER
+    R -> Q : publish masque.valide\n{eventId, revueId, segmentationId, examId, decision, masqueValideUrl}
+    Q -> S : segmentation.masque-valide.q
+    S -> S : télécharger le masque validé,\ncalculer DICE_IA_HUMAIN
+    S --> Q : ACK
+    Q -> E : exam.masque-valide.q
+    E -> E : statut examen = VALIDE
+    E --> Q : ACK
+  end
+end
+@enduml

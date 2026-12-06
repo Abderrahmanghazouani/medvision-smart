@@ -1,0 +1,57 @@
+@startuml
+!include style.iuml
+class Examen <<Entity>> {
+  - id : UUID
+  - reference : String {unique}
+  - jeuDonnees : JeuDonnees
+  - modalite : Modalite
+  - dateExamen : LocalDate
+  - commentaire : String
+  - statut : StatutExamen
+  - creePar : UUID
+  - dateCreation : Instant
+}
+class Image <<Entity>> {
+  - id : UUID
+  - objectKey : String
+  - nomFichier : String
+  - typeMime : String
+  - tailleOctets : long
+  - largeur : int
+  - hauteur : int
+  - empreinteSha256 : String
+}
+class Metadonnee <<Entity>> {
+  - id : Long
+  - cle : String
+  - valeur : String
+}
+class EvenementTraite <<Entity>> {
+  - eventId : UUID
+  - type : String
+  - dateTraitement : Instant
+}
+enum JeuDonnees <<enumeration>> {
+  BUSI
+  KVASIR
+}
+enum Modalite <<enumeration>> {
+  ECHOGRAPHIE
+  COLOSCOPIE
+}
+enum StatutExamen <<enumeration>> {
+  CREE
+  SEGMENTE
+  VALIDE
+}
+Examen "1" *-- "1" Image : contient >
+Examen "1" *-- "0..*" Metadonnee : décrit par >
+Examen ..> JeuDonnees
+Examen ..> Modalite
+Examen ..> StatutExamen
+note right of Metadonnee
+  Clés identifiantes refusées :
+  nom, prénom, date de naissance,
+  numéro de dossier (HTTP 422)
+end note
+@enduml

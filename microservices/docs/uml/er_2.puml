@@ -1,0 +1,92 @@
+@startuml
+!include style.iuml
+hide methods
+hide stereotypes
+skinparam linetype ortho
+skinparam class {
+  HeaderBackgroundColor #f5f5f5
+  BorderColor #666666
+}
+package "segmentation_db (segmentation-service)" {
+  entity tache_segmentation {
+    * id : uuid <<PK>>
+    --
+    * exam_id : uuid
+    * modele : varchar(10)
+    * jeu_donnees : varchar(10)
+    * statut : varchar(10)
+    * demandee_par : uuid
+    * date_demande : timestamptz
+    date_fin : timestamptz
+    message_erreur : varchar(500)
+  }
+  entity masque_predit {
+    * id : uuid <<PK>>
+    --
+    * tache_id : uuid <<FK,UQ>>
+    * object_key : varchar(255)
+    * largeur : int
+    * hauteur : int
+    * surface_px : bigint
+  }
+  entity metrique {
+    * id : bigserial <<PK>>
+    --
+    * tache_id : uuid <<FK>>
+    * nom : varchar(20)
+    * valeur : double precision
+    * date_calcul : timestamptz
+  }
+  entity "evenement_traite" as et2 {
+    * event_id : uuid <<PK>>
+    --
+    * type : varchar(50)
+    * date_traitement : timestamptz
+  }
+  tache_segmentation ||--o| masque_predit
+  tache_segmentation ||--o{ metrique
+}
+package "review_db (mask-review-service)" {
+  entity revue {
+    * id : uuid <<PK>>
+    --
+    * segmentation_id : uuid <<UQ>>
+    * exam_id : uuid
+    * modele : varchar(10)
+    * masque_source_url : varchar(1000)
+    * statut : varchar(10)
+    * date_creation : timestamptz
+    date_derniere_decision : timestamptz
+  }
+  entity decision {
+    * id : uuid <<PK>>
+    --
+    * revue_id : uuid <<FK>>
+    * type : varchar(10)
+    commentaire : varchar(1000)
+    * auteur_id : uuid
+    * version : int
+    * date : timestamptz
+    ..
+    UQ (revue_id, version)
+  }
+  entity masque_corrige {
+    * id : uuid <<PK>>
+    --
+    * decision_id : uuid <<FK,UQ>>
+    * object_key : varchar(255)
+    * largeur : int
+    * hauteur : int
+  }
+  entity "evenement_traite" as et3 {
+    * event_id : uuid <<PK>>
+    --
+    * type : varchar(50)
+    * date_traitement : timestamptz
+  }
+  revue ||--o{ decision
+  decision ||--o| masque_corrige
+}
+
+
+@enduml

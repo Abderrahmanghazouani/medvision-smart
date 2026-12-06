@@ -1,0 +1,27 @@
+@startuml
+!include style.iuml
+left to right direction
+actor Radiologue as R
+actor "RabbitMQ\n<<système>>" as M
+rectangle "mask-review-service" {
+  usecase "Créer une revue en attente" as U0
+  usecase "Consulter les revues\nen attente" as U1
+  usecase "Comparer les masques\ndes modèles" as U2
+  usecase "Statuer sur un masque" as U3
+  usecase "Valider" as U4
+  usecase "Corriger\n(déposer un masque)" as U5
+  usecase "Rejeter" as U6
+  usecase "Consulter l'historique" as U7
+  usecase "Publier masque.valide" as U8
+}
+M --> U0
+R --> U1
+R --> U2
+R --> U3
+R --> U7
+U4 -up-|> U3
+U5 -up-|> U3
+U6 -up-|> U3
+U4 .> U8 : <<include>>
+U5 .> U8 : <<include>>
+@enduml

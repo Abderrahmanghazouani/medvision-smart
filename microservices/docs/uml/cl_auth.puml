@@ -1,0 +1,29 @@
+@startuml
+!include style.iuml
+class Utilisateur <<Entity>> {
+  - id : UUID
+  - email : String {unique}
+  - motDePasseHash : String
+  - nomAffiche : String
+  - actif : boolean
+  - dateCreation : Instant
+  - derniereConnexion : Instant
+}
+class Role <<Entity>> {
+  - id : Long
+  - nom : NomRole {unique}
+}
+enum NomRole <<enumeration>> {
+  RADIOLOGUE
+  ADMIN
+}
+class JetonRafraichissement <<Entity>> {
+  - id : UUID
+  - valeurHash : String
+  - expiration : Instant
+  - revoque : boolean
+}
+Utilisateur "*" -- "1..*" Role : possède >
+Utilisateur "1" *-- "0..*" JetonRafraichissement : détient >
+Role ..> NomRole
+@enduml

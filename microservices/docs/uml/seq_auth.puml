@@ -1,0 +1,35 @@
+@startuml
+!include style.iuml
+hide footbox
+autonumber
+actor Radiologue as U
+participant "Application Web" as F
+participant "api-gateway" as G
+participant "auth-service" as A
+database "auth_db" as DB
+U -> F : saisit e-mail et mot de passe
+F -> G : POST /api/v1/auth/login {email, motDePasse}
+note right of G : route publique (pas de JWT exigé)
+G -> A : POST /api/v1/auth/login
+A -> DB : SELECT utilisateur WHERE email = ?
+DB --> A : utilisateur + rôles
+alt identifiants valides et compte actif
+  A -> A : vérifier BCrypt(motDePasse)
+  A -> A : signer le JWT (RS256, 15 min)\nclaims : sub, roles
+  A -> DB : INSERT jeton_rafraichissement (7 jours)
+  A --> G : 200 {accessToken, refreshToken, expiresIn, roles}
+  G --> F : 200
+else identifiants invalides ou compte désactivé
+  A --> G : 401 Unauthorized (ProblemDetail)
+  G --> F : 401
+end
+== Appel ultérieur protégé ==
+F -> G : GET /api/v1/exams\nAuthorization: Bearer <JWT>
+G -> G : vérifier la signature (clé publique JWKS\nmise en cache), l'expiration et le rôle
+alt jeton valide et rôle autorisé
+  G -> G : ajouter X-User-Id, X-Correlation-Id
+  G -> "exam-image-service" : GET /api/v1/exams (lb:// via Consul)
+else jeton invalide / rôle insuffisant
+  G --> F : 401 / 403
+end
+@enduml

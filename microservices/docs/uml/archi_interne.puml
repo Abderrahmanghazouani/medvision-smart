@@ -1,0 +1,35 @@
+@startuml
+!include style.iuml
+skinparam componentStyle rectangle
+skinparam rectangle {
+  FontStyle normal
+}
+package "segmentation-service (ma.medvision.segmentation)" {
+  rectangle "<b>controller</b>\nSegmentationController\n@RestController, @Valid" as C #dae8fc
+  rectangle "<b>dto</b>\nSegmentationRequestDTO\nSegmentationDTO, StatistiquesDTO" as D #ffffff
+  rectangle "<b>mapper</b>\nSegmentationMapper\n(MapStruct)" as MP #ffffff
+  rectangle "<b>service</b>\nSegmentationService\n@Service, @Transactional" as S #dae8fc
+  rectangle "<b>client</b>\nExamImageClient, InferenceClient\n@FeignClient + Resilience4j" as CL #fff2cc
+  rectangle "<b>messaging</b>\nSegmentationEventPublisher (RabbitTemplate)\nMasqueValideListener (@RabbitListener)" as MS #f8cecc
+  rectangle "<b>storage</b>\nMasqueStorage\n(client MinIO S3)" as ST #ffe6cc
+  rectangle "<b>repository</b>\nTacheSegmentationRepository\nMetriqueRepository (Spring Data JPA)" as R #dae8fc
+  rectangle "<b>entity</b>\nTacheSegmentation, MasquePredit\nMetrique, EvenementTraite (@Entity)" as E #dae8fc
+  rectangle "<b>exception</b>\nGlobalExceptionHandler\n@RestControllerAdvice → ProblemDetail" as X #ffffff
+  rectangle "<b>config</b>\nRabbitConfig, SecurityConfig\nFeignConfig, OpenApiConfig" as CF #ffffff
+}
+actor "api-gateway" as G
+database "segmentation_db" as DB
+G --> C : HTTP JSON
+C --> S : appelle (DTO)
+C ..> D
+C ..> MP
+MP ..> E
+MP ..> D
+S --> R
+S --> CL
+S --> MS
+S --> ST
+R --> E
+R --> DB : JPA / JDBC
+C ..> X : exceptions
+@enduml
