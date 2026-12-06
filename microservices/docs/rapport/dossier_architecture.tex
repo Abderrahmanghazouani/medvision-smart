@@ -1,0 +1,105 @@
+% =====================================================================
+%  MedVision Smart - Dossier d'architecture (sprint 1)
+%  Compilation : pdfLaTeX
+% =====================================================================
+\newcommand{\titredoc}{Dossier d'architecture}
+\input{preambule}
+\input{pages_communes}
+\begin{document}
+\pagegarde{Dossier d'architecture}{Sprint 1 : définition de l'architecture microservices}{1.0 --- livrable du sprint 1}
+
+\pagenumbering{roman}
+\chapter*{Fiche de contrôle du document}
+\markboth{Fiche de contrôle du document}{}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{4.2cm}X@{}}
+\toprule
+Projet & MedVision Smart --- segmentation biomédicale intelligente \\
+Document & Dossier d'architecture (partie microservices) \\
+Version & 1.0 \\
+Statut & Livrable final du sprint 1 \\
+Date & 6 décembre 2026 \\
+Auteurs & Abderrahman Ghazouani, Hibatallah Hamrani, Mohammed Anas Latifi \\
+Destinataires & Équipe pédagogique du module Deep Learning et Microservices \\
+Document associé & Dossier de conception détaillée (sprint 2) [R6] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\references
+
+\vspace{8pt}
+\chapter*{Résumé}
+\markboth{Résumé}{}
+\begin{encadre}
+\textbf{MedVision Smart est organisé en cinq microservices métier indépendants derrière une API Gateway, avec une base de données par service, une communication REST pour les échanges qui attendent une réponse, et RabbitMQ uniquement pour découpler l'étape de revue humaine.}
+Le service d'inférence, écrit en Python, exploite directement les modèles U-Net, U-Net++ et SegFormer entraînés dans la partie intelligence artificielle du projet.
+\end{encadre}
+Ce dossier présente les livrables du sprint 1 : analyse des besoins et des acteurs, découpage en microservices, diagramme d'architecture globale, fiche de chaque microservice, matrice des communications, technologies et bases de données, infrastructure transverse (Gateway, Consul, sécurité, résilience, supervision) et décisions d'architecture. La conception détaillée fait l'objet d'un dossier séparé [R6].
+
+\begin{table}[H]
+\centering\small
+\caption{L'architecture en un coup d'œil.}
+\begin{tabularx}{\linewidth}{@{}P{4.4cm}X@{}}
+\toprule
+Élément & Choix retenu \\
+\midrule
+Microservices métier & exam-image-service, segmentation-service, mask-review-service, auth-service (Spring Boot~3) ; ai-inference (Python, FastAPI) \\
+Point d'entrée & api-gateway (Spring Cloud Gateway) : validation du JWT, contrôle des rôles, routage \\
+Découverte et configuration & Consul : registre, health checks, configuration clé-valeur \\
+Données & Une base PostgreSQL par service ; images et masques dans MinIO \\
+Communication synchrone & REST/JSON ; OpenFeign protégé par Resilience4j \\
+Communication asynchrone & RabbitMQ, deux événements : \code{segmentation.terminee}, \code{masque.valide} \\
+Sécurité & JWT signés RS256 par auth-service, vérifiés par la Gateway et par chaque service \\
+Observabilité & Actuator + Micrometer, Prometheus, Alertmanager, Grafana, Zipkin \\
+Exécution & Docker et Docker Compose \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\tableofcontents
+\input{glossaire}
+
+\clearpage
+\pagenumbering{arabic}
+\chapter{Introduction}
+\section{Contexte}
+MedVision Smart est une plateforme d'aide à la segmentation de lésions sur des images médicales : échographies mammaires (BUSI) et images de coloscopie (Kvasir-SEG). La première partie du projet a entraîné et comparé sept algorithmes de segmentation ; SegFormer s'y est montré le plus précis, avec un Dice de test de 0,781 sur BUSI et de 0,916 sur Kvasir-SEG [R5]. La partie microservices transforme ces modèles en une application : un radiologue téléverse une image, le système propose un masque de la lésion, puis un humain le compare, le corrige et le valide.
+
+La fiche du sujet [R1] impose quatre microservices : \textbf{exam-image-service}, \textbf{segmentation-service}, \textbf{mask-review-service} et \textbf{ai-inference} (Python / FastAPI), des métadonnées fictives sans donnée identifiante, et l'utilisation d'au moins U-Net et U-Net++.
+
+\section{Objectif et périmètre}
+L'objectif du sprint 1 est de proposer une architecture microservices complète, cohérente et adaptée au sujet, et de justifier chaque choix [R3]. Le dossier couvre l'analyse et l'architecture ; la modélisation détaillée (BPMN, UML, données, contrats d'API et d'événements) est présentée dans le dossier de conception [R6].
+
+\section{Démarche}
+L'architecture applique les principes du cours [R4] : découpage par domaine métier (DDD), une base par service, contrats d'API versionnés, isolation des défaillances et observabilité par conception. Les composants retenus (Consul, RabbitMQ, Prometheus, Grafana) sont ceux étudiés dans le cours. Le diagramme d'architecture est réalisé avec draw.io ; son fichier source est livré avec ce dossier.
+
+\input{arch_corps}
+
+\chapter{Conclusion}
+L'architecture retenue répond aux exigences du sujet avec un nombre de services volontairement limité : quatre services métier imposés, un service d'authentification et une infrastructure standard. Chaque décision est reliée à un besoin numéroté et à un principe du cours : une base par service, REST lorsque la réponse est attendue immédiatement, RabbitMQ seulement là où le découplage est réel, isolation du traitement d'images dans ai-inference, et observabilité par conception. Ces choix servent de base au dossier de conception détaillée [R6].
+
+\appendix
+\chapter{Livrables, fichiers et répartition du travail}
+\begin{table}[H]
+\centering\small
+\caption{Livrables du sprint 1 et chapitres correspondants.}
+\begin{tabularx}{\linewidth}{@{}Xp{2.6cm}c@{}}
+\toprule
+Livrable & Tâches & Chapitre \\
+\midrule
+Besoins fonctionnels et non fonctionnels, acteurs & T1.1, T1.2 & \ref{sec:besoins} \\
+Domaines métier et découpage en microservices & T1.3, T1.4 & \ref{sec:decoupage} \\
+Diagramme d'architecture microservices globale & T1.13 & \ref{sec:archi} \\
+Fiche descriptive de chaque microservice & T1.5 & \ref{sec:fiches} \\
+Matrice des communications interservices & T1.8, T1.9 & \ref{sec:matrice} \\
+Tableau des technologies et des bases de données & T1.6, T1.7 & \ref{sec:techno} \\
+Infrastructure, sécurité, résilience, supervision & T1.10--T1.12 & \ref{sec:infra} \\
+Rapport de justification des choix architecturaux & T1.14 & \ref{sec:justif} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+Le diagramme d'architecture est livré au format éditable \code{architecture_medvision.drawio}, avec ses exports \code{.png} et \code{.pdf}, dans le dossier \code{microservices/docs} du dépôt.
+\equipe
+\end{document}

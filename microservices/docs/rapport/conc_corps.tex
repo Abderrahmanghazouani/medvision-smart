@@ -1,5 +1,4 @@
 % =====================================================================
-\part{Conception détaillée}
 % =====================================================================
 
 \chapter{Processus métier}
@@ -23,7 +22,7 @@ P3 --- Revue et validation & Revue en attente $\rightarrow$ examen validé (ou m
 \end{tabularx}
 \end{table}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/P1_televersement.pdf}
 \caption{Processus P1 --- Téléversement d'un examen (fichier \protect\code{P1_televersement.bpmn}).}
@@ -68,15 +67,15 @@ auth-service & authentifie le radiologue (préalable) & idem & idem \\
 \label{sec:uc}
 
 \section{Diagramme global}
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[height=0.72\textheight,keepaspectratio]{fig/uc_global.pdf}
+\includegraphics[height=0.5\textheight,keepaspectratio]{fig/uc_global.pdf}
 \caption{Diagramme global des cas d'utilisation, regroupés par microservice.}
 \label{fig:ucglobal}
 \end{figure}
 
 \section{Cas d'utilisation par microservice}
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{minipage}[t]{0.48\linewidth}\centering
 \includegraphics[width=\linewidth]{fig/uc_exam.pdf}\\[-2pt]{\small (a) exam-image-service}
@@ -88,7 +87,7 @@ auth-service & authentifie le radiologue (préalable) & idem & idem \\
 \label{fig:uc1}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \begin{minipage}[t]{0.56\linewidth}\centering
 \includegraphics[width=\linewidth]{fig/uc_seg.pdf}\\[-2pt]{\small (a) segmentation-service}
@@ -100,9 +99,9 @@ auth-service & authentifie le radiologue (préalable) & idem & idem \\
 \label{fig:uc2}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.75\linewidth]{fig/uc_review.pdf}
+\includegraphics[width=0.6\linewidth]{fig/uc_review.pdf}
 \caption{Cas d'utilisation de mask-review-service.}
 \label{fig:uc3}
 \end{figure}
@@ -157,37 +156,37 @@ Règles métier & #8 \\ Besoins couverts & #9 \\
 \label{sec:classes}
 Chaque microservice possède son propre modèle de domaine. Les entités portent le stéréotype \code{<<Entity>>} (JPA) ; les énumérations fixent les valeurs autorisées. Les compositions (losange plein) indiquent qu'une partie n'existe pas sans son tout : une image n'existe pas sans son examen, une décision n'existe pas sans sa revue. Les identifiants venant d'un autre service (\code{examId}, \code{segmentationId}) sont de simples attributs, sans association, car chaque service est propriétaire de ses données.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.92\linewidth]{fig/cl_exam.pdf}
+\includegraphics[width=0.72\linewidth]{fig/cl_exam.pdf}
 \caption{Diagramme de classes d'exam-image-service.}
 \label{fig:clexam}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\linewidth]{fig/cl_seg.pdf}
+\includegraphics[width=0.78\linewidth]{fig/cl_seg.pdf}
 \caption{Diagramme de classes de segmentation-service.}
 \label{fig:clseg}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\linewidth]{fig/cl_review.pdf}
+\includegraphics[width=0.62\linewidth]{fig/cl_review.pdf}
 \caption{Diagramme de classes de mask-review-service.}
 \label{fig:clrev}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.55\linewidth]{fig/cl_auth.pdf}
+\includegraphics[width=0.42\linewidth]{fig/cl_auth.pdf}
 \caption{Diagramme de classes d'auth-service.}
 \label{fig:clauth}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.95\linewidth]{fig/cl_ai.pdf}
+\includegraphics[width=0.78\linewidth]{fig/cl_ai.pdf}
 \caption{Diagramme de classes d'ai-inference (classes Python, sans persistance).}
 \label{fig:clai}
 \end{figure}
@@ -220,16 +219,16 @@ L'entité \code{EvenementTraite}, présente dans chaque service consommateur, en
 \label{sec:sequences}
 Les diagrammes de séquence détaillent les scénarios principaux et distinguent les interactions synchrones (flèches pleines vers un service, avec la réponse en pointillés) et asynchrones (publication vers RabbitMQ, puis distribution aux files des consommateurs).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=\linewidth]{fig/seq_auth.pdf}
+\includegraphics[width=0.88\linewidth]{fig/seq_auth.pdf}
 \caption{Séquence S1 --- Authentification et appel protégé par la Gateway.}
 \label{fig:seqauth}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.9\linewidth]{fig/seq_exam.pdf}
+\includegraphics[width=0.75\linewidth]{fig/seq_exam.pdf}
 \caption{Séquence S2 --- Téléversement d'un examen.}
 \label{fig:seqexam}
 \end{figure}
@@ -254,14 +253,14 @@ Les diagrammes de séquence détaillent les scénarios principaux et distinguent
 \label{sec:donnees}
 Chaque service possède sa base PostgreSQL, créée et versionnée par des migrations Flyway. Les identifiants sont des UUID, générés par le service, ce qui évite toute collision lorsque les identifiants circulent entre services. Les énumérations sont stockées sous forme de texte (\code{varchar}) pour rester lisibles et évolutives.
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/er_1.pdf}
 \caption{Schémas des bases \protect\code{auth_db} et \protect\code{exam_db}.}
 \label{fig:er1}
 \end{figure}
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/er_2.pdf}
 \caption{Schémas des bases \protect\code{segmentation_db} et \protect\code{review_db}.}
@@ -400,7 +399,7 @@ GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'
 \label{sec:events}
 
 \section{Topologie RabbitMQ}
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/rabbit.pdf}
 \caption{Exchanges, routing keys, files et consommateurs.}
@@ -486,7 +485,7 @@ GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'
 \section{Services Spring Boot}
 Les quatre services Spring Boot suivent la même architecture en couches. La figure~\ref{fig:interne} la détaille pour segmentation-service, le service le plus complet ; les autres services reprennent les mêmes paquetages, sans les couches qui ne les concernent pas (par exemple, auth-service n'a ni \code{messaging} ni \code{storage}).
 
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
 \includegraphics[width=\linewidth]{fig/archi_interne.pdf}
 \caption{Architecture interne de segmentation-service (paquetage \protect\code{ma.medvision.segmentation}).}
@@ -516,10 +515,32 @@ Config & \code{RabbitConfig}, \code{SecurityConfig} & déclaration des files, s�
 \end{tabularx}
 \end{table}
 
+\begin{table}[H]
+\centering\small
+\caption{Architecture interne de chaque microservice Spring Boot : classes principales par couche.}
+\label{tab:interne-services}
+\begin{tabularx}{\linewidth}{@{}P{2.1cm}XXXX@{}}
+\toprule
+Couche & auth-service & exam-image-service & segmentation-service & mask-review-service \\
+\midrule
+Controller & AuthController, UtilisateurController & ExamenController & SegmentationController & RevueController \\
+Service & AuthService, JetonService, UtilisateurService & ExamenService, ValidationMetadonnees & SegmentationService, StatistiquesService & RevueService, DecisionService \\
+Repository & UtilisateurRepository, RoleRepository, JetonRepository & ExamenRepository, EvenementTraiteRepository & TacheSegmentationRepository, MetriqueRepository & RevueRepository, DecisionRepository \\
+Entity & Utilisateur, Role, JetonRafraichissement & Examen, Image, Metadonnee, EvenementTraite & TacheSegmentation, MasquePredit, Metrique, EvenementTraite & Revue, Decision, MasqueCorrige, EvenementTraite \\
+DTO & LoginRequest, TokenResponse, UtilisateurDTO & ExamenCreationDTO, ExamenDTO, ExamenResumeDTO & SegmentationRequestDTO, SegmentationDTO, StatistiquesDTO & RevueDTO, DecisionDTO \\
+Mapper & UtilisateurMapper & ExamenMapper & SegmentationMapper & RevueMapper, DecisionMapper \\
+Client & --- & --- & ExamImageClient, InferenceClient & --- \\
+Messaging & --- & SegmentationTermineeListener, MasqueValideListener & SegmentationEventPublisher, MasqueValideListener & SegmentationTermineeListener, MasqueValidePublisher \\
+Storage & --- & ImageStorage (MinIO) & MasqueStorage (MinIO) & MasqueCorrigeStorage (MinIO) \\
+Config & SecurityConfig, JwtKeyConfig & SecurityConfig, RabbitConfig & SecurityConfig, RabbitConfig, FeignConfig & SecurityConfig, RabbitConfig \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
 \section{Service Python ai-inference}
-\begin{figure}[H]
+\begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.8\linewidth]{fig/archi_fastapi.pdf}
+\includegraphics[width=0.55\linewidth]{fig/archi_fastapi.pdf}
 \caption{Architecture interne d'ai-inference (FastAPI).}
 \label{fig:fastapi}
 \end{figure}

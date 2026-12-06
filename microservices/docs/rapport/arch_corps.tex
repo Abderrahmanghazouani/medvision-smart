@@ -1,5 +1,4 @@
 % =====================================================================
-\part{Architecture microservices}
 % =====================================================================
 
 \chapter{Analyse des besoins et des acteurs}
@@ -221,14 +220,13 @@ La figure~\ref{fig:archi} présente l'architecture complète. Elle respecte les 
 % ---------------------------------------------------------------------
 \chapter{Description des microservices}
 \label{sec:fiches}
-Toutes les routes publiques sont préfixées par \ep{/api/v1/} et passent par la Gateway. Chaque service s'enregistre dans Consul, expose un endpoint de santé et ses métriques pour Prometheus. Le détail des endpoints (DTO, codes de réponse) figure dans le catalogue des API (chapitre~\ref{sec:api}).
+Toutes les routes publiques sont préfixées par \ep{/api/v1/} et passent par la Gateway. Chaque service s'enregistre dans Consul, expose un endpoint de santé et ses métriques pour Prometheus. Les endpoints de chaque service, avec leurs DTO et codes de réponse, sont décrits dans les contrats d'API du dossier de conception [R6].
 
 \begin{fiche}{exam-image-service --- examens et images}
 \champ{Responsabilité} Gérer les images et leurs métadonnées fictives : stockage, consultation, statut de l'examen. Seul service autorisé à écrire dans \code{exam_db} et dans le bucket \code{images}.\\[2pt]
 \champ{Fonctionnalités} Téléverser un examen (image + métadonnées) et renvoyer \code{examId} et l'URI ; refuser toute métadonnée identifiante ; lister et filtrer les examens ; fournir l'image aux autres services ; mettre à jour le statut (CREE, SEGMENTE, VALIDE) sur réception d'événements ; supprimer un examen.\\[2pt]
 \champ{Technologies} Java 17, Spring Boot 3 (Web, Data JPA, Validation, Security resource server, AMQP, Actuator), client MinIO, springdoc-openapi, MapStruct, Flyway.\\[2pt]
 \champ{Persistance} PostgreSQL \code{exam_db} (tables \code{examen}, \code{image}, \code{metadonnee}, \code{evenement_traite}) ; MinIO bucket \code{images}.\\[2pt]
-\champ{API REST} \ep{POST /api/v1/exams} ; \ep{GET /api/v1/exams} ; \ep{GET /api/v1/exams/{id}} ; \ep{GET /api/v1/exams/{id}/image} ; \ep{DELETE /api/v1/exams/{id}}.\\[2pt]
 \champ{Événements} Reçoit \code{segmentation.terminee} (statut SEGMENTE) et \code{masque.valide} (statut VALIDE). N'en émet aucun.\\[2pt]
 \champ{Appels sortants} Aucun appel vers un autre service métier (service en amont).\\[2pt]
 \champ{Besoins couverts} BF-01 à BF-06, BNF-01, BNF-13.
@@ -239,7 +237,6 @@ Toutes les routes publiques sont préfixées par \ep{/api/v1/} et passent par la
 \champ{Fonctionnalités} Créer une tâche (un ou plusieurs modèles) ; récupérer l'image ; appeler ai-inference ; stocker le masque ; calculer la surface, la latence et, si une référence existe, le Dice et l'IoU ; publier \code{segmentation.terminee} ; fournir les statistiques par modèle.\\[2pt]
 \champ{Technologies} Java 17, Spring Boot 3 (Web, Data JPA, AMQP, Actuator), Spring Cloud OpenFeign, Spring Cloud Consul, Resilience4j, client MinIO, MapStruct, Flyway.\\[2pt]
 \champ{Persistance} PostgreSQL \code{segmentation_db} (tables \code{tache_segmentation}, \code{masque_predit}, \code{metrique}, \code{evenement_traite}) ; MinIO bucket \code{masks}.\\[2pt]
-\champ{API REST} \ep{POST /api/v1/segmentations} ; \ep{POST /api/v1/segmentations/batch} ; \ep{GET /api/v1/segmentations?examId=} ; \ep{GET /api/v1/segmentations/{id}} ; \ep{GET /api/v1/segmentations/{id}/mask} ; \ep{GET /api/v1/segmentations/stats}.\\[2pt]
 \champ{Événements} Émet \code{segmentation.terminee} ; reçoit \code{masque.valide} (calcul de la métrique \code{DICE_IA_HUMAIN}).\\[2pt]
 \champ{Appels sortants} exam-image-service (\ep{GET /api/v1/exams/{id}}, \ep{/image}) et ai-inference (\ep{POST /api/v1/predict}), avec timeout, retry et circuit breaker.\\[2pt]
 \champ{Besoins couverts} BF-07, BF-08, BF-10 à BF-12, BF-17, BF-18, BNF-04.
@@ -250,7 +247,6 @@ Toutes les routes publiques sont préfixées par \ep{/api/v1/} et passent par la
 \champ{Fonctionnalités} Charger au démarrage U-Net, U-Net++ (imposés) et SegFormer (meilleur modèle de notre étude) pour chaque jeu de données, soit 6 jeux de poids ; prétraiter exactement comme à l'entraînement (RVB 3 canaux, 256~$\times$~256, normalisation ImageNet) ; prédire, appliquer la sigmoïde et le seuil de 0,5 ; remettre le masque à la taille d'origine ; mesurer la latence et la surface.\\[2pt]
 \champ{Technologies} Python 3.11, FastAPI, Uvicorn, PyTorch, segmentation\_models\_pytorch, transformers (SegFormer MiT-B2), OpenCV, Pydantic, prometheus-fastapi-instrumentator.\\[2pt]
 \champ{Persistance} Aucune base. Poids \code{.pt} (fp16, Release GitHub \code{v2-modeles}) montés en lecture seule dans \code{/models}.\\[2pt]
-\champ{API REST} \ep{POST /api/v1/predict} ; \ep{GET /api/v1/models} ; \ep{GET /health} ; \ep{GET /metrics}.\\[2pt]
 \champ{Événements} Aucun, par choix : l'inférence est rapide (BNF-03) et son résultat est attendu immédiatement ; une file serait artificielle.\\[2pt]
 \champ{Besoins couverts} BF-07, BF-09, BF-22, BNF-03, BNF-08, BNF-09, BNF-11.
 \end{fiche}
@@ -260,7 +256,6 @@ Toutes les routes publiques sont préfixées par \ep{/api/v1/} et passent par la
 \champ{Fonctionnalités} Créer automatiquement une revue EN\_ATTENTE à chaque segmentation terminée ; lister les revues ; enregistrer une décision VALIDER, CORRIGER (avec masque corrigé) ou REJETER ; versionner chaque décision ; publier \code{masque.valide}.\\[2pt]
 \champ{Technologies} Java 17, Spring Boot 3 (Web, Data JPA, AMQP, Actuator), client MinIO, MapStruct, Flyway.\\[2pt]
 \champ{Persistance} PostgreSQL \code{review_db} (tables \code{revue}, \code{decision}, \code{masque_corrige}, \code{evenement_traite}) ; MinIO bucket \code{reviewed-masks}.\\[2pt]
-\champ{API REST} \ep{GET /api/v1/reviews} ; \ep{GET /api/v1/reviews/{id}} ; \ep{POST /api/v1/reviews/{id}/decision} ; \ep{GET /api/v1/reviews/{id}/historique} ; \ep{GET /api/v1/reviews/{id}/masque-valide}.\\[2pt]
 \champ{Événements} Reçoit \code{segmentation.terminee} ; émet \code{masque.valide} (décision VALIDER ou CORRIGER).\\[2pt]
 \champ{Appels sortants} Aucun appel synchrone : l'URL signée du masque prédit arrive dans l'événement (patron \og claim check \fg{}).\\[2pt]
 \champ{Besoins couverts} BF-13 à BF-16, BF-18, BNF-05, BNF-07.
@@ -271,7 +266,6 @@ Toutes les routes publiques sont préfixées par \ep{/api/v1/} et passent par la
 \champ{Fonctionnalités} Connexion par e-mail et mot de passe (BCrypt) ; émission d'un JWT d'accès signé RS256 (15~min) et d'un jeton de rafraîchissement (7~jours) ; publication de la clé publique (JWKS) ; gestion des comptes par l'administrateur.\\[2pt]
 \champ{Technologies} Java 17, Spring Boot 3, Spring Security, Spring Authorization (Nimbus JOSE + JWT), Data JPA, Flyway.\\[2pt]
 \champ{Persistance} PostgreSQL \code{auth_db} (tables \code{utilisateur}, \code{role}, \code{utilisateur_role}, \code{jeton_rafraichissement}).\\[2pt]
-\champ{API REST} \ep{POST /api/v1/auth/login} ; \ep{POST /api/v1/auth/refresh} ; \ep{GET /api/v1/auth/me} ; \ep{GET /api/v1/auth/jwks} ; \ep{GET|POST /api/v1/users} ; \ep{PATCH /api/v1/users/{id}/statut} ; \ep{PUT /api/v1/users/{id}/roles}.\\[2pt]
 \champ{Événements} Aucun : la sécurité ne doit pas dépendre de la disponibilité du broker.\\[2pt]
 \champ{Besoins couverts} BF-19 à BF-21, BNF-02.
 \end{fiche}
@@ -351,7 +345,7 @@ api-gateway & auth-service & \ep{GET /api/v1/auth/jwks} & clé publique RS256 & 
 \bottomrule
 \end{longtable}
 }
-Chaque file est durable et associée à une DLQ via l'exchange \code{medvision.dlx}. Le format complet des messages est donné dans le catalogue des événements (chapitre~\ref{sec:events}).
+Chaque file est durable et associée à une DLQ via l'exchange \code{medvision.dlx}. Le format complet des messages est donné dans les contrats d'événements du dossier de conception [R6].
 
 % ---------------------------------------------------------------------
 \chapter{Technologies et données}
@@ -497,7 +491,6 @@ Les choix structurants sont consignés sous forme de \textbf{fiches de décision
 
 \newcommand{\adr}[7]{%
 \begin{fiche}{#1 --- #2}
-\champ{Statut} Acceptée\\[2pt]
 \champ{Contexte} #3\\[2pt]
 \champ{Décision} #4\\[2pt]
 \champ{Alternatives} #5\\[2pt]
@@ -568,24 +561,3 @@ Les choix structurants sont consignés sous forme de \textbf{fiches de décision
 {+ Démarrage simple, environnement identique pour tous. -- Pas de mise à l'échelle automatique.}
 {BNF-12}
 
-\section{Synthèse des décisions}
-\begin{table}[H]
-\centering\small
-\caption{Synthèse des décisions d'architecture.}
-\label{tab:adr}
-\begin{tabularx}{\linewidth}{@{}lXX@{}}
-\toprule
-Fiche & Décision & Principal bénéfice \\
-\midrule
-ADR-01 & Cinq services métier alignés sur les domaines & autonomie et propriété claire des données \\
-ADR-02 & ai-inference en Python / FastAPI & prétraitement identique à l'entraînement \\
-ADR-03 & REST synchrone pour l'inférence & réponse immédiate, sans file artificielle \\
-ADR-04 & RabbitMQ pour deux événements & découplage de l'étape humaine \\
-ADR-05 & Une base par service + MinIO & autonomie et stockage adapté aux fichiers \\
-ADR-06 & Consul & découverte et configuration multi-langages \\
-ADR-07 & Gateway + JWT RS256 & sécurité centralisée, vérification locale \\
-ADR-08 & Prometheus, Grafana, Zipkin & détection et diagnostic des incidents \\
-ADR-09 & Docker Compose & environnement reproductible en une commande \\
-\bottomrule
-\end{tabularx}
-\end{table}

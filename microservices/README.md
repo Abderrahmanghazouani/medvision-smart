@@ -19,11 +19,12 @@ démarrage du développement.
 
 | Fichier | Contenu |
 |---|---|
-| `docs/MedVision_Architecture_Conception.pdf` | Rapport complet : architecture (sprint 1) et conception détaillée (sprint 2) |
+| `docs/MedVision_Dossier_Architecture.pdf` | Dossier d'architecture (sprint 1) |
+| `docs/MedVision_Dossier_Conception.pdf` | Dossier de conception détaillée (sprint 2) |
 | `docs/architecture_medvision.drawio` | Diagramme d'architecture éditable (draw.io), exports `.png` et `.pdf` |
 | `docs/bpmn/*.bpmn` | Processus métier BPMN 2.0 (P1 téléversement, P2 segmentation, P3 revue), ouvrables dans bpmn.io |
 | `docs/uml/*.puml` | Sources PlantUML : cas d'utilisation, classes, séquences, modèle de données, architecture interne, topologie RabbitMQ |
-| `docs/rapport/` | Sources LaTeX du rapport (compilation pdfLaTeX, compatible Overleaf) |
+| `docs/rapport/` | Sources LaTeX des deux dossiers (`dossier_architecture.tex`, `dossier_conception.tex`, compilation pdfLaTeX) |
 
 ## Méthode de travail
 

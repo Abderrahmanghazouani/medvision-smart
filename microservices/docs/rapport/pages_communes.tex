@@ -1,0 +1,59 @@
+% Page de garde commune : \pagegarde{type de dossier}{sous-titre}{version}
+\newcommand{\pagegarde}[3]{%
+\begin{titlepage}
+\thispagestyle{empty}
+\sffamily
+\vspace*{0.6cm}
+{\color{gris}\large Module Deep Learning et Microservices \quad·\quad 5IIR \quad·\quad Année 2026--2027}\\[0.3cm]
+{\color{bleu}\rule{\linewidth}{1.4pt}}\\[1.6cm]
+{\color{gris}\Large\MakeUppercase{#1}}\\[0.5cm]
+{\fontsize{34}{40}\selectfont\bfseries\color{bleufonce} MedVision Smart}\\[0.4cm]
+{\LARGE Plateforme microservices de segmentation biomédicale}\\[0.25cm]
+{\Large\color{gris} #2}\\[1.2cm]
+{\color{bleu}\rule{\linewidth}{0.6pt}}\\[0.8cm]
+\begin{tabularx}{\linewidth}{@{}p{3.6cm}X@{}}
+\textcolor{gris}{Sujet} & 1.5 [SAI-3] --- Segmentation de lésions médicales et comparaison d'algorithmes \\[3pt]
+\textcolor{gris}{Jeux de données} & BUSI (échographie mammaire), Kvasir-SEG (coloscopie) \\[3pt]
+\textcolor{gris}{Microservices} & exam-image-service, segmentation-service, mask-review-service, ai-inference, auth-service \\[3pt]
+\textcolor{gris}{Version} & #3 \\[3pt]
+\textcolor{gris}{Date} & 6 décembre 2026 \\
+\end{tabularx}
+\vfill
+{\color{bleu}\rule{\linewidth}{0.6pt}}\\[0.4cm]
+{\large\bfseries Réalisé par}\\[0.25cm]
+{\large Abderrahman Ghazouani \quad·\quad Hibatallah Hamrani \quad·\quad Mohammed Anas Latifi}
+\end{titlepage}}
+
+\newcommand{\references}{%
+\section*{Documents de référence}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}p{1.2cm}X@{}}
+\toprule
+Réf. & Document \\
+\midrule
+{[R1]} & Catalogue des sujets, sujet 1.5 [SAI-3] : microservices à mettre en place (section 1.5.7) \\
+{[R2]} & Consigne \og Tracer l'architecture microservices \fg{} (projets DL et microservices) \\
+{[R3]} & Projet Spring Boot --- Architecture et conception microservices : tâches et livrables des sprints 1 et 2 \\
+{[R4]} & Cours \og Architecture Microservices : Conception, Déploiement et Orchestration \fg{} (plateforme MLIAEdu) \\
+{[R5]} & MedVision Smart --- Rapport technique de la partie intelligence artificielle \\
+{[R6]} & MedVision Smart --- Dossier de conception détaillée (sprint 2) \\
+{[R7]} & MedVision Smart --- Dossier d'architecture (sprint 1) \\
+\bottomrule
+\end{tabularx}
+\end{table}}
+
+\newcommand{\equipe}{%
+\begin{table}[H]
+\centering\small
+\caption{Contribution de chaque membre de l'équipe.}
+\begin{tabularx}{\linewidth}{@{}P{4.2cm}X@{}}
+\toprule
+Membre & Contribution \\
+\midrule
+Abderrahman Ghazouani & Besoins et acteurs, domaines et découpage, fiche ai-inference, diagramme d'architecture, décisions d'architecture, assemblage des dossiers \\
+Hibatallah Hamrani & Fiches exam-image-service, mask-review-service et auth-service, technologies et bases de données, stratégie de sécurité \\
+Mohammed Anas Latifi & Fiche segmentation-service, matrice des communications, infrastructure (Gateway, Consul), résilience, supervision et traçage \\
+\bottomrule
+\end{tabularx}
+\end{table}}

@@ -1,0 +1,113 @@
+% =====================================================================
+%  MedVision Smart - Dossier de conception détaillée (sprint 2)
+%  Compilation : pdfLaTeX
+% =====================================================================
+\newcommand{\titredoc}{Dossier de conception détaillée}
+\input{preambule}
+\input{pages_communes}
+\begin{document}
+\pagegarde{Dossier de conception détaillée}{Sprint 2 : conception détaillée des microservices}{1.0 --- livrable du sprint 2}
+
+\pagenumbering{roman}
+\chapter*{Fiche de contrôle du document}
+\markboth{Fiche de contrôle du document}{}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{4.2cm}X@{}}
+\toprule
+Projet & MedVision Smart --- segmentation biomédicale intelligente \\
+Document & Dossier de conception détaillée (partie microservices) \\
+Version & 1.0 \\
+Statut & Livrable final du sprint 2 \\
+Date & 6 décembre 2026 \\
+Auteurs & Abderrahman Ghazouani, Hibatallah Hamrani, Mohammed Anas Latifi \\
+Destinataires & Équipe pédagogique du module Deep Learning et Microservices \\
+Document associé & Dossier d'architecture (sprint 1) [R7] \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\references
+
+\vspace{8pt}
+\chapter*{Résumé}
+\markboth{Résumé}{}
+\begin{encadre}
+\textbf{Ce dossier modélise le fonctionnement, le comportement et la structure de MedVision Smart avant le développement : chaque service a ses cas d'utilisation, son modèle de classes, son schéma de données, ses contrats d'API et ses événements.}
+Il s'appuie sur l'architecture définie dans le dossier d'architecture [R7] : cinq microservices, une base par service, REST pour les échanges synchrones et RabbitMQ pour les deux événements métier.
+\end{encadre}
+
+\begin{table}[H]
+\centering\small
+\caption{La conception en un coup d'œil.}
+\begin{tabularx}{\linewidth}{@{}P{4.4cm}X@{}}
+\toprule
+Élément & Contenu \\
+\midrule
+Processus métier (BPMN 2.0) & P1 téléversement, P2 segmentation assistée, P3 revue et validation \\
+Cas d'utilisation & diagramme global, un diagramme par microservice, quatre descriptions textuelles \\
+Modèle du domaine & cinq diagrammes de classes, entités, énumérations et cardinalités \\
+Scénarios dynamiques & quatre diagrammes de séquence (authentification, téléversement, segmentation, revue) \\
+Données & quatre bases PostgreSQL, contraintes et index \\
+Contrats & environ 30 endpoints REST avec DTO et codes de réponse ; deux événements avec files et DLQ \\
+Architecture interne & couches Controller, Service, Repository, Entity, DTO, Mapper ; structure du service FastAPI \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\clearpage
+\tableofcontents
+\input{glossaire}
+
+\clearpage
+\pagenumbering{arabic}
+\chapter{Introduction}
+\section{Objectif et périmètre}
+Le sprint 2 réalise la modélisation fonctionnelle, comportementale et structurelle du système et de chaque microservice [R3]. Les cinq microservices et leurs responsabilités sont ceux définis dans le dossier d'architecture [R7] : exam-image-service, segmentation-service, ai-inference, mask-review-service et auth-service.
+
+\section{Notations et outils}
+Les processus sont modélisés en BPMN~2.0, au format de bpmn.io, avec un couloir par acteur ou par microservice. Les diagrammes UML (cas d'utilisation, classes, séquences, modèle de données, architecture interne) sont réalisés avec PlantUML. Tous les fichiers sources sont livrés dans le dossier \code{microservices/docs} du dépôt (annexe~\ref{ann:fichiers}).
+
+\input{conc_corps}
+
+\chapter{Conclusion}
+La conception détaillée fixe tout ce qui est nécessaire pour développer sans ambiguïté : processus métier, cas d'utilisation, entités et cardinalités, schémas de données, contrats d'API avec leurs codes de réponse, événements avec leurs files et leurs DLQ, et organisation interne des services. La matrice de traçabilité montre que chaque besoin fonctionnel est couvert.
+
+Le sprint suivant commence par l'infrastructure (\code{docker-compose.yml} avec PostgreSQL, MinIO, RabbitMQ et Consul), puis par auth-service et la Gateway, dont dépendent les autres services. Les services métier sont ensuite développés en parallèle à partir des contrats OpenAPI du chapitre~\ref{sec:api}.
+
+\appendix
+\chapter{Livrables, fichiers et répartition du travail}
+\label{ann:fichiers}
+\begin{table}[H]
+\centering\small
+\caption{Livrables du sprint 2 et chapitres correspondants.}
+\begin{tabularx}{\linewidth}{@{}Xp{2.6cm}c@{}}
+\toprule
+Livrable & Tâches & Chapitre \\
+\midrule
+Diagrammes BPMN des processus métiers & T2.1--T2.3 & \ref{sec:bpmn} \\
+Diagramme global et diagrammes de cas d'utilisation & T2.4--T2.6 & \ref{sec:uc} \\
+Diagrammes de classes & T2.7, T2.8 & \ref{sec:classes} \\
+Diagrammes de séquence & T2.9, T2.10 & \ref{sec:sequences} \\
+Modèle de données & T2.11 & \ref{sec:donnees} \\
+Catalogue des API REST & T2.12 & \ref{sec:api} \\
+Catalogue des événements métiers & T2.13 & \ref{sec:events} \\
+Diagramme d'architecture interne & T2.14 & \ref{sec:interne} \\
+Vérification de la cohérence & T2.15 & \ref{sec:coherence} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Fichiers sources livrés.}
+\begin{tabularx}{\linewidth}{@{}P{6.2cm}X@{}}
+\toprule
+Fichier & Contenu \\
+\midrule
+\code{bpmn/P1_televersement.bpmn}, \code{P2_segmentation.bpmn}, \code{P3_revue.bpmn} & Processus BPMN 2.0 avec diagramme (bpmn.io, Camunda Modeler) \\
+\code{uml/*.puml} & Sources PlantUML : cas d'utilisation, classes, séquences, modèle de données, architecture interne, topologie RabbitMQ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+\equipe
+\end{document}
