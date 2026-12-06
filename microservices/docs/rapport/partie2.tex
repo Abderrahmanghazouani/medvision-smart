@@ -1,12 +1,11 @@
 % =====================================================================
-\clearpage
-\part{Conception détaillée (sprint 2)}
+\part{Conception détaillée}
 % =====================================================================
 
-\section{Processus métier en BPMN 2.0 (T2.1, T2.2, T2.3)}
+\chapter{Processus métier}
 \label{sec:bpmn}
 
-\subsection{Processus principaux}
+\section{Processus principaux}
 Trois processus couvrent le cycle de vie complet d'un examen. Ils sont modélisés en BPMN~2.0 avec un couloir (lane) par acteur ou par microservice, ce qui montre directement l'intervention de chaque service. Les événements intermédiaires de type message représentent la publication et la réception des événements RabbitMQ.
 
 \begin{table}[H]
@@ -46,7 +45,7 @@ P3 --- Revue et validation & Revue en attente $\rightarrow$ examen validé (ou m
 \end{figure}
 \end{landscape}
 
-\subsection{Intervention des microservices dans les processus}
+\section{Intervention des microservices dans les processus}
 \begin{table}[H]
 \centering\small
 \caption{Rôle de chaque microservice dans les processus BPMN.}
@@ -65,10 +64,10 @@ auth-service & authentifie le radiologue (préalable) & idem & idem \\
 \end{table}
 
 % ---------------------------------------------------------------------
-\section{Cas d'utilisation (T2.4, T2.5, T2.6)}
+\chapter{Cas d'utilisation}
 \label{sec:uc}
 
-\subsection{Diagramme global}
+\section{Diagramme global}
 \begin{figure}[H]
 \centering
 \includegraphics[height=0.72\textheight,keepaspectratio]{fig/uc_global.pdf}
@@ -76,7 +75,7 @@ auth-service & authentifie le radiologue (préalable) & idem & idem \\
 \label{fig:ucglobal}
 \end{figure}
 
-\subsection{Cas d'utilisation par microservice}
+\section{Cas d'utilisation par microservice}
 \begin{figure}[H]
 \centering
 \begin{minipage}[t]{0.48\linewidth}\centering
@@ -108,7 +107,7 @@ auth-service & authentifie le radiologue (préalable) & idem & idem \\
 \label{fig:uc3}
 \end{figure}
 
-\subsection{Descriptions textuelles des principaux cas d'utilisation}
+\section{Descriptions textuelles des principaux cas d'utilisation}
 
 \newcommand{\uc}[9]{%
 \begin{table}[H]\centering\small
@@ -154,13 +153,13 @@ Règles métier & #8 \\ Besoins couverts & #9 \\
 {BF-19, BF-20, BNF-02}
 
 % ---------------------------------------------------------------------
-\section{Diagrammes de classes (T2.7, T2.8)}
+\chapter{Modèle du domaine}
 \label{sec:classes}
 Chaque microservice possède son propre modèle de domaine. Les entités portent le stéréotype \code{<<Entity>>} (JPA) ; les énumérations fixent les valeurs autorisées. Les compositions (losange plein) indiquent qu'une partie n'existe pas sans son tout : une image n'existe pas sans son examen, une décision n'existe pas sans sa revue. Les identifiants venant d'un autre service (\code{examId}, \code{segmentationId}) sont de simples attributs, sans association, car chaque service est propriétaire de ses données.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.85\linewidth]{fig/cl_exam.pdf}
+\includegraphics[width=0.92\linewidth]{fig/cl_exam.pdf}
 \caption{Diagramme de classes d'exam-image-service.}
 \label{fig:clexam}
 \end{figure}
@@ -181,14 +180,16 @@ Chaque microservice possède son propre modèle de domaine. Les entités portent
 
 \begin{figure}[H]
 \centering
-\begin{minipage}[t]{0.42\linewidth}\centering
-\includegraphics[width=\linewidth]{fig/cl_auth.pdf}\\[-2pt]{\small (a) auth-service}
-\end{minipage}\hfill
-\begin{minipage}[t]{0.55\linewidth}\centering
-\includegraphics[width=\linewidth]{fig/cl_ai.pdf}\\[-2pt]{\small (b) ai-inference (classes Python, sans persistance)}
-\end{minipage}
-\caption{Diagrammes de classes d'auth-service et d'ai-inference.}
+\includegraphics[width=0.55\linewidth]{fig/cl_auth.pdf}
+\caption{Diagramme de classes d'auth-service.}
 \label{fig:clauth}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{fig/cl_ai.pdf}
+\caption{Diagramme de classes d'ai-inference (classes Python, sans persistance).}
+\label{fig:clai}
 \end{figure}
 
 \begin{table}[H]
@@ -215,7 +216,7 @@ ai-inference & RegistreModeles 1 --- 6 ModeleCharge & 3 modèles $\times$ 2 jeux
 L'entité \code{EvenementTraite}, présente dans chaque service consommateur, enregistre l'identifiant des événements déjà traités : elle garantit l'idempotence lorsqu'un message est redélivré par RabbitMQ.
 
 % ---------------------------------------------------------------------
-\section{Diagrammes de séquence (T2.9, T2.10)}
+\chapter{Scénarios dynamiques}
 \label{sec:sequences}
 Les diagrammes de séquence détaillent les scénarios principaux et distinguent les interactions synchrones (flèches pleines vers un service, avec la réponse en pointillés) et asynchrones (publication vers RabbitMQ, puis distribution aux files des consommateurs).
 
@@ -249,7 +250,7 @@ Les diagrammes de séquence détaillent les scénarios principaux et distinguent
 \end{landscape}
 
 % ---------------------------------------------------------------------
-\section{Modèle de données (T2.11)}
+\chapter{Modèle de données}
 \label{sec:donnees}
 Chaque service possède sa base PostgreSQL, créée et versionnée par des migrations Flyway. Les identifiants sont des UUID, générés par le service, ce qui évite toute collision lorsque les identifiants circulent entre services. Les énumérations sont stockées sous forme de texte (\code{varchar}) pour rester lisibles et évolutives.
 
@@ -285,10 +286,10 @@ Toutes (consommateurs) & \code{evenement_traite.event_id} clé primaire : un év
 \end{table}
 
 % ---------------------------------------------------------------------
-\section{Catalogue des API REST (T2.12)}
+\chapter{Contrats d'API REST}
 \label{sec:api}
 
-\subsection{Conventions communes}
+\section{Conventions communes}
 \begin{itemize}
 \item Préfixe \ep{/api/v1/} : la version figure dans le chemin ; une évolution incompatible donnera \ep{/api/v2/}, la v1 restant disponible pendant une période de dépréciation (principe ouvert/fermé du cours).
 \item JSON en UTF-8, noms de champs en \code{camelCase}, dates ISO~8601 en UTC ; \code{multipart/form-data} pour les fichiers.
@@ -357,7 +358,7 @@ GET & \ep{/api/v1/reviews/{id}/historique} & --- & liste de \code{DecisionDTO} &
 GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'origine) & 200, 404, 409 \\
 }
 
-\subsection{Exemples de DTO}
+\section{Exemples de DTO}
 \begin{minipage}[t]{0.49\linewidth}
 \textbf{Requête} \ep{POST /api/v1/segmentations}
 \begin{lstlisting}
@@ -395,10 +396,10 @@ GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'
 \end{lstlisting}
 
 % ---------------------------------------------------------------------
-\section{Catalogue des événements métiers (T2.13)}
+\chapter{Contrats d'événements}
 \label{sec:events}
 
-\subsection{Topologie RabbitMQ}
+\section{Topologie RabbitMQ}
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{fig/rabbit.pdf}
@@ -425,7 +426,7 @@ GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'
 \end{tabularx}
 \end{table}
 
-\subsection{Événements}
+\section{Événements}
 \begin{table}[H]
 \centering\small
 \caption{Catalogue des événements.}
@@ -470,7 +471,7 @@ GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'
 \end{lstlisting}
 \end{minipage}
 
-\subsection{Garanties de livraison}
+\section{Garanties de livraison}
 \begin{itemize}
 \item \textbf{Côté producteur} : confirmations de publication (publisher confirms) et messages persistants ; l'événement est publié après la validation de la transaction en base.
 \item \textbf{Côté consommateur} : ACK manuel après traitement réussi ; en cas d'erreur, trois nouvelles tentatives avec délai, puis rejet sans remise en file vers la DLQ (évite les boucles infinies).
@@ -479,10 +480,10 @@ GET & \ep{/api/v1/reviews/{id}/masque-valide} & --- & masque PNG (corrigé ou d'
 \end{itemize}
 
 % ---------------------------------------------------------------------
-\section{Architecture interne des microservices (T2.14)}
+\chapter{Architecture interne des services}
 \label{sec:interne}
 
-\subsection{Services Spring Boot}
+\section{Services Spring Boot}
 Les quatre services Spring Boot suivent la même architecture en couches. La figure~\ref{fig:interne} la détaille pour segmentation-service, le service le plus complet ; les autres services reprennent les mêmes paquetages, sans les couches qui ne les concernent pas (par exemple, auth-service n'a ni \code{messaging} ni \code{storage}).
 
 \begin{figure}[H]
@@ -515,7 +516,7 @@ Config & \code{RabbitConfig}, \code{SecurityConfig} & déclaration des files, s�
 \end{tabularx}
 \end{table}
 
-\subsection{Service Python ai-inference}
+\section{Service Python ai-inference}
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.8\linewidth]{fig/archi_fastapi.pdf}
@@ -525,7 +526,7 @@ Config & \code{RabbitConfig}, \code{SecurityConfig} & déclaration des files, s�
 Les routeurs FastAPI exposent les endpoints et valident les entrées avec Pydantic ; \code{ServiceInference} orchestre le prétraitement et la prédiction ; \code{RegistreModeles} charge les six jeux de poids une seule fois au démarrage ; le module \code{core} gère la configuration (lue dans Consul), l'enregistrement dans Consul, les métriques Prometheus et les journaux.
 
 % ---------------------------------------------------------------------
-\section{Cohérence entre les diagrammes et l'architecture (T2.15)}
+\chapter{Cohérence et traçabilité}
 \label{sec:coherence}
 
 {\small

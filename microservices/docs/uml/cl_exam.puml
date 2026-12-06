@@ -1,5 +1,6 @@
 @startuml
 !include style.iuml
+left to right direction
 class Examen <<Entity>> {
   - id : UUID
   - reference : String {unique}
