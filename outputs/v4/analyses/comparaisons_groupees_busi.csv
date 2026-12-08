@@ -1,0 +1,13 @@
+dataset,comparaison,n_images,n_groupes,ecart_dice,ic95_bas,ic95_haut,ic_ajuste_bas,ic_ajuste_haut,niveau_ic_ajuste,p_wilcoxon,p_holm,lecture,p_holm_texte
+busi,SegFormer − Attention U-Net,111,90,0.0449,0.014,0.0849,0.0066,0.0998,0.9917,0.0533,0.213,"indice en faveur de SegFormer, non confirmé par les deux tests",0.2130
+busi,SegFormer − CNN simple,111,90,0.0923,0.063,0.1259,0.0519,0.1375,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),5.07e-13
+busi,SegFormer − DeepLabV3+,111,90,0.039,0.0054,0.0817,-0.0021,0.1011,0.9917,0.2887,0.7797,non concluant : ni différence ni équivalence démontrée,0.7797
+busi,SegFormer − Otsu,111,90,0.693,0.6161,0.7645,0.582,0.7864,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),2.98e-18
+busi,SegFormer − U-Net,111,90,0.0417,0.0057,0.0846,-0.0067,0.1014,0.9917,0.2599,0.7797,non concluant : ni différence ni équivalence démontrée,0.7797
+busi,SegFormer − U-Net++,111,90,0.0268,-0.0012,0.0599,-0.0101,0.0736,0.9917,0.4442,0.7797,non concluant : ni différence ni équivalence démontrée,0.7797
+busi (lésions seules),SegFormer − Attention U-Net,93,76,0.0214,0.0041,0.0408,-0.0007,0.0479,0.9917,0.3771,1.0,non concluant : ni différence ni équivalence démontrée,1.0000
+busi (lésions seules),SegFormer − CNN simple,93,76,0.0886,0.0663,0.1124,0.0609,0.1201,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),2.31e-12
+busi (lésions seules),SegFormer − DeepLabV3+,93,76,0.0186,0.0005,0.0389,-0.0045,0.0468,0.9917,0.6893,1.0,non concluant : ni différence ni équivalence démontrée,1.0000
+busi (lésions seules),SegFormer − Otsu,93,76,0.668,0.5813,0.7498,0.5458,0.7721,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),3.25e-15
+busi (lésions seules),SegFormer − U-Net,93,76,0.0218,-0.0029,0.0475,-0.0097,0.0563,0.9917,0.971,1.0,non concluant : ni différence ni équivalence démontrée,1.0000
+busi (lésions seules),SegFormer − U-Net++,93,76,0.0105,-0.0087,0.0319,-0.015,0.0383,0.9917,0.6952,1.0,non concluant : ni différence ni équivalence démontrée,1.0000

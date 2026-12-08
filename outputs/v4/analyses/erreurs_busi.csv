@@ -1,0 +1,8 @@
+modele,n_lesions_mean,n_lesions_std,lesions_manquees_mean,lesions_manquees_std,n_saines_mean,n_saines_std,fausses_alertes_mean,fausses_alertes_std,sensibilite_detection_mean,sensibilite_detection_std,specificite_mean,specificite_std,dice_lesions_mean,dice_lesions_std,dice_global_mean,dice_global_std,rappel_pixels_lesions_mean,rappel_pixels_lesions_std
+Attention U-Net,93.0,0.0,5.2,1.643,18.0,0.0,6.2,2.49,0.944,0.018,0.656,0.138,0.752,0.022,0.736,0.03,0.781,0.028
+CNN simple,93.0,0.0,5.0,2.121,18.0,0.0,5.2,1.304,0.946,0.023,0.711,0.072,0.685,0.015,0.689,0.017,0.721,0.018
+DeepLabV3+,93.0,0.0,5.4,0.894,18.0,0.0,5.8,1.304,0.942,0.01,0.678,0.072,0.755,0.006,0.742,0.011,0.765,0.011
+Otsu,93.0,,66.0,,18.0,,18.0,,0.29,,0.0,,0.105,,0.088,,0.093,
+SegFormer,93.0,0.0,4.8,1.643,18.0,0.0,3.2,1.304,0.948,0.018,0.822,0.072,0.773,0.026,0.781,0.026,0.798,0.033
+U-Net,93.0,0.0,7.4,3.975,18.0,0.0,5.8,2.168,0.92,0.043,0.678,0.12,0.752,0.017,0.74,0.018,0.757,0.014
+U-Net++,93.0,0.0,6.0,1.581,18.0,0.0,5.2,3.033,0.935,0.017,0.711,0.169,0.763,0.008,0.755,0.028,0.772,0.016

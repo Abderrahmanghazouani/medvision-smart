@@ -1,0 +1,7 @@
+dataset,comparaison,n_images,n_groupes,ecart_dice,ic95_bas,ic95_haut,ic_ajuste_bas,ic_ajuste_haut,niveau_ic_ajuste,p_wilcoxon,p_holm,lecture,p_holm_texte
+kvasir,SegFormer − Attention U-Net,150,150,0.021,0.01,0.0324,0.0071,0.0367,0.9917,0.0001,0.0001,SegFormer meilleur (deux tests concordants),1.21e-04
+kvasir,SegFormer − CNN simple,150,150,0.1218,0.1008,0.1445,0.0926,0.1522,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),3.58e-23
+kvasir,SegFormer − DeepLabV3+,150,150,0.0199,0.0094,0.0303,0.0053,0.0336,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),7.25e-10
+kvasir,SegFormer − Otsu,150,150,0.571,0.5326,0.6084,0.5188,0.62,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),2.52e-25
+kvasir,SegFormer − U-Net,150,150,0.0248,0.0144,0.0367,0.011,0.0397,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),2.17e-08
+kvasir,SegFormer − U-Net++,150,150,0.0258,0.0143,0.0384,0.0102,0.0436,0.9917,0.0,0.0,SegFormer meilleur (deux tests concordants),2.82e-07
