@@ -612,7 +612,7 @@ La figure~\ref{fig:metriques} rappelle comment ces métriques se lisent.
 \node[b,right=of s1] (s2) {moyenne par image\\{\scriptsize sur les 5 graines}};
 \node[b,right=of s2] (s3) {Friedman\\{\scriptsize un modèle diffère-t-il ?}};
 \node[b,right=of s3] (s4) {Wilcoxon apparié\\{\scriptsize contre le meilleur, + Holm}};
-\node[b,fort,below=0.7cm of s4] (s5) {groupe de tête\\{\scriptsize $p > 0,05$}};
+\node[b,fort,below=0.7cm of s4] (s5) {non distingués\\{\scriptsize $p > 0,05$, pas équivalents}};
 \node[b,below=0.7cm of s2] (s6) {bootstrap\\{\scriptsize tirage des images}};
 \node[b,right=of s6] (s7) {IC 95\,\%\\{\scriptsize du Dice moyen}};
 \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s2/s6,s6/s7} \draw[fleche] (\a) -- (\b);
@@ -824,7 +824,7 @@ SegFormer & 24,72\,M & 119 & 25,8 / 27,2 & 151 & 1\,978 & \pmsd{4,4}{1,8} \\
 \end{itemize}
 
 \begin{encadre}
-\textbf{Recommandation.} Si la précision prime, on retient \textbf{SegFormer} : il est le meilleur sur les deux jeux et seul en tête sur Kvasir-SEG. Si la vitesse ou la mémoire comptent, \textbf{DeepLabV3+} est l'alternative : statistiquement à égalité avec SegFormer sur BUSI, deuxième sur Kvasir-SEG, deux fois plus rapide.
+\textbf{Recommandation.} Si la précision prime, on retient \textbf{SegFormer} : il obtient le meilleur Dice sur les deux jeux, et son avance est établie sur Kvasir-SEG. Si la vitesse ou la mémoire comptent, \textbf{DeepLabV3+} est l'alternative : non distingué de SegFormer sur BUSI (sans équivalence démontrée), deuxième sur Kvasir-SEG, deux fois plus rapide.
 \end{encadre}
 
 % =====================================================================
@@ -1172,7 +1172,7 @@ Coût & Le plus lent des réseaux (25,8 à 27,2\,ms par image), le plus de couch
 \rowcolor{grisclair} \multicolumn{2}{@{}l}{\textbf{Hypothèses}} \\
 H1. Contexte global & L'auto-attention relie des zones éloignées de l'image : elle aiderait à distinguer une tumeur d'une ombre acoustique, ou un polype des plis de la muqueuse. Compatible avec ses gains sur les tumeurs malignes, mais non isolé. \\
 H2. Fusion multi-échelle & Le décodeur combine directement les quatre échelles de l'encodeur, ce qui aiderait pour des lésions de tailles très variées. \\
-H3. Rôle du pré-entraînement & \textbf{Confirmé en partie} (§~\ref{sec:dl2}). Entraîné de zéro, SegFormer ne bat pas U-Net : il est moins bon sur BUSI ($-$0,043, significatif) et à égalité sur Kvasir-SEG (+0,018, non significatif). Le pré-entraînement lui apporte +0,14 à +0,18. Son avance repose donc au moins en partie sur ses poids pré-entraînés (MiT-B2), et pas seulement sur son architecture. \\
+H3. Rôle du pré-entraînement & \textbf{Confirmé en partie} (§~\ref{sec:dl2}). Entraîné de zéro, SegFormer ne bat pas U-Net : il est moins bon sur BUSI ($-$0,043, significatif) et non distingué de U-Net sur Kvasir-SEG (+0,018, non significatif). Le pré-entraînement lui apporte +0,14 à +0,18. Son avance repose donc au moins en partie sur ses poids pré-entraînés (MiT-B2), et pas seulement sur son architecture. \\
 H4. Robustesse aux textures & Les Transformers seraient moins sensibles aux textures locales (speckle) que les CNN. Non testé ici. \\
 \bottomrule
 \end{tabularx}
