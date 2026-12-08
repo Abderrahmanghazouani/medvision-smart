@@ -1,0 +1,160 @@
+% =====================================================================
+%  MedVision Smart - préambule commun aux dossiers microservices
+% =====================================================================
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\IfFileExists{french.ldf}{\usepackage[french]{babel}}{}
+\usepackage[a4paper,top=2.6cm,bottom=2.6cm,left=2.3cm,right=2.3cm]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,multirow,makecell,amsmath,amssymb,float}
+\usepackage{longtable}
+\usepackage{pdflscape}
+\usepackage[table]{xcolor}
+\usepackage[font=small,labelfont=sc,labelsep=endash]{caption}
+\usepackage{subcaption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{tcolorbox}
+\usepackage{listings}
+\usepackage{tikz}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{\usepackage{url}}
+
+% ---------- couleurs
+\definecolor{bleu}{HTML}{1F5FAD}
+\definecolor{bleufonce}{HTML}{173F73}
+\definecolor{bleuclair}{HTML}{E6EEF8}
+\definecolor{grisclair}{HTML}{F4F4F2}
+\definecolor{trait}{HTML}{8A8985}
+
+\usepackage[colorlinks=true,linkcolor=bleu,citecolor=bleu,urlcolor=bleu]{hyperref}
+
+\makeatletter
+\@ifpackageloaded{babel}{}{%
+  \renewcommand{\contentsname}{Table des matières}
+  \renewcommand{\listtablename}{Liste des tableaux}
+  \renewcommand{\tablename}{Tableau}
+  \renewcommand{\figurename}{Figure}
+  \renewcommand{\chaptername}{Chapitre}
+  \renewcommand{\appendixname}{Annexe}}
+\makeatother
+\AtBeginDocument{%
+  \renewcommand{\listfigurename}{Table des figures}%
+  \renewcommand{\bibname}{Références}}
+
+% ---------- titres
+\titleformat{\chapter}[display]
+  {\normalfont\color{bleufonce}}
+  {\filleft\Large\bfseries\chaptertitlename~\thechapter}
+  {6pt}
+  {{\color{bleu}\titlerule[0.9pt]}\vspace{10pt}\Huge\bfseries\filright}
+  [\vspace{6pt}{\color{bleu}\titlerule[0.9pt]}]
+\titleformat{name=\chapter,numberless}[display]
+  {\normalfont\color{bleufonce}}
+  {}
+  {0pt}
+  {{\color{bleu}\titlerule[0.9pt]}\vspace{10pt}\Huge\bfseries\filright}
+  [\vspace{6pt}{\color{bleu}\titlerule[0.9pt]}]
+\titlespacing*{\chapter}{0pt}{10pt}{26pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{bleufonce}}{\thesection}{1em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{bleufonce}}{\thesubsection}{1em}{}
+\titlespacing*{\section}{0pt}{18pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{5pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{1}
+
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{3pt}
+\setlength{\emergencystretch}{3em}
+\setlist{itemsep=2pt,topsep=4pt}
+\renewcommand{\arraystretch}{1.2}
+
+\pagestyle{fancy}
+\fancyhf{}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[C]{\thepage}\renewcommand{\headrulewidth}{0pt}}
+
+% ---------- raccourcis
+\usepackage{xstring}
+\newcommand{\code}[1]{{\small\ttfamily\saveexpandmode\noexpandarg
+  \StrSubstitute{#1}{/}{/\allowbreak }[\codetmpa]%
+  \expandafter\StrSubstitute\expandafter{\codetmpa}{.}{.\allowbreak }[\codetmpb]%
+  \expandafter\StrSubstitute\expandafter{\codetmpb}{-}{-\allowbreak }[\codetmpa]%
+  \expandafter\StrSubstitute\expandafter{\codetmpa}{\_}{\_\allowbreak }[\codetmpb]%
+  \codetmpb\restoreexpandmode}}
+\DeclareUrlCommand\ep{\urlstyle{tt}}        % endpoints : coupure propre
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newtcolorbox{encadre}[1][]{colback=bleuclair,colframe=bleu,boxrule=0.6pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,#1}
+
+\lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{grisclair},frame=single,rulecolor=\color{trait},
+  framesep=4pt,xleftmargin=4pt,xrightmargin=4pt,columns=fullflexible,breaklines=true,showstringspaces=false,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ô}{{\^o}}1 {ç}{{\c{c}}}1 {’}{{'}}1}
+
+% ---------- page de garde
+\newcommand{\pagedegarde}[2]{%
+\begin{titlepage}
+\centering\noindent
+\begin{minipage}[c]{0.4\linewidth}
+\begin{tikzpicture}
+\fill[bleu] (0,0) circle (0.62);
+\draw[white,line width=1.6pt] (-0.32,0) -- (-0.12,0) -- (-0.02,0.30) -- (0.10,-0.30) -- (0.20,0) -- (0.34,0);
+\node[anchor=west,font=\sffamily\bfseries\Large,text=bleufonce] at (0.78,0.16) {MedVision};
+\node[anchor=west,font=\sffamily\small,text=bleu] at (0.80,-0.30) {Smart};
+\end{tikzpicture}
+\end{minipage}\hfill
+\begin{minipage}[c]{0.5\linewidth}\raggedleft
+\includegraphics[width=\linewidth]{fig/logo_emsi.png}
+\end{minipage}
+
+\vspace{2.6cm}
+{\Large\bfseries #1\par}
+\vspace{1.0cm}
+{\color{bleufonce}\rule{\linewidth}{0.9pt}}\\[0.5cm]
+{\LARGE\color{bleu} #2\par}
+\vspace{0.4cm}
+{\color{bleufonce}\rule{\linewidth}{0.9pt}}\\[1.0cm]
+{\Large\color{bleu}\bfseries Projet MedVision Smart\par}
+\vspace{0.3cm}
+{\normalsize Plateforme microservices de segmentation de lésions médicales (BUSI, Kvasir-SEG)\par}
+{\normalsize Module Deep Learning et Microservices --- 5\textsuperscript{e} année IIR --- Sujet 1.5 [SAI-3]\par}
+
+\vspace{2.2cm}
+\begin{minipage}[t]{0.5\linewidth}\raggedright
+{\large\bfseries Réalisé par :}\\[0.35cm]
+Abderrahman GHAZOUANI\\[2pt]
+Hibatallah HAMRANI\\[2pt]
+Mohammed Anas LATIFI
+\end{minipage}\hfill
+\begin{minipage}[t]{0.4\linewidth}\raggedleft
+{\large\bfseries Professeur :}\\[0.35cm]
+Mohamed LACHGAR
+\end{minipage}
+
+\vfill
+{\large\bfseries Année universitaire 2026--2027\par}
+\end{titlepage}}
+
+% ---------- abréviations (communes aux deux dossiers)
+\newcommand{\abreviations}{%
+\chapter*{Liste des abréviations}
+\addcontentsline{toc}{chapter}{Liste des abréviations}
+\begin{tabularx}{\linewidth}{@{}>{\bfseries}p{2.6cm}X@{}}
+ADR & \emph{Architecture Decision Record} : trace écrite d'une décision d'architecture et de ses raisons \\
+API & \emph{Application Programming Interface} \\
+BPMN & \emph{Business Process Model and Notation} : notation standard des processus métier \\
+DDD & \emph{Domain-Driven Design} : découpage guidé par les domaines métier \\
+DLQ & \emph{Dead Letter Queue} : file où sont rangés les messages rejetés, pour analyse \\
+DTO & \emph{Data Transfer Object} : objet échangé par une API, distinct de l'entité stockée \\
+JWT, JWKS & jeton signé portant l'identité et les rôles ; JWKS : liste publiée des clés de vérification \\
+KV & \emph{Key-Value} : stockage clé-valeur (configuration Consul) \\
+MoSCoW & priorisation \emph{Must / Should / Could / Won't} \\
+RED & \emph{Rate, Errors, Duration} : méthode de supervision des services \\
+REST & \emph{Representational State Transfer} \\
+UC & \emph{Use Case} : cas d'utilisation \\
+\end{tabularx}
+\par\medskip\noindent
+\textbf{Idempotence :} exécuter une opération plusieurs fois donne le même résultat qu'une seule fois.\\
+\textbf{Circuit breaker :} mécanisme qui suspend un moment les appels vers un service en panne.\\
+\textbf{Routing key :} clé d'un message RabbitMQ, utilisée par l'exchange pour choisir les files de destination.}
