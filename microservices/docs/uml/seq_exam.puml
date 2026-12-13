@@ -1,0 +1,25 @@
+@startuml
+!include style.iuml
+hide footbox
+autonumber
+actor Radiologue as U
+participant "api-gateway" as G
+participant "exam-image-service" as E
+participant "MinIO\n(bucket images)" as M
+database "exam_db" as DB
+U -> G : POST /api/v1/exams\n(multipart : image + métadonnées JSON)
+G -> E : POST /api/v1/exams (JWT vérifié)
+E -> E : valider le format (PNG/JPEG, ≤ 10 Mo)\net les métadonnées
+alt métadonnée identifiante détectée
+  E --> G : 422 Unprocessable Entity
+  G --> U : 422 (champ refusé)
+else métadonnées conformes
+  E -> E : calculer SHA-256, largeur, hauteur
+  E -> M : putObject(images/{examId}.png)
+  M --> E : objectKey
+  E -> DB : INSERT examen (statut CREE), image, métadonnées
+  DB --> E : ok
+  E --> G : 201 Created {examId, reference, imageUri}\nLocation: /api/v1/exams/{examId}
+  G --> U : 201
+end
+@enduml

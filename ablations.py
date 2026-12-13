@@ -56,11 +56,11 @@ def sous_ensemble(dataset, fraction, limite=None):
     df = df[df["split"] == "train"].reset_index(drop=True)
     if limite:
         df = df.head(limite)
-    rng = np.random.RandomState(GRAINE_SOUS_ENSEMBLE)
+    rng = np.random.RandomState(GRAINE_SOUS_ENSEMBLE)   # tirage fixe : mêmes images pour U-Net et U-Net++
     garde = []
-    for _, d in df.groupby(COLONNE_STRATE[dataset]):
+    for _, d in df.groupby(COLONNE_STRATE[dataset]):      # stratification : chaque classe garde sa proportion
         groupes = d["groupe"].drop_duplicates().to_numpy().copy()
-        rng.shuffle(groupes)
+        rng.shuffle(groupes)                     # on tire des GROUPES de quasi-doublons, jamais des images isolées
         cible, n = fraction * len(d), 0
         for g in groupes:
             if n >= cible:
@@ -79,14 +79,14 @@ def lancer(liste, a):
     """liste = [(serie, sortie, dataset, modele, graine, lr, pretrained, fraction)]"""
     total, debut, cache = len(liste), time.time(), {}
     for n, (serie, sortie, ds, mod, g, lr, pre, frac) in enumerate(liste, 1):
-        if deja_fait(sortie, ds, mod, g):
+        if deja_fait(sortie, ds, mod, g):          # reprise automatique après une coupure
             print(f"[{n}/{total}] déjà fait : {serie} | {ds} | {mod} | graine {g}")
             continue
         if ds not in cache:
             print(f"\n=== Chargement de {ds} ===", flush=True)
             cache = {ds: {s: charger_partition(ds, s, 256, a.limite) for s in ("train", "val")}}
         donnees = cache[ds]
-        if frac < 1:
+        if frac < 1:                               # série « volume » : on ne garde qu'une partie de l'entraînement
             idx = sous_ensemble(ds, frac, a.limite)
             Xtr, Ytr = donnees["train"]
             donnees = {"train": (Xtr[idx], Ytr[idx]), "val": donnees["val"]}
@@ -110,7 +110,7 @@ def reglage(a):
                 if os.path.exists(f):
                     scores[lr] = json.load(open(f, encoding="utf-8"))["dice_val"]
             if scores:
-                choix.setdefault(ds, {})[m] = max(scores, key=scores.get)
+                choix.setdefault(ds, {})[m] = max(scores, key=scores.get)   # meilleur Dice de validation
                 print(f"{ds} | {m} : Dice val {scores} -> lr retenu {choix[ds][m]:g}")
     anciens = json.load(open(FICHIER_LR, encoding="utf-8")) if os.path.exists(FICHIER_LR) else {}
     for ds, d in choix.items():

@@ -1,0 +1,59 @@
+@startuml
+!include style.iuml
+class TacheSegmentation <<Entity>> {
+  - id : UUID
+  - examId : UUID
+  - modele : Modele
+  - jeuDonnees : JeuDonnees
+  - statut : StatutTache
+  - demandeePar : UUID
+  - dateDemande : Instant
+  - dateFin : Instant
+  - messageErreur : String
+}
+class MasquePredit <<Entity>> {
+  - id : UUID
+  - objectKey : String
+  - largeur : int
+  - hauteur : int
+  - surfacePx : long
+}
+class Metrique <<Entity>> {
+  - id : Long
+  - nom : NomMetrique
+  - valeur : double
+  - dateCalcul : Instant
+}
+class EvenementTraite <<Entity>> {
+  - eventId : UUID
+  - type : String
+  - dateTraitement : Instant
+}
+enum Modele <<enumeration>> {
+  UNET
+  UNETPP
+  SEGFORMER
+}
+enum StatutTache <<enumeration>> {
+  EN_COURS
+  TERMINEE
+  ECHEC
+}
+enum NomMetrique <<enumeration>> {
+  LATENCE_MS
+  SURFACE_PX
+  DICE_REFERENCE
+  IOU_REFERENCE
+  DICE_IA_HUMAIN
+}
+TacheSegmentation "1" *-- "0..1" MasquePredit : produit >
+TacheSegmentation "1" *-- "0..*" Metrique : mesurée par >
+TacheSegmentation ..> Modele
+TacheSegmentation ..> StatutTache
+Metrique ..> NomMetrique
+note bottom of TacheSegmentation
+  examId référence un examen de
+  exam-image-service (pas de clé
+  étrangère inter-services)
+end note
+@enduml

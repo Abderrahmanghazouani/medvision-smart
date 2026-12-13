@@ -1,0 +1,40 @@
+skinparam defaultFontName DejaVu Sans
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam roundCorner 8
+skinparam ArrowColor #333333
+skinparam ActorBorderColor #333333
+skinparam ActorBackgroundColor #ffffff
+skinparam usecase {
+  BackgroundColor #dae8fc
+  BorderColor #6c8ebf
+}
+skinparam rectangle {
+  BorderColor #888888
+  BackgroundColor #fbfbfb
+  FontStyle bold
+}
+skinparam package {
+  BorderColor #888888
+  BackgroundColor #fbfbfb
+}
+skinparam class {
+  BackgroundColor #ffffff
+  BorderColor #6c8ebf
+  HeaderBackgroundColor #dae8fc
+  ArrowColor #333333
+}
+skinparam sequence {
+  ParticipantBackgroundColor #dae8fc
+  ParticipantBorderColor #6c8ebf
+  LifeLineBorderColor #888888
+  ArrowColor #333333
+  GroupBorderColor #999999
+  GroupBackgroundColor #f3f3f3
+  BoxBorderColor #cccccc
+}
+skinparam note {
+  BackgroundColor #fffbe6
+  BorderColor #d6b656
+}
+hide circle

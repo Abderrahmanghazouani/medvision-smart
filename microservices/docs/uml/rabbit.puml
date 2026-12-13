@@ -1,0 +1,32 @@
+@startuml
+!include style.iuml
+left to right direction
+skinparam rectangle {
+  FontStyle normal
+}
+rectangle "segmentation-service\n<<producteur>>" as PS #dae8fc
+rectangle "mask-review-service\n<<producteur>>" as PR #dae8fc
+rectangle "<b>medvision.events</b>\nexchange topic, durable" as X #f8cecc
+queue "review.segmentation-terminee.q" as Q1
+queue "exam.segmentation-terminee.q" as Q2
+queue "segmentation.masque-valide.q" as Q3
+queue "exam.masque-valide.q" as Q4
+rectangle "<b>medvision.dlx</b>\nexchange direct" as DLX #f8cecc
+queue "nom-de-file.dlq\n(une DLQ par file)" as DLQ
+rectangle "mask-review-service\n<<consommateur>>" as C1 #dae8fc
+rectangle "exam-image-service\n<<consommateur>>" as C2 #dae8fc
+rectangle "segmentation-service\n<<consommateur>>" as C3 #dae8fc
+PS --> X : segmentation.terminee
+PR --> X : masque.valide
+X --> Q1 : segmentation.terminee
+X --> Q2 : segmentation.terminee
+X --> Q3 : masque.valide
+X --> Q4 : masque.valide
+Q1 --> C1
+Q2 --> C2
+Q3 --> C3
+Q4 --> C2
+Q1 ..> DLX : rejet / 3 échecs
+Q3 ..> DLX
+DLX --> DLQ
+@enduml

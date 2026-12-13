@@ -87,7 +87,7 @@ Les deux datasets contiennent des **quasi-doublons** : la même image redimensio
 ### 3.4 Évaluation
 
 - **Le test n'est utilisé qu'une fois**, après le choix de toutes les configurations sur la validation.
-- **Métriques par image, à 256 × 256** : Dice, IoU, précision, rappel, F1, mAP (seuils d'IoU de 0,50 à 0,95). Pour une image sans lésion : 1 si rien n'est prédit, 0 sinon.
+- **Métriques par image, à 256 × 256** : Dice, IoU, précision, rappel, F1, score moyen aux seuils d'IoU (0,50 à 0,95). Image sans lésion : 1 si rien n'est prédit, 0 sinon (fausse alerte). Image avec lésion et prédiction vide : 0 (lésion manquée). Masques multiples fusionnés par union ; masques redimensionnés au plus proche voisin.
 - Résultats en **moyenne ± écart-type sur 5 graines**, intervalles de confiance à 95 % par bootstrap, tests statistiques appariés entre modèles.
 - Matrices de confusion et courbes ROC au niveau des pixels (et des images pour BUSI).
 - Coûts : temps d'entraînement, temps d'inférence par image, mémoire GPU maximale, paramètres, couches.
@@ -112,7 +112,7 @@ Test évalué **une seule fois**, en moyenne ± écart-type sur **5 graines**. D
 
 ### 5.1 BUSI (test : 111 images, dont 18 sans lésion)
 
-| Modèle | Dice | Dice sur les lésions | IoU | Précision | Rappel | mAP | IC 95 % du Dice |
+| Modèle | Dice | Dice sur les lésions | IoU | Précision | Rappel | Score IoU multi-seuils* | IC 95 % du Dice |
 |---|---|---|---|---|---|---|---|
 | Otsu | 0,088 | 0,105 | 0,067 | 0,226 | 0,093 | 0,030 | [0,052 ; 0,133] |
 | CNN simple | 0,689 ± 0,017 | 0,685 ± 0,015 | 0,600 ± 0,017 | 0,732 ± 0,020 | 0,721 ± 0,018 | 0,417 ± 0,020 | [0,633 ; 0,740] |
@@ -122,11 +122,13 @@ Test évalué **une seule fois**, en moyenne ± écart-type sur **5 graines**. D
 | DeepLabV3+ | 0,742 ± 0,011 | 0,755 ± 0,006 | 0,672 ± 0,011 | 0,781 ± 0,012 | 0,765 ± 0,011 | 0,538 ± 0,012 | [0,683 ; 0,799] |
 | **SegFormer** | **0,781 ± 0,026** | **0,773 ± 0,026** | **0,709 ± 0,032** | **0,798 ± 0,017** | **0,798 ± 0,033** | **0,573 ± 0,050** | [0,734 ; 0,825] |
 
-SegFormer obtient le meilleur Dice, mais l'écart avec U-Net, U-Net++, Attention U-Net et DeepLabV3+ **n'est pas significatif** (Wilcoxon apparié, correction de Holm, p ≥ 0,21) : ces 5 réseaux forment le groupe de tête. Le CNN simple et Otsu sont significativement moins bons (p < 0,001). Les tumeurs malignes sont les plus difficiles (Dice de 0,59 à 0,69, contre 0,73 à 0,82 pour les bénignes).
+\* *Score moyen aux seuils d'IoU (0,50 à 0,95) : proportion des seuils atteints par l'image. Ce n'est pas une mAP de détection (pas de courbe précision–rappel) ; il était appelé « mAP » dans les versions précédentes.*
+
+SegFormer obtient le meilleur Dice, mais l'écart avec U-Net, U-Net++, Attention U-Net et DeepLabV3+ **n'est pas établi** (Wilcoxon apparié, correction de Holm, p ≥ 0,21 ; bootstrap apparié par groupe de quasi-doublons non concluant). Cela **ne prouve pas** que ces modèles sont équivalents : les données ne tranchent pas. Une partie de l'avance de SegFormer vient des 18 images saines (il en laisse 82 % vides). Le CNN simple et Otsu sont significativement moins bons (p < 0,001). Les tumeurs malignes sont les plus difficiles (Dice de 0,59 à 0,69, contre 0,73 à 0,82 pour les bénignes).
 
 ### 5.2 Kvasir-SEG (test : 150 images)
 
-| Modèle | Dice | IoU | Précision | Rappel | mAP | IC 95 % du Dice |
+| Modèle | Dice | IoU | Précision | Rappel | Score IoU multi-seuils* | IC 95 % du Dice |
 |---|---|---|---|---|---|---|
 | Otsu | 0,345 | 0,234 | 0,253 | 0,894 | 0,037 | [0,309 ; 0,380] |
 | CNN simple | 0,794 ± 0,005 | 0,696 ± 0,005 | 0,847 ± 0,026 | 0,800 ± 0,025 | 0,509 ± 0,004 | [0,764 ; 0,821] |
@@ -136,7 +138,7 @@ SegFormer obtient le meilleur Dice, mais l'écart avec U-Net, U-Net++, Attention
 | DeepLabV3+ | 0,896 ± 0,004 | 0,831 ± 0,007 | 0,909 ± 0,007 | 0,910 ± 0,009 | 0,729 ± 0,016 | [0,875 ; 0,914] |
 | **SegFormer** | **0,916 ± 0,005** | **0,861 ± 0,005** | **0,923 ± 0,005** | **0,927 ± 0,008** | **0,790 ± 0,010** | [0,895 ; 0,932] |
 
-Sur Kvasir-SEG, SegFormer est **significativement meilleur que tous les autres** (p ≤ 0,0001). Les petits polypes sont les plus difficiles pour tous les modèles.
+Sur Kvasir-SEG, SegFormer est **meilleur que tous les autres** : Wilcoxon corrigé par Holm (p de 7×10⁻¹⁰ à 1,2×10⁻⁴) et bootstrap groupé concordent, pour un écart d'environ +0,02 de Dice. Les petits polypes sont les plus difficiles pour tous les modèles.
 
 ### 5.3 Coûts (GPU, image 256 × 256)
 
@@ -154,7 +156,7 @@ Sur Kvasir-SEG, SegFormer est **significativement meilleur que tous les autres**
 
 - **Précision :** SegFormer est le meilleur sur les deux datasets ; l'avance est nette sur Kvasir-SEG, mais pas significative sur BUSI.
 - **Coût :** SegFormer est aussi le plus lent (environ 2 fois plus que DeepLabV3+ ou U-Net).
-- **Compromis :** DeepLabV3+ est le plus rapide et le plus léger des réseaux du groupe de tête sur BUSI, avec un Dice proche (0,742 et 0,896).
+- **Compromis :** DeepLabV3+ est le plus rapide et le plus léger des réseaux non distingués de SegFormer sur BUSI, avec un Dice proche (0,742 et 0,896).
 - **U-Net++ et U-Net (remarque 18) :** l'inversion observée à l'étape 1 (une seule graine) ne se confirme pas avec 5 graines ; U-Net++ est un peu devant U-Net sur le Dice global comme sur les lésions, mais l'écart reste inférieur à l'écart-type entre graines. Sur BUSI, le Dice global dépend aussi des 18 images saines (1 si rien n'est prédit, 0 sinon) : SegFormer en laisse 82 % vides, contre 66 à 71 % pour les autres réseaux, ce qui explique une partie de son avance.
 
 ## 6. Installation
@@ -240,7 +242,22 @@ medvision-smart/
 - **Pas d'identifiant patient** dans les deux datasets : le découpage par groupe de quasi-doublons en est la meilleure approximation.
 - **Petits jeux de test** (111 et 150 images) : intervalles de confiance larges.
 - **Qualité des annotations** : 7 groupes d'images de BUSI étaient étiquetés de façon contradictoire.
-- **Seuil de décision fixé à 0,5**, non réglé.
+- **Seuil de décision fixé à 0,5** dans la version v2 ; la calibration sur la validation est en cours (`evaluation_v3.py`).
+- **Évaluation groupée sur un seul centre** par dataset : ce n'est pas une validation inter-centres.
+- **Dice et IoU ne mesurent pas un bénéfice clinique.**
+- **Test déjà consulté :** les expériences ajoutées après la première évaluation sont exploratoires.
 - **Otsu instable** : réglé sur la validation de BUSI (Dice 0,201), il tombe à 0,088 sur le test ; une méthode sans apprentissage ne s'adapte pas à la variabilité des échographies.
-- **Écarts parfois non significatifs** : sur BUSI, les 5 meilleurs réseaux ne se distinguent pas statistiquement.
+- **Écarts non établis sur BUSI** : les 5 meilleurs réseaux ne se distinguent pas, sans que leur équivalence soit démontrée.
 - **Usage pédagogique** : ces modèles ne sont pas des dispositifs médicaux.
+
+## 10. Révision après remarques (décembre 2026)
+
+| Script | Rôle | GPU |
+|---|---|---|
+| `analyses_remarques.py` | Bootstrap apparié par groupe, p-valeurs exactes, lésions manquées et fausses alertes, analyse par type et par taille → `outputs/v4/analyses/` | non |
+| `evaluation_v3.py` | Seuil calibré sur la validation (plafond de 20 % de fausses alertes), mesures à la résolution d'origine (Dice, HD95, distance moyenne de surface), latence p50/p95 en lot de 1 → `outputs/v4/` | oui, ~1 h |
+| `recherche_hp.py` | Mêmes 8 configurations pour chaque modèle (lr, weight decay, scheduler, dropout, perte, fine-tuning de l'encodeur), validation uniquement → `hp_recherche.csv`, `hp_choisis.json` | oui, ~1 nuit |
+| `run_all.py --hp hp_choisis.json --sortie runs_v3` | Réentraînement des 6 modèles avec leur configuration retenue, 5 graines | oui, ~1 nuit |
+| `contribution_pertes.py` | BCE + Dice, BCE + Tversky et BCE + Tversky + contours sur un même backbone (U-Net, DeepLabV3+), 5 graines | oui, ~1 nuit |
+
+`train.py` accepte désormais `--weight-decay`, `--scheduler`, `--dropout`, `--lr-encodeur`, `--perte bce_tversky | bce_tversky_contour`, `--beta-tversky` et `--lambda-contour` ; les valeurs par défaut reproduisent exactement le protocole v2.

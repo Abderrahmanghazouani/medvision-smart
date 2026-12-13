@@ -1,0 +1,83 @@
+@startuml
+!include style.iuml
+hide methods
+hide stereotypes
+skinparam linetype ortho
+skinparam class {
+  HeaderBackgroundColor #f5f5f5
+  BorderColor #666666
+}
+package "auth_db (auth-service)" {
+  entity utilisateur {
+    * id : uuid <<PK>>
+    --
+    * email : varchar(255) <<UQ>>
+    * mot_de_passe_hash : varchar(100)
+    * nom_affiche : varchar(100)
+    * actif : boolean
+    * date_creation : timestamptz
+    derniere_connexion : timestamptz
+  }
+  entity role {
+    * id : bigserial <<PK>>
+    --
+    * nom : varchar(20) <<UQ>>
+  }
+  entity utilisateur_role {
+    * utilisateur_id : uuid <<PK,FK>>
+    * role_id : bigint <<PK,FK>>
+  }
+  entity jeton_rafraichissement {
+    * id : uuid <<PK>>
+    --
+    * utilisateur_id : uuid <<FK>>
+    * valeur_hash : varchar(100)
+    * expiration : timestamptz
+    * revoque : boolean
+  }
+  utilisateur ||--o{ utilisateur_role
+  role ||--o{ utilisateur_role
+  utilisateur ||--o{ jeton_rafraichissement
+}
+package "exam_db (exam-image-service)" {
+  entity examen {
+    * id : uuid <<PK>>
+    --
+    * reference : varchar(20) <<UQ>>
+    * jeu_donnees : varchar(10)
+    * modalite : varchar(15)
+    date_examen : date
+    commentaire : varchar(500)
+    * statut : varchar(10)
+    * cree_par : uuid
+    * date_creation : timestamptz
+  }
+  entity image {
+    * id : uuid <<PK>>
+    --
+    * examen_id : uuid <<FK,UQ>>
+    * object_key : varchar(255)
+    * nom_fichier : varchar(255)
+    * type_mime : varchar(30)
+    * taille_octets : bigint
+    * largeur : int
+    * hauteur : int
+    * empreinte_sha256 : char(64)
+  }
+  entity metadonnee {
+    * id : bigserial <<PK>>
+    --
+    * examen_id : uuid <<FK>>
+    * cle : varchar(50)
+    valeur : varchar(255)
+  }
+  entity "evenement_traite" as et1 {
+    * event_id : uuid <<PK>>
+    --
+    * type : varchar(50)
+    * date_traitement : timestamptz
+  }
+  examen ||--|| image
+  examen ||--o{ metadonnee
+}
+@enduml

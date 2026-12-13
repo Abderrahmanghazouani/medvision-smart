@@ -1,0 +1,21 @@
+@startuml
+!include style.iuml
+left to right direction
+actor Radiologue as R
+actor Administrateur as A
+rectangle "auth-service" {
+  usecase "S'authentifier" as U1
+  usecase "Rafraîchir le jeton" as U2
+  usecase "Consulter son profil" as U3
+  usecase "Créer un compte" as U4
+  usecase "Activer / désactiver\nun compte" as U5
+  usecase "Attribuer un rôle" as U6
+}
+R --> U1
+R --> U3
+A --> U1
+A --> U4
+A --> U5
+A --> U6
+U2 .> U1 : <<extend>>
+@enduml

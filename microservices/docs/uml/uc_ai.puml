@@ -1,0 +1,17 @@
+@startuml
+!include style.iuml
+left to right direction
+actor "segmentation-service\n<<système>>" as S
+actor Administrateur as A
+actor "Consul / Prometheus\n<<système>>" as C
+rectangle "ai-inference" {
+  usecase "Segmenter une image" as U1
+  usecase "Prétraiter l'image\n(256 × 256, normalisation)" as U2
+  usecase "Lister les modèles chargés" as U3
+  usecase "Exposer santé et métriques" as U4
+}
+S --> U1
+U1 .> U2 : <<include>>
+A --> U3
+C --> U4
+@enduml

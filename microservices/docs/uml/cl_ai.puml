@@ -1,0 +1,48 @@
+@startuml
+!include style.iuml
+class ModeleCharge {
+  - nom : str
+  - jeu_donnees : str
+  - chemin_poids : Path
+  - reseau : torch.nn.Module
+  - nb_parametres : int
+  - dice_test : float
+  + predire(tenseur) : ndarray
+}
+class RegistreModeles {
+  - modeles : dict[(str, str), ModeleCharge]
+  + charger_tout(dossier : Path)
+  + obtenir(nom, jeu) : ModeleCharge
+  + lister() : list[ModeleInfo]
+}
+class Pretraitement {
+  + taille : int = 256
+  + moyenne : tuple = ImageNet
+  + ecart_type : tuple = ImageNet
+  + vers_tenseur(image) : Tensor
+  + vers_masque(logits, h, w, seuil = 0.5) : ndarray
+}
+class ServiceInference {
+  + segmenter(image, modele, jeu) : ResultatPrediction
+}
+class ResultatPrediction <<Pydantic>> {
+  + modele : str
+  + dataset : str
+  + largeur : int
+  + hauteur : int
+  + surface_px : int
+  + latence_ms : float
+  + masque_png : str (base64)
+}
+class ModeleInfo <<Pydantic>> {
+  + modele : str
+  + dataset : str
+  + parametres : int
+  + dice_test : float
+}
+RegistreModeles "1" o-- "6" ModeleCharge
+ServiceInference --> RegistreModeles
+ServiceInference --> Pretraitement
+ServiceInference ..> ResultatPrediction : crée
+RegistreModeles ..> ModeleInfo : crée
+@enduml

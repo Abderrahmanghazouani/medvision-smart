@@ -1,0 +1,99 @@
+% =====================================================================
+%  MedVision Smart - Dossier d'architecture et de conception (microservices)
+%  Compilation : pdfLaTeX (Overleaf : importer le dossier, compilateur pdfLaTeX)
+% =====================================================================
+\documentclass[11pt,a4paper,oneside]{report}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\IfFileExists{french.ldf}{\usepackage[french]{babel}}{}
+\providecommand{\og}{\guillemotleft\,}\providecommand{\fg}{\guillemotright}
+\usepackage{mathptmx}
+\usepackage[scaled=0.92]{helvet}
+\usepackage[a4paper,top=2.2cm,bottom=2.2cm,left=2.0cm,right=2.0cm,headheight=15pt]{geometry}
+\usepackage{graphicx,booktabs,tabularx,array,multirow,makecell,amsmath,amssymb,float}
+\usepackage[table]{xcolor}
+\usepackage[font=small,labelfont=bf,labelsep=period]{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{longtable}
+\usepackage{titlesec}
+\usepackage{titletoc}
+\usepackage{etoolbox}
+\makeatletter\patchcmd{\chapter}{\if@openright\cleardoublepage\else\clearpage\fi}{\par\vspace{6pt}}{}{}\makeatother
+\usepackage{pdflscape}
+\IfFileExists{diagbox.sty}{\usepackage{diagbox}}{\newcommand{\diagbox}[2]{#1\,/\,#2}}
+\usepackage[most]{tcolorbox}
+\usepackage{listings}
+\IfFileExists{xurl.sty}{\usepackage{xurl}}{\usepackage{url}}
+\usepackage[hidelinks,bookmarksnumbered]{hyperref}
+
+% ---------- couleurs
+\definecolor{bleu}{HTML}{1F5FAD}
+\definecolor{bleufonce}{HTML}{153F73}
+\definecolor{bleuclair}{HTML}{E6EEF8}
+\definecolor{gris}{HTML}{6B6A65}
+\definecolor{grisclair}{HTML}{F2F1EE}
+\definecolor{trait}{HTML}{8A8985}
+
+\makeatletter
+\@ifpackageloaded{babel}{}{%
+  \renewcommand{\contentsname}{Table des matières}
+  \renewcommand{\listfigurename}{Liste des figures}
+  \renewcommand{\listtablename}{Liste des tableaux}
+  \renewcommand{\tablename}{Tableau}
+  \renewcommand{\figurename}{Figure}
+  \renewcommand{\chaptername}{Chapitre}
+  \renewcommand{\partname}{Partie}
+  \renewcommand{\appendixname}{Annexe}}
+\makeatother
+
+% ---------- titres
+
+\titleformat{\part}[block]{\sffamily\centering}
+  {\color{gris}\large\MakeUppercase{\partname}~\thepart}{6pt}
+  {\\[4pt]\Huge\bfseries\color{bleufonce}}[{\vspace{4pt}\color{bleu}\rule{0.5\linewidth}{0.8pt}}]
+\titlespacing*{\part}{0pt}{20pt}{24pt}
+\titleformat{\chapter}[hang]{\sffamily\color{bleufonce}\LARGE\bfseries}
+  {\thechapter.}{0.6em}{}[{\vspace{2pt}\color{bleu}\titlerule[1pt]}]
+\titlespacing*{\chapter}{0pt}{14pt}{12pt}
+\titleformat{\section}{\sffamily\Large\bfseries\color{bleu}}{\thesection}{0.7em}{}
+\titleformat{\subsection}{\sffamily\large\bfseries\color{bleufonce}}{\thesubsection}{0.7em}{}
+\titlespacing*{\section}{0pt}{16pt}{8pt}
+\titlespacing*{\subsection}{0pt}{12pt}{6pt}
+\setcounter{secnumdepth}{2}
+\setcounter{tocdepth}{0}
+
+\setlength{\parskip}{5pt}
+\setlength{\parindent}{0pt}
+\setlist{itemsep=2pt,topsep=3pt}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{P}[1]{>{\raggedright\arraybackslash}p{#1}}
+\renewcommand{\tabularxcolumn}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% ---------- en-têtes et pieds de page
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\chaptermark}[1]{\markboth{\thechapter.\ #1}{}}
+\fancyhead[L]{\sffamily\footnotesize\color{gris}MedVision Smart \,·\, \titredoc}
+\fancyhead[R]{\sffamily\footnotesize\color{gris}\nouppercase{\leftmark}}
+\fancyfoot[L]{\sffamily\footnotesize\color{gris}Sujet 1.5 [SAI-3] \,·\, Version 1.0}
+\fancyfoot[R]{\sffamily\footnotesize\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\footrulewidth}{0.4pt}
+\fancypagestyle{plain}{\fancyhf{}\fancyfoot[L]{\sffamily\footnotesize\color{gris}Sujet 1.5 [SAI-3] \,·\, Version 1.0}
+  \fancyfoot[R]{\sffamily\footnotesize\thepage}\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0.4pt}}
+
+% ---------- macros
+\Urlmuskip=0mu\relax
+\DeclareUrlCommand\code{\def\UrlBreaks{\do\.\do\_\do\-\do\/\do\,}\def\UrlBigBreaks{}\urlstyle{tt}}
+\DeclareUrlCommand\ep{\def\UrlBreaks{\do\/\do\.\do\_\do\-\do\?\do\&\do\=\do\,}\def\UrlBigBreaks{}\urlstyle{tt}}
+\newtcolorbox{encadre}[1][]{colback=bleuclair,colframe=bleu,boxrule=0.6pt,arc=2pt,left=8pt,right=8pt,top=6pt,bottom=6pt,#1}
+\newtcolorbox{fiche}[1]{enhanced,breakable,colback=white,colframe=bleu,boxrule=0.7pt,arc=2pt,left=8pt,right=8pt,top=5pt,bottom=5pt,
+  title={\sffamily\bfseries #1},coltitle=white,colbacktitle=bleu,fonttitle=\sffamily\bfseries}
+\newcommand{\champ}[1]{\textsf{\textbf{\color{bleu}#1}}\quad}
+
+\lstdefinestyle{json}{basicstyle=\ttfamily\footnotesize,breaklines=true,frame=single,rulecolor=\color{trait},
+  backgroundcolor=\color{grisclair},xleftmargin=4pt,xrightmargin=4pt,columns=fullflexible,keepspaces=true,
+  literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c{c}}}1 {É}{{\'E}}1 {ô}{{\^o}}1 {â}{{\^a}}1 {ï}{{\"i}}1 {û}{{\^u}}1 {î}{{\^i}}1}
+\lstset{style=json}
+

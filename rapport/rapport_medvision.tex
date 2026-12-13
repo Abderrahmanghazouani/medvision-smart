@@ -99,7 +99,7 @@
 \vfill
 {\large\bfseries Équipe}\\[0.2cm]
 {\large Abderrahman Ghazouani \quad·\quad Hibatallah Hamrani \quad·\quad Mohammed Anas Latifi}\\[1.2cm]
-{\color{gris} Novembre 2026}
+{\color{gris} Décembre 2026 --- version révisée après remarques}
 \end{titlepage}
 
 % =====================================================================
@@ -109,7 +109,7 @@
 \addcontentsline{toc}{section}{Résumé exécutif}
 
 \begin{encadre}
-\textbf{SegFormer est le modèle le plus précis sur les deux jeux de données, et DeepLabV3+ offre le meilleur compromis précision--vitesse.}
+\textbf{SegFormer obtient le Dice le plus élevé sur les deux jeux de données ; son avance est établie sur Kvasir-SEG mais pas sur BUSI. DeepLabV3+ offre le meilleur compromis précision--vitesse.}
 Nous avons comparé sept algorithmes de segmentation, du seuillage d'Otsu à SegFormer, sur l'échographie mammaire (BUSI) et la coloscopie (Kvasir-SEG), avec un protocole unique, cinq graines aléatoires et un jeu de test utilisé une seule fois.
 \end{encadre}
 
@@ -123,16 +123,18 @@ Indicateur & \textbf{BUSI} & \textbf{Kvasir-SEG} \\
 Images après nettoyage & 762 & 1\,000 \\
 Découpage entraînement / validation / test & 537 / 114 / 111 & 701 / 149 / 150 \\
 Meilleur modèle (Dice de test) & SegFormer, \pmsd{0,781}{0,026} & SegFormer, \pmsd{0,916}{0,005} \\
-Avance de SegFormer significative ? & non : 5 réseaux à égalité & oui ($p \le 10^{-4}$) \\
-Plus rapide du groupe de tête & DeepLabV3+, 12,3\,ms/image & SegFormer seul en tête (27,2\,ms) \\
+Avance de SegFormer établie ? & non établie face à U-Net, U-Net++, DeepLabV3+ et Attention U-Net (ni différence ni équivalence démontrée) & oui, face à chaque réseau ($p_{\text{Holm}} \le 1{,}2\times10^{-4}$) \\
+Lésions manquées / fausses alertes (SegFormer) & 4,8 / 93 lésions ; 3,2 / 18 images saines & --- \\
+Plus rapide parmi les réseaux non distingués de SegFormer & DeepLabV3+, 12,3\,ms/image & --- (SegFormer seul en tête, 27,2\,ms) \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \begin{itemize}
 \item \textbf{Fuite de données évitée :} les quasi-doublons sont regroupés avant le découpage ; un découpage image par image aurait réparti 68 groupes de BUSI entre partitions.
-\item \textbf{Les réseaux profonds pré-entraînés dominent :} ils gagnent 5 à 12 points de Dice sur un CNN simple ; ce gain mélange pré-entraînement, connexions de saut et taille, que la section~\ref{sec:dl2} sépare. Otsu échoue (0,088 et 0,345).
+\item \textbf{Le pré-entraînement est le facteur décisif :} à architecture égale, il apporte +0,09 à +0,18 de Dice ; entraînés de zéro, les grands réseaux ne battent pas un CNN simple, même avec des connexions de saut (section~\ref{sec:dl2}). Otsu échoue (0,088 et 0,345).
 \item \textbf{Plusieurs graines sont indispensables :} l'écart entre U-Net et U-Net++ observé avec une seule graine disparaît avec cinq.
+\item \textbf{Prudence d'interprétation :} sur BUSI, une différence non significative ne prouve pas que les modèles sont équivalents ; l'avance de SegFormer tient en partie aux images saines laissées vides (section~\ref{sec:remarques}). Le Dice et l'IoU mesurent un recouvrement de pixels, pas un bénéfice clinique.
 \end{itemize}
 
 \newpage
@@ -182,7 +184,7 @@ Nos objectifs découlent de ces pièges :
 \section{Jeux de données}
 % =====================================================================
 
-Deux jeux publics de modalités très différentes permettent de vérifier que les conclusions se généralisent \rem{13}.
+Deux jeux publics de modalités très différentes permettent de vérifier que les conclusions se généralisent.
 
 \begin{table}[H]
 \centering\small
@@ -208,7 +210,7 @@ Les images normales de BUSI ont un masque vide : un bon modèle doit alors ne ri
 \section{Nettoyage et découpage sans fuite}\label{sec:split}
 % =====================================================================
 
-BUSI passe de 780 à 762 images : on ne retire une image que si la même échographie apparaît sous deux étiquettes différentes, car on ne peut pas savoir laquelle est correcte \rem{1}.
+BUSI passe de 780 à 762 images : on ne retire une image que si la même échographie apparaît sous deux étiquettes différentes, car on ne peut pas savoir laquelle est correcte.
 
 \begin{table}[H]
 \centering\small
@@ -247,7 +249,7 @@ Groupes contradictoires & 7 groupes étiquetés dans 2 classes & 16 images retir
 \draw[-{Stealth[length=4pt]},draw=rouge] ($(n3)!0.5!(n4)$) -- (r2);
 \node[font=\sffamily\scriptsize,text=gris,below=0.62cm of $(n2)!0.5!(n3)$,align=center] {310 images regroupées,\\aucune retirée};
 \end{tikzpicture}
-\caption{Les étapes du nettoyage de BUSI : seules les images étiquetées de façon contradictoire sont retirées \rem{1}.}
+\caption{Les étapes du nettoyage de BUSI : seules les images étiquetées de façon contradictoire sont retirées.}
 \label{fig:entonnoir}
 \end{figure}
 
@@ -285,11 +287,11 @@ Groupes contradictoires & 7 groupes étiquetés dans 2 classes & 16 images retir
 \node[copie] at (0.2,-1.45) {}; \node[font=\sffamily\scriptsize,anchor=west] at (0.45,-1.45) {3 copies d'une même échographie (quasi-doublons)};
 \node[autre] at (8.6,-1.45) {}; \node[font=\sffamily\scriptsize,anchor=west] at (8.85,-1.45) {autres images};
 \end{tikzpicture}
-\caption{Principe du découpage sans fuite, sur un groupe de trois quasi-doublons \rem{2}.}
+\caption{Principe du découpage sans fuite, sur un groupe de trois quasi-doublons.}
 \label{fig:split}
 \end{figure}
 
-\textbf{Trois contrôles automatiques} vérifient qu'aucun identifiant d'image, aucune empreinte MD5 et aucun groupe ne sont partagés entre entraînement, validation et test. Les trois passent sur les deux jeux \rem{2}.
+\textbf{Trois contrôles automatiques} vérifient qu'aucun identifiant d'image, aucune empreinte MD5 et aucun groupe ne sont partagés entre entraînement, validation et test. Les trois passent sur les deux jeux.
 
 \textbf{Cas de Kvasir-SEG.} Avec les seuils de BUSI, un faux groupe de 110 images apparaissait, car toutes les images partagent le même cadre noir. Les empreintes sont donc calculées sur le centre de l'image (marge de 20\,\%), avec des seuils recalibrés (distance $\le 10$, corrélation $\ge 0,90$) vérifiés à l'œil : il ne reste que 4 vraies paires.
 
@@ -319,7 +321,7 @@ Test & 111 (93 avec lésion, 18 normales) & 150 \\
 \section{Prétraitement}
 % =====================================================================
 
-Le même prétraitement s'applique à tous les modèles et aux deux jeux de données \rem{3}.
+Le même prétraitement s'applique à tous les modèles et aux deux jeux de données.
 
 \begin{table}[H]
 \centering\small
@@ -343,7 +345,7 @@ Pour Otsu, l'image est convertie en niveaux de gris (uint8), car le seuillage tr
 \section{Architectures comparées}
 % =====================================================================
 
-Les six réseaux suivent le même schéma : un encodeur réduit l'image pour en extraire le sens, un décodeur l'agrandit pour produire le masque (figure~\ref{fig:unet}). Ce qui change, c'est la façon de relier les deux moitiés \rem{4}.
+Les six réseaux suivent le même schéma : un encodeur réduit l'image pour en extraire le sens, un décodeur l'agrandit pour produire le masque (figure~\ref{fig:unet}). Ce qui change, c'est la façon de relier les deux moitiés.
 
 \begin{figure}[H]
 \centering
@@ -456,7 +458,7 @@ Les cinq réseaux pré-entraînés ont une taille comparable (22 à 26\,M de par
 \end{tikzpicture}\\[2pt]
 {\sffamily\footnotesize\textbf{(d) SegFormer :} encodeur Transformer (auto-attention sur toute l'image), décodeur très léger.}
 \end{minipage}
-\caption{Ce que chaque variante change dans le schéma encodeur-décodeur \rem{4}.}
+\caption{Ce que chaque variante change dans le schéma encodeur-décodeur.}
 \label{fig:variantes}
 \end{figure}
 
@@ -493,7 +495,7 @@ Les cinq réseaux pré-entraînés ont une taille comparable (22 à 26\,M de par
 \node[font=\sffamily\scriptsize,text=gris,below=0.25cm of o3,align=center] {BUSI : pixels sombres ;\\Kvasir : pixels clairs};
 \node[font=\sffamily\scriptsize,text=gris,below=0.25cm of o5,align=center] {réglages choisis\\sur la validation};
 \end{tikzpicture}
-\caption{Les deux références : le CNN simple isole l'apport des connexions de saut et du pré-entraînement ; Otsu montre ce que donne une méthode sans apprentissage \rem{4}.}
+\caption{Les deux références : le CNN simple isole l'apport des connexions de saut et du pré-entraînement ; Otsu montre ce que donne une méthode sans apprentissage.}
 \label{fig:cnn-otsu}
 \end{figure}
 
@@ -502,7 +504,7 @@ Les cinq réseaux pré-entraînés ont une taille comparable (22 à 26\,M de par
 \section{Protocole d'entraînement et d'évaluation}
 % =====================================================================
 
-Tous les réseaux sont entraînés avec exactement les mêmes réglages, choisis sur la validation \rem{5}, et le test n'est utilisé qu'une seule fois, à la fin.
+Tous les réseaux sont entraînés avec exactement les mêmes réglages, choisis sur la validation, et le test n'est utilisé qu'une seule fois, à la fin.
 
 \begin{table}[H]
 \centering\small
@@ -525,7 +527,7 @@ Matériel & GPU NVIDIA GeForce RTX 3060 Laptop, PyTorch 2.11, Segmentation Model
 
 \begin{table}[H]
 \centering\small
-\caption{Réglages et déroulement de l'entraînement par modèle (moyenne $\pm$ écart-type sur 5 graines). Tous les autres hyperparamètres sont communs (tableau précédent) \rem{5}.}
+\caption{Réglages et déroulement de l'entraînement par modèle (moyenne $\pm$ écart-type sur 5 graines). Tous les autres hyperparamètres sont communs (tableau précédent).}
 \label{tab:hyper-modeles}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -545,7 +547,7 @@ SegFormer & $10^{-4}$ & 18,0\,{\footnotesize$\pm$}\,11,5 & 0,758\,{\footnotesize
 \end{tabular}
 \end{table}
 
-\textbf{Graines \rem{12}.} Le découpage reste fixe ; la graine change l'initialisation des nouvelles couches, l'augmentation et l'ordre des images. Soit 60 entraînements : 6 réseaux × 5 graines × 2 jeux. On garde les poids de l'époque au meilleur Dice de validation.
+\textbf{Graines.} Le découpage reste fixe ; la graine change l'initialisation des nouvelles couches, l'augmentation et l'ordre des images. Soit 60 entraînements : 6 réseaux × 5 graines × 2 jeux. On garde les poids de l'époque au meilleur Dice de validation.
 
 
 \begin{figure}[H]
@@ -561,20 +563,20 @@ SegFormer & $10^{-4}$ & 18,0\,{\footnotesize$\pm$}\,11,5 & 0,758\,{\footnotesize
   \node[draw=trait,fill=grisclair,minimum size=0.27cm,inner sep=0pt,rounded corners=1pt] at (\xo+3.6,-7.1) {};
   \node[font=\sffamily\scriptsize,text=gris,anchor=west] at (\xo+4.1,-7.1) {déterministe : 1 exécution};}
 \end{tikzpicture}
-\caption{Plan d'expériences : 6 réseaux × 5 graines × 2 jeux = 60 entraînements, chacun évalué une fois sur le test ; le découpage est le même pour toutes les graines \rem{12}.}
+\caption{Plan d'expériences : 6 réseaux × 5 graines × 2 jeux = 60 entraînements, chacun évalué une fois sur le test ; le découpage est le même pour toutes les graines.}
 \label{fig:plan}
 \end{figure}
 
 \textbf{Otsu.} Ses réglages (flou, nettoyage morphologique, choix des zones, polarité) sont choisis sur la validation de chaque jeu : flou 3, nettoyage 9 et plus grande zone hors bord sur BUSI ; zones claires, flou 3 et nettoyage 9 sur Kvasir-SEG, parmi 54 combinaisons testées.
 
-\textbf{Métriques \rem{8 et 9}.} Elles sont calculées par image, à 256 × 256, puis moyennées :
+\textbf{Métriques.} Elles sont calculées par image, à 256 × 256, puis moyennées :
 \begin{itemize}
 \item \textbf{Dice} et \textbf{IoU} : recouvrement entre masque prédit et masque réel ;
 \item \textbf{précision} et \textbf{rappel} : part de la prédiction qui est juste, part de la lésion retrouvée ;
 \item \textbf{F1} : égal au Dice par image, ce que nos tests vérifient ;
-\item \textbf{mAP} : proportion des seuils d'IoU de 0,50 à 0,95 atteints par l'image ; ce n'est pas l'\emph{average precision} de la segmentation d'instances (définition exacte et différence en section~\ref{sec:dl4}).
+\item \textbf{score moyen aux seuils d'IoU} ($S_{\text{IoU}}$) : proportion des seuils d'IoU de 0,50 à 0,95 atteints par l'image. Cette mesure était appelée « mAP » dans nos premières versions ; ce n'est \textbf{pas} une \emph{mean average precision} de détection, qui repose sur une courbe précision--rappel (définition exacte et variante par instances en section~\ref{sec:dl4}).
 \end{itemize}
-Pour une image sans lésion, le score vaut 1 si rien n'est prédit et 0 sinon : une fausse alerte est donc pénalisée.
+\textbf{Conventions pour les masques vides.}\label{sec:protocole-metriques} Image sans lésion : Dice, IoU et $S_{\text{IoU}}$ valent 1 si rien n'est prédit et 0 sinon (une fausse alerte est pénalisée) ; le rappel n'est pas défini. Image avec lésion et prédiction vide : Dice, IoU, rappel et $S_{\text{IoU}}$ valent 0 (lésion manquée). Une \textbf{lésion manquée} est une image avec lésion où aucun pixel de la lésion n'est prédit ; une \textbf{fausse alerte} est une image saine où au moins un pixel est prédit. Les masques multiples d'une même image sont fusionnés par union, et les masques sont redimensionnés par plus proche voisin (aucune valeur intermédiaire).
 
 La figure~\ref{fig:metriques} rappelle comment ces métriques se lisent.
 
@@ -596,11 +598,11 @@ La figure~\ref{fig:metriques} rappelle comment ces métriques se lisent.
 \node[anchor=west,font=\small,align=left] at (3.7,0.45) {$\text{Dice}=\dfrac{2\,\mathrm{VP}}{2\,\mathrm{VP}+\mathrm{FP}+\mathrm{FN}}$\qquad $\text{IoU}=\dfrac{\mathrm{VP}}{\mathrm{VP}+\mathrm{FP}+\mathrm{FN}}$};
 \node[anchor=west,font=\small,align=left] at (3.7,-0.75) {$\text{Précision}=\dfrac{\mathrm{VP}}{\mathrm{VP}+\mathrm{FP}}$\qquad\quad $\text{Rappel}=\dfrac{\mathrm{VP}}{\mathrm{VP}+\mathrm{FN}}$};
 \end{tikzpicture}
-\caption{Les métriques se lisent sur le recouvrement entre le masque prédit $P$ et le masque réel $V$ \rem{8}.}
+\caption{Les métriques se lisent sur le recouvrement entre le masque prédit $P$ et le masque réel $V$.}
 \label{fig:metriques}
 \end{figure}
 
-\textbf{Statistiques \rem{15}.} Moyenne $\pm$ écart-type sur les 5 graines ; intervalle de confiance à 95\,\% par bootstrap sur les images de test ; test de Friedman, puis tests appariés de Wilcoxon contre le meilleur modèle, avec correction de Holm. Les modèles qui ne sont pas significativement moins bons que le meilleur ($p > 0,05$) forment le \textbf{groupe de tête}. Les tests et les intervalles portent sur le Dice de chaque image moyenné sur les 5 graines ; le tableau~\ref{tab:graines} détaille le rôle des graines dans chaque analyse.
+\textbf{Statistiques.} Moyenne $\pm$ écart-type sur les 5 graines ; intervalle de confiance à 95\,\% par bootstrap sur les images de test ; test de Friedman, puis tests appariés de Wilcoxon contre le meilleur modèle, avec correction de Holm. Les modèles qui ne sont pas significativement moins bons que le meilleur ($p > 0,05$) sont dits \textbf{non distingués} du meilleur ; cela \textbf{n'implique pas} qu'ils lui soient équivalents. La section~\ref{sec:remarques} complète ces tests par un bootstrap apparié par groupe de quasi-doublons et par une marge d'équivalence. Les tests et les intervalles portent sur le Dice de chaque image moyenné sur les 5 graines ; le tableau~\ref{tab:graines} détaille le rôle des graines dans chaque analyse.
 
 
 \begin{figure}[H]
@@ -615,7 +617,7 @@ La figure~\ref{fig:metriques} rappelle comment ces métriques se lisent.
 \node[b,right=of s6] (s7) {IC 95\,\%\\{\scriptsize du Dice moyen}};
 \foreach \a/\b in {s1/s2,s2/s3,s3/s4,s4/s5,s2/s6,s6/s7} \draw[fleche] (\a) -- (\b);
 \end{tikzpicture}
-\caption{Protocole statistique : une ligne pour l'intervalle de confiance, une ligne pour la comparaison des modèles \rem{15}.}
+\caption{Protocole statistique : une ligne pour l'intervalle de confiance, une ligne pour la comparaison des modèles.}
 \label{fig:stats}
 \end{figure}
 
@@ -630,23 +632,23 @@ SegFormer obtient le meilleur score pour toutes les métriques sur les deux jeux
 \begin{table}[H]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Résultats de test sur BUSI. Gras = meilleur score. IC = intervalle de confiance à 95\,\% du Dice ; $p$ = test de Wilcoxon contre SegFormer, corrigé par Holm. mAP = proportion des seuils d'IoU atteints (section~\ref{sec:dl4}).}
+\caption{Résultats de test sur BUSI. Gras = meilleur score. IC = intervalle de confiance à 95\,\% du Dice ; $p$ = test de Wilcoxon contre SegFormer, corrigé par Holm. $S_{\text{IoU}}$ = score moyen aux seuils d'IoU (section~\ref{sec:dl4}).}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}lllllllll@{}}
 \toprule
-Modèle & Dice & Dice lésions & IoU & Précision & Rappel & mAP & IC 95\,\% & $p$ \\
+Modèle & Dice & Dice lésions & IoU & Précision & Rappel & $S_{\text{IoU}}$ & IC 95\,\% & $p$ \\
 \midrule
 \rowcolor{bleuclair} \textbf{SegFormer} & \textbf{\pmsd{0,781}{0,026}} & \textbf{\pmsd{0,773}{0,026}} & \textbf{\pmsd{0,709}{0,032}} & \textbf{\pmsd{0,798}{0,017}} & \textbf{\pmsd{0,798}{0,033}} & \textbf{\pmsd{0,573}{0,050}} & [0,734 ; 0,825] & --- \\
 U-Net++ & \pmsd{0,755}{0,028} & \pmsd{0,763}{0,008} & \pmsd{0,685}{0,026} & \pmsd{0,795}{0,028} & \pmsd{0,772}{0,016} & \pmsd{0,556}{0,024} & [0,704 ; 0,802] & 0,78 \\
 DeepLabV3+ & \pmsd{0,742}{0,011} & \pmsd{0,755}{0,006} & \pmsd{0,672}{0,011} & \pmsd{0,781}{0,012} & \pmsd{0,765}{0,011} & \pmsd{0,538}{0,012} & [0,683 ; 0,799] & 0,78 \\
 U-Net & \pmsd{0,740}{0,018} & \pmsd{0,752}{0,017} & \pmsd{0,672}{0,020} & \pmsd{0,775}{0,025} & \pmsd{0,757}{0,014} & \pmsd{0,547}{0,032} & [0,683 ; 0,793] & 0,78 \\
 Attention U-Net & \pmsd{0,736}{0,030} & \pmsd{0,752}{0,022} & \pmsd{0,666}{0,032} & \pmsd{0,764}{0,029} & \pmsd{0,781}{0,028} & \pmsd{0,537}{0,039} & [0,682 ; 0,787] & 0,21 \\
-CNN simple & \pmsd{0,689}{0,017} & \pmsd{0,685}{0,015} & \pmsd{0,600}{0,017} & \pmsd{0,732}{0,020} & \pmsd{0,721}{0,018} & \pmsd{0,417}{0,020} & [0,633 ; 0,740] & $<$\,0,001 \\
-Otsu & 0,088 & 0,105 & 0,067 & 0,226 & 0,093 & 0,030 & [0,052 ; 0,133] & $<$\,0,001 \\
+CNN simple & \pmsd{0,689}{0,017} & \pmsd{0,685}{0,015} & \pmsd{0,600}{0,017} & \pmsd{0,732}{0,020} & \pmsd{0,721}{0,018} & \pmsd{0,417}{0,020} & [0,633 ; 0,740] & $5{,}1\times10^{-13}$ \\
+Otsu & 0,088 & 0,105 & 0,067 & 0,226 & 0,093 & 0,030 & [0,052 ; 0,133] & $3{,}0\times10^{-18}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
 
-Les cinq réseaux pré-entraînés forment le groupe de tête : leurs intervalles de confiance se chevauchent largement et aucun test ne les sépare de SegFormer.
+Aucun test ne sépare SegFormer des quatre autres réseaux pré-entraînés : leurs intervalles de confiance se chevauchent largement. Cela ne signifie pas que ces cinq modèles sont équivalents : les intervalles des écarts sont trop larges pour conclure dans un sens ou dans l'autre (section~\ref{sec:remarques}).
 
 \subsection{Kvasir-SEG (test : 150 images)}
 
@@ -656,25 +658,25 @@ Les cinq réseaux pré-entraînés forment le groupe de tête : leurs intervalle
 \caption{Résultats de test sur Kvasir-SEG.}
 \begin{tabular}{@{}llllllll@{}}
 \toprule
-Modèle & Dice & IoU & Précision & Rappel & mAP & IC 95\,\% & $p$ \\
+Modèle & Dice & IoU & Précision & Rappel & $S_{\text{IoU}}$ & IC 95\,\% & $p$ \\
 \midrule
 \rowcolor{bleuclair} \textbf{SegFormer} & \textbf{\pmsd{0,916}{0,005}} & \textbf{\pmsd{0,861}{0,005}} & \textbf{\pmsd{0,923}{0,005}} & \textbf{\pmsd{0,927}{0,008}} & \textbf{\pmsd{0,790}{0,010}} & [0,895 ; 0,932] & --- \\
-DeepLabV3+ & \pmsd{0,896}{0,004} & \pmsd{0,831}{0,007} & \pmsd{0,909}{0,007} & \pmsd{0,910}{0,009} & \pmsd{0,729}{0,016} & [0,875 ; 0,914] & $<$\,0,001 \\
-Attention U-Net & \pmsd{0,895}{0,003} & \pmsd{0,834}{0,003} & \pmsd{0,918}{0,005} & \pmsd{0,900}{0,009} & \pmsd{0,741}{0,008} & [0,872 ; 0,917] & 0,0001 \\
-U-Net & \pmsd{0,891}{0,007} & \pmsd{0,828}{0,009} & \pmsd{0,904}{0,016} & \pmsd{0,908}{0,018} & \pmsd{0,732}{0,013} & [0,869 ; 0,912] & $<$\,0,001 \\
-U-Net++ & \pmsd{0,890}{0,012} & \pmsd{0,827}{0,015} & \pmsd{0,911}{0,012} & \pmsd{0,897}{0,011} & \pmsd{0,733}{0,022} & [0,867 ; 0,910] & $<$\,0,001 \\
-CNN simple & \pmsd{0,794}{0,005} & \pmsd{0,696}{0,005} & \pmsd{0,847}{0,026} & \pmsd{0,800}{0,025} & \pmsd{0,509}{0,004} & [0,764 ; 0,821] & $<$\,0,001 \\
-Otsu & 0,345 & 0,234 & 0,253 & 0,894 & 0,037 & [0,309 ; 0,380] & $<$\,0,001 \\
+DeepLabV3+ & \pmsd{0,896}{0,004} & \pmsd{0,831}{0,007} & \pmsd{0,909}{0,007} & \pmsd{0,910}{0,009} & \pmsd{0,729}{0,016} & [0,875 ; 0,914] & $7{,}3\times10^{-10}$ \\
+Attention U-Net & \pmsd{0,895}{0,003} & \pmsd{0,834}{0,003} & \pmsd{0,918}{0,005} & \pmsd{0,900}{0,009} & \pmsd{0,741}{0,008} & [0,872 ; 0,917] & $1{,}2\times10^{-4}$ \\
+U-Net & \pmsd{0,891}{0,007} & \pmsd{0,828}{0,009} & \pmsd{0,904}{0,016} & \pmsd{0,908}{0,018} & \pmsd{0,732}{0,013} & [0,869 ; 0,912] & $2{,}2\times10^{-8}$ \\
+U-Net++ & \pmsd{0,890}{0,012} & \pmsd{0,827}{0,015} & \pmsd{0,911}{0,012} & \pmsd{0,897}{0,011} & \pmsd{0,733}{0,022} & [0,867 ; 0,910] & $2{,}8\times10^{-7}$ \\
+CNN simple & \pmsd{0,794}{0,005} & \pmsd{0,696}{0,005} & \pmsd{0,847}{0,026} & \pmsd{0,800}{0,025} & \pmsd{0,509}{0,004} & [0,764 ; 0,821] & $3{,}6\times10^{-23}$ \\
+Otsu & 0,345 & 0,234 & 0,253 & 0,894 & 0,037 & [0,309 ; 0,380] & $2{,}5\times10^{-25}$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Sur Kvasir-SEG, les scores sont plus élevés et varient moins d'une graine à l'autre : SegFormer est seul dans le groupe de tête. Les quatre réseaux ResNet34 sont à moins de 0,006 de Dice les uns des autres.
+Sur Kvasir-SEG, les scores sont plus élevés et varient moins d'une graine à l'autre : l'avance de SegFormer est établie face à chaque réseau, par le test de Wilcoxon corrigé (valeurs exactes dans le tableau) comme par le bootstrap groupé. Les quatre réseaux ResNet34 sont à moins de 0,006 de Dice les uns des autres.
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/fig_ic95.pdf}
-\caption{Dice moyen et intervalle de confiance à 95\,\% par modèle (Otsu, hors échelle, est omis) \rem{15}.}
+\caption{Dice moyen et intervalle de confiance à 95\,\% par modèle (Otsu, hors échelle, est omis).}
 \label{fig:ic95}
 \end{figure}
 
@@ -683,30 +685,30 @@ Sur Kvasir-SEG, les scores sont plus élevés et varient moins d'une graine à l
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/fig_distribution.pdf}
-\caption{Distribution du Dice par image : au-delà de la moyenne, les pré-entraînés réussissent la plupart des images et échouent sur quelques cas isolés, que l'analyse des erreurs examine \rem{11}.}
+\caption{Distribution du Dice par image : au-delà de la moyenne, les pré-entraînés réussissent la plupart des images et échouent sur quelques cas isolés, que l'analyse des erreurs examine.}
 \label{fig:distribution}
 \end{figure}
 
 \subsection{Lecture des résultats}\label{sec:lecture}
 
 \begin{itemize}
-\item \textbf{CNN simple :} il perd 5 à 9 points de Dice sur BUSI et 10 à 12 sur Kvasir-SEG face aux réseaux pré-entraînés. Il diffère d'eux par trois facteurs à la fois (pas de pré-entraînement, pas de connexions de saut, 14 fois moins de paramètres) : ces expériences ne disent pas lequel compte, d'où l'échelle d'ablation de la section~\ref{sec:dl2}.
+\item \textbf{CNN simple :} il perd 5 à 9 points de Dice sur BUSI et 10 à 12 sur Kvasir-SEG face aux réseaux pré-entraînés. Il en diffère par trois facteurs à la fois ; l'échelle d'ablation (section~\ref{sec:dl2}) montre que l'écart vient surtout du pré-entraînement.
 \item \textbf{Otsu échoue sur les deux jeux.} Sur BUSI, il passe de 0,201 en validation à 0,088 en test et déclenche une fausse alerte sur les 18 images normales : le bruit de speckle et les ombres acoustiques ont la même intensité que les tumeurs. Sur Kvasir-SEG, il a un rappel de 0,894 mais une précision de 0,253.
-\item \textbf{Courbes d'apprentissage \rem{6} :} la perte d'entraînement baisse jusqu'au bout, tandis que la perte de validation se stabilise puis remonte légèrement ; l'arrêt anticipé garde l'époque juste avant ce début de sur-apprentissage (figures~\ref{fig:courbes-busi} et~\ref{fig:courbes-kvasir}, en annexe).
+\item \textbf{Courbes d'apprentissage :} la perte d'entraînement baisse jusqu'au bout, tandis que la perte de validation se stabilise puis remonte légèrement ; l'arrêt anticipé garde l'époque juste avant ce début de sur-apprentissage (figures~\ref{fig:courbes-busi} et~\ref{fig:courbes-kvasir}, en annexe).
 \end{itemize}
 
 % =====================================================================
 \section{Analyse des erreurs et discussion}
 % =====================================================================
 
-Tous les réseaux sont prudents : ils colorient très peu de fond à tort, mais ils oublient une partie des lésions, surtout les tumeurs malignes et les petits polypes \rem{11}.
+Tous les réseaux sont prudents : ils colorient très peu de fond à tort, mais ils oublient une partie des lésions, surtout les tumeurs malignes et les petits polypes.
 
 \subsection{Par catégorie}
 
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/fig_categories_fr.pdf}
-\caption{Dice de test par catégorie, moyenne $\pm$ écart-type sur 5 graines \rem{8}. Pour les images normales de BUSI, le score est la part d'images laissées vides.}
+\caption{Dice de test par catégorie, moyenne $\pm$ écart-type sur 5 graines. Pour les images normales de BUSI, le score est la part d'images laissées vides.}
 \label{fig:categories}
 \end{figure}
 
@@ -756,11 +758,11 @@ Otsu & 66 & 18 & 1 & 96\,\% / 13\,\% \\
 \label{fig:confusion-images}
 \end{figure}
 
-Le fond n'est colorié à tort que sur 1,1 à 1,9\,\% des pixels pour les réseaux. La surface prédite est donc plus petite que la surface réelle : leur rapport va de 0,71 à 1,05 sur BUSI et de 0,90 à 1,00 sur Kvasir-SEG pour les réseaux pré-entraînés. Les figures~\ref{fig:visu-busi} et~\ref{fig:visu-kvasir} (annexe) montrent des réussites et des échecs typiques \rem{10}, et les figures~\ref{fig:cas-busi} et~\ref{fig:cas-kvasir} les cas les plus difficiles.
+Le fond n'est colorié à tort que sur 1,1 à 1,9\,\% des pixels pour les réseaux. La surface prédite est donc plus petite que la surface réelle : leur rapport va de 0,71 à 1,05 sur BUSI et de 0,90 à 1,00 sur Kvasir-SEG pour les réseaux pré-entraînés. Les figures~\ref{fig:visu-busi} et~\ref{fig:visu-kvasir} (annexe) montrent des réussites et des échecs typiques, et les figures~\ref{fig:cas-busi} et~\ref{fig:cas-kvasir} les cas les plus difficiles.
 
 \subsection{Pourquoi le Dice global et le Dice sur les lésions divergent}
 
-\rem{18} Avec une seule graine, U-Net++ avait le meilleur Dice global et U-Net le meilleur Dice sur les lésions. Avec cinq graines, cette inversion disparaît : U-Net++ devance U-Net sur les deux mesures (0,755 contre 0,740 au global, 0,763 contre 0,752 sur les lésions), et les deux écarts sont plus petits que l'écart-type entre graines. C'était donc un effet de la graine.
+Avec une seule graine, U-Net++ avait le meilleur Dice global et U-Net le meilleur Dice sur les lésions. Avec cinq graines, cette inversion disparaît : U-Net++ devance U-Net sur les deux mesures (0,755 contre 0,740 au global, 0,763 contre 0,752 sur les lésions), et les deux écarts sont plus petits que l'écart-type entre graines. C'était donc un effet de la graine.
 
 Le Dice global de BUSI mélange deux choses : le Dice des 93 images avec lésion et un score de 0 ou 1 sur les 18 images normales. Un modèle qui laisse les images saines vides gagne donc des points sans mieux segmenter.
 
@@ -787,7 +789,7 @@ Chez SegFormer, le Dice global dépasse le Dice sur les lésions (0,781 contre 0
 \section{Coûts et choix du modèle}\label{sec:couts}
 % =====================================================================
 
-SegFormer est le plus précis mais aussi le plus lent ; DeepLabV3+ est le plus rapide et le plus léger des réseaux précis \rem{14}. L'inférence est mesurée sur GPU, une image 256 × 256 à la fois, après des passes de chauffe.
+SegFormer est le plus précis mais aussi le plus lent ; DeepLabV3+ est le plus rapide et le plus léger des réseaux précis. L'inférence est mesurée sur GPU, une image 256 × 256 à la fois, après des passes de chauffe.
 
 \begin{table}[H]
 \centering\small
@@ -822,33 +824,18 @@ SegFormer & 24,72\,M & 119 & 25,8 / 27,2 & 151 & 1\,978 & \pmsd{4,4}{1,8} \\
 \end{itemize}
 
 \begin{encadre}
-\textbf{Recommandation \rem{20}.} Si la précision prime, on retient \textbf{SegFormer} : il est le meilleur sur les deux jeux et seul en tête sur Kvasir-SEG. Si la vitesse ou la mémoire comptent, \textbf{DeepLabV3+} est l'alternative : statistiquement à égalité avec SegFormer sur BUSI, deuxième sur Kvasir-SEG, deux fois plus rapide.
+\textbf{Recommandation.} Si la précision prime, on retient \textbf{SegFormer} : il est le meilleur sur les deux jeux et seul en tête sur Kvasir-SEG. Si la vitesse ou la mémoire comptent, \textbf{DeepLabV3+} est l'alternative : statistiquement à égalité avec SegFormer sur BUSI, deuxième sur Kvasir-SEG, deux fois plus rapide.
 \end{encadre}
 
 % =====================================================================
-\section{Analyses approfondies (remarques de la partie deep learning)}\label{sec:dl}
+\section{Analyses approfondies}\label{sec:dl}
 % =====================================================================
 
-Cette section répond aux cinq remarques de l'enseignante de la partie deep learning. Pour chacune, nous séparons ce que nos expériences \textbf{démontrent}, ce qu'elles \textbf{ne contrôlent pas}, et les \textbf{hypothèses} qui restent à tester. Les comparaisons appariées ci-dessous utilisent, comme en section~\ref{sec:stats-graines}, le Dice de chaque image de test moyenné sur les 5 graines.
+Cette section approfondit cinq points de l'interprétation : la comparaison entre U-Net et U-Net++, la part du pré-entraînement, le rôle de l'attention, la définition des métriques et des tests, et les raisons de l'avance de SegFormer. Pour chacun, nous séparons ce que nos expériences \textbf{démontrent}, ce qu'elles \textbf{ne contrôlent pas}, et les \textbf{hypothèses} qui restent à tester. Les comparaisons appariées ci-dessous utilisent, comme en section~\ref{sec:stats-graines}, le Dice de chaque image de test moyenné sur les 5 graines.
 
-\begin{table}[H]
-\centering\small
-\caption{Les remarques de la partie deep learning et où elles sont traitées.}
-\begin{tabularx}{\linewidth}{@{}c>{\raggedright}p{4.3cm}X@{}}
-\toprule
-N° & Remarque & Réponse \\
-\midrule
-DL1 & Comparaison U-Net / U-Net++ & architecture détaillée, tests appariés, rôle des paramètres et du volume de données (§~\ref{sec:dl1}) \\
-DL2 & Effet du pré-entraînement & facteurs confondus identifiés, échelle d'ablation où un seul facteur change à la fois (§~\ref{sec:dl2}) \\
-DL3 & Mécanisme d'attention & fonctionnement des portes, analyse par taille de lésion, cartes $\alpha$ et sélectivité (§~\ref{sec:dl3}) \\
-DL4 & Métriques et tests & définition exacte du mAP, traitement des graines, rôle du test (§~\ref{sec:dl4}) \\
-DL5 & Interprétation de SegFormer & hypothèses séparées des faits démontrés, limites de la généralisation (§~\ref{sec:dl5}) \\
-\bottomrule
-\end{tabularx}
-\end{table}
 
 % ---------------------------------------------------------------------
-\subsection{U-Net et U-Net++ : pourquoi pas de gain systématique \remdl{1}}\label{sec:dl1}
+\subsection{U-Net et U-Net++ : pourquoi pas de gain systématique}\label{sec:dl1}
 
 \paragraph{Ce qui distingue les deux architectures.} Dans U-Net, la carte de l'encodeur au niveau $i$ (notée $x^{i,0}$) est recopiée telle quelle dans le décodeur au même niveau. Or ces cartes n'ont pas le même « niveau de sens » : celle de l'encodeur est encore proche des pixels, celle du décodeur est déjà très abstraite. U-Net++ comble cet écart sémantique avec des \textbf{nœuds intermédiaires} $x^{i,j}$ : chaque nœud reçoit \emph{tous} les nœuds précédents du même niveau (connexions denses) et la version agrandie du nœud du niveau inférieur (connexions imbriquées) :
 \begin{equation*}
@@ -914,12 +901,38 @@ Kvasir-SEG & $-$0,001 & 0,69 & 30 / 38 & +0,006 ; +0,003 ; $-$0,008 ; $-$0,025 ;
 
 \paragraph{Expérience sur le volume de données.} Pour tester l'hypothèse 3, U-Net et U-Net++ sont réentraînés sur 25\,\% et 50\,\% de l'entraînement (sous-ensembles tirés par groupe de quasi-doublons, stratifiés, identiques pour les deux modèles ; 3 graines). Si l'écart entre U-Net et U-Net++ change avec le volume, la quantité de données joue ; s'il reste nul, la différence d'architecture est simplement sans effet ici.
 
-\resultatsattente{volume de données (notebook 05, section 4) : tableau U-Net / U-Net++ à 25, 50 et 100\,\% et figure \texttt{fig\_volume.pdf}.}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_volume.pdf}
+\caption{Dice de test de U-Net et U-Net++ selon le nombre d'images d'entraînement (moyenne $\pm$ écart-type sur les graines 0 à 2 ; mêmes images pour les deux modèles).}
+\label{fig:volume}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Écart U-Net++ $-$ U-Net selon la part de l'entraînement (Dice par image moyenné sur 3 graines ; Wilcoxon apparié, non corrigé).}
+\label{tab:volume}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{BUSI} & \multicolumn{3}{c}{Kvasir-SEG} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Part de l'entraînement & images & écart & $p$ & images & écart & $p$ \\
+\midrule
+25\,\% & 135 & $-$0,049 & 0,009 & 177 & $-$0,001 & 0,12 \\
+50\,\% & 269 & $-$0,026 & 0,98 & 351 & $-$0,002 & 0,41 \\
+100\,\% & 537 & +0,008 & 0,73 & 701 & +0,001 & 0,38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Résultat.} Sur BUSI, U-Net++ est nettement \emph{moins bon} que U-Net avec peu de données ($-$0,049 à 25\,\%, $p = 0,009$), puis l'écart se réduit et s'annule à 100\,\%. Sa capacité supplémentaire est donc un handicap quand les images sont rares et bruitées, ce qui confirme l'hypothèse 3. La tendance laisse penser que U-Net++ pourrait passer devant avec plus de données, mais nos données ne permettent pas de le montrer. Sur Kvasir-SEG, plus facile et moins bruité, les deux réseaux restent identiques à tous les volumes : la différence d'architecture y est simplement sans effet. Ces résultats reposent sur 3 graines et des $p$ non corrigés.
+
 
 % ---------------------------------------------------------------------
-\subsection{Séparer le pré-entraînement, les connexions de saut et la taille \remdl{2}}\label{sec:dl2}
+\subsection{Séparer le pré-entraînement, les connexions de saut et la taille}\label{sec:dl2}
 
-\paragraph{Ce que les expériences principales ne permettent pas de dire.} L'écart entre le CNN simple et les réseaux pré-entraînés (5 à 12 points de Dice) mélange \textbf{trois facteurs} qui changent en même temps (tableau~\ref{tab:confusion-facteurs}). Attribuer ce gain au seul pré-entraînement, comme le faisait la première version de ce rapport, n'est donc pas justifié par ces expériences : nous avons corrigé cette interprétation (résumé, sections~\ref{sec:lecture} et~\ref{sec:conclusion}).
+\paragraph{Ce que les expériences principales ne permettent pas de dire.} L'écart entre le CNN simple et les réseaux pré-entraînés (5 à 12 points de Dice) mélange \textbf{trois facteurs} qui changent en même temps (tableau~\ref{tab:confusion-facteurs}). Ces expériences ne permettent donc pas d'attribuer ce gain au seul pré-entraînement.
 
 \begin{table}[H]
 \centering\small
@@ -943,7 +956,7 @@ SegFormer & oui & fusion multi-échelle & 24,72\,M & Transformer MiT-B2 \\
 \centering
 \begin{tikzpicture}[node distance=1.05cm,m/.style={boitec,minimum height=1.25cm,text width=2.3cm}]
 \node[m] (A) {\textbf{A. CNN simple}\\{\scriptsize de zéro, sans saut}\\{\scriptsize 1,75\,M}};
-\node[m,right=of A] (B) {\textbf{B. ResNet34}\\{\scriptsize de zéro, sans saut}\\{\scriptsize $\approx$\,21\,M}};
+\node[m,right=of A] (B) {\textbf{B. ResNet34}\\{\scriptsize de zéro, sans saut}\\{\scriptsize 23,6\,M}};
 \node[m,right=of B] (C) {\textbf{C. U-Net}\\{\scriptsize de zéro, avec sauts}\\{\scriptsize 24,4\,M}};
 \node[m,fort,right=of C] (D) {\textbf{D. U-Net}\\{\scriptsize pré-entraîné ImageNet}\\{\scriptsize 24,4\,M}};
 \draw[fleche] (A) -- node[above,font=\sffamily\tiny,text=gris,align=center]{taille,\\encodeur} (B);
@@ -960,12 +973,44 @@ SegFormer & oui & fusion multi-échelle & 24,72\,M & Transformer MiT-B2 \\
 
 Chaque marche est testée par un Wilcoxon apparié sur les images (correction de Holm), avec l'intervalle de confiance à 95\,\% du gain. Les comparaisons C~→~D et SegFormer de zéro~→~pré-entraîné mesurent l'effet du pré-entraînement \emph{à architecture et nombre de paramètres égaux} ; B~→~C mesure l'effet des connexions de saut \emph{sans} pré-entraînement ; A~→~B celui de la taille et de la profondeur de l'encodeur.
 
-\resultatsattente{échelle d'ablation (notebook 05, section 3) : tableaux des marches et des gains, figure \texttt{fig\_ablation\_echelle.pdf}.}
 
-\paragraph{Ce que l'on peut déjà dire.} Parmi les cinq réseaux pré-entraînés, de taille comparable (22,4 à 26,1\,M), l'écart dû à l'architecture seule est faible : 0,045 de Dice au plus sur BUSI et 0,026 sur Kvasir-SEG. À l'inverse, le nombre de paramètres ne prédit pas le classement : DeepLabV3+, le plus petit, est deuxième sur Kvasir-SEG.
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_ablation_echelle.pdf}
+\caption{Échelle d'ablation sur le test (moyenne $\pm$ écart-type sur 5 graines). Gris : entraîné de zéro ; bleu : encodeur pré-entraîné sur ImageNet.}
+\label{fig:ablation}
+\end{figure}
+
+\begin{table}[H]
+\centering\small
+\caption{Gain de Dice de chaque facteur, toutes choses égales par ailleurs (Dice par image moyenné sur 5 graines ; IC 95\,\% par bootstrap sur les images ; Wilcoxon apparié, correction de Holm). L'IC porte sur la moyenne et le test sur les rangs : sur BUSI, les 18 images saines (score 0 ou 1) peuvent les faire diverger.}
+\label{tab:ablation}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+& \multicolumn{3}{c}{BUSI} & \multicolumn{3}{c}{Kvasir-SEG} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Facteur & gain & IC 95\,\% & $p$ (Holm) & gain & IC 95\,\% & $p$ (Holm) \\
+\midrule
+Taille et encodeur profond (A $\to$ B) & $-$0,001 & [$-$0,035 ; +0,033] & 1,00 & $-$0,024 & [$-$0,043 ; $-$0,004] & 0,018 \\
+Connexions de saut, de zéro (B $\to$ C) & $-$0,041 & [$-$0,083 ; $-$0,006] & 1,00 & $-$0,013 & [$-$0,031 ; +0,004] & 0,84 \\
+\rowcolor{bleuclair} Pré-entraînement, U-Net (C $\to$ D) & \textbf{+0,093} & [+0,052 ; +0,136] & $<$\,0,001 & \textbf{+0,134} & [+0,103 ; +0,168] & $<$\,0,001 \\
+\rowcolor{bleuclair} Pré-entraînement, SegFormer & \textbf{+0,178} & [+0,130 ; +0,231] & $<$\,0,001 & \textbf{+0,140} & [+0,111 ; +0,172] & $<$\,0,001 \\
+SegFormer $-$ U-Net, tous deux de zéro & $-$0,043 & [$-$0,077 ; $-$0,010] & 0,025 & +0,018 & [$-$0,005 ; +0,043] & 0,24 \\
+SegFormer $-$ U-Net, tous deux pré-entraînés & +0,042 & [+0,011 ; +0,075] & 0,78 & +0,025 & [+0,014 ; +0,036] & $<$\,0,001 \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\textbf{Résultat.} Le \textbf{pré-entraînement est le facteur décisif} : à architecture et nombre de paramètres égaux, il apporte +0,09 à +0,18 de Dice, sur les deux jeux et pour les deux architectures, et améliore la grande majorité des images (pour U-Net : 67 images améliorées contre 24 dégradées sur BUSI, 118 contre 11 sur Kvasir-SEG). À l'inverse, \textbf{entraînés de zéro}, ni un encodeur 13 fois plus grand (A $\to$ B) ni les connexions de saut (B $\to$ C) n'apportent de gain : le CNN simple fait aussi bien, voire mieux sur Kvasir-SEG. Avec 537 et 701 images, un réseau de 24\,M de paramètres appris de zéro n'exploite pas sa capacité.
+
+\textbf{Conséquence pour l'interprétation.} L'écart entre le CNN simple et les réseaux pré-entraînés des expériences principales s'explique donc surtout par le pré-entraînement, et non par la taille ni par les connexions de saut en elles-mêmes. Cette conclusion vaut dans notre régime de petites données. Nous n'avons pas testé un ResNet34 \emph{pré-entraîné} sans connexions de saut : l'utilité des sauts une fois l'encodeur pré-entraîné reste donc ouverte.
+
+
+\paragraph{Architecture à pré-entraînement égal.} Parmi les cinq réseaux pré-entraînés, de taille comparable (22,4 à 26,1\,M), l'écart dû à l'architecture seule est faible : 0,045 de Dice au plus sur BUSI et 0,026 sur Kvasir-SEG. À l'inverse, le nombre de paramètres ne prédit pas le classement : DeepLabV3+, le plus petit, est deuxième sur Kvasir-SEG.
 
 % ---------------------------------------------------------------------
-\subsection{Le mécanisme d'attention \remdl{3}}\label{sec:dl3}
+\subsection{Le mécanisme d'attention}\label{sec:dl3}
 
 \paragraph{Fonctionnement des portes.} Dans Attention U-Net, chaque connexion de saut passe par une porte avant d'entrer dans le décodeur. La porte reçoit deux cartes : $x$, la carte de l'encodeur (riche en détails mais sans contexte), et $g$, le signal du décodeur (pauvre en détails mais qui « sait » où se trouve la lésion). Elle calcule pour chaque pixel un coefficient $\alpha \in [0,1]$ :
 \begin{equation*}
@@ -1003,20 +1048,63 @@ Le gain sur Kvasir-SEG est statistiquement détectable avant correction, mais il
 \item \textbf{Un détail d'implémentation.} Dans notre version, $g$ est la carte du décodeur déjà agrandie à la résolution de $x$, alors que la porte d'origine utilise le niveau plus grossier, donc plus de contexte.
 \end{enumerate}
 
-\paragraph{Cartes d'attention.} Pour tester les hypothèses 1 et 3, le notebook 05 extrait les cartes $\alpha$ des quatre portes (sans modifier le réseau, par des \emph{hooks}) et mesure leur \textbf{sélectivité} sur toutes les images de test : $\alpha$ moyen dans la lésion, $\alpha$ moyen hors lésion, et part des pixels où $\alpha > 0,9$. Des portes peu sélectives (rapport proche de 1, $\alpha$ élevé partout) confirmeraient qu'elles laissent presque tout passer, ce qui expliquerait l'absence de gain.
+\paragraph{Cartes d'attention.} Pour tester les hypothèses 1 et 3, nous avons extrait les cartes $\alpha$ des quatre portes (sans modifier le réseau, par des \emph{hooks}) et mesure leur \textbf{sélectivité} sur toutes les images de test : $\alpha$ moyen dans la lésion, $\alpha$ moyen hors lésion, et part des pixels où $\alpha > 0,9$. Des portes peu sélectives (rapport proche de 1, $\alpha$ élevé partout) indiqueraient qu'elles laissent presque tout passer.
 
-\resultatsattente{cartes d'attention et sélectivité des portes (notebook 05, section 5) : figures \texttt{fig\_attention\_busi.png}, \texttt{fig\_attention\_kvasir.png} et tableau \texttt{attention\_selectivite.csv}.}
+
+\begin{table}[H]
+\centering\small
+\caption{Sélectivité des portes d'attention sur les images de test avec lésion (moyenne $\pm$ écart-type sur 5 graines).}
+\label{tab:selectivite}
+\begin{tabular}{@{}llcccc@{}}
+\toprule
+Jeu & Porte (résolution) & $\alpha$ dans la lésion & $\alpha$ hors lésion & Rapport & Pixels où $\alpha > 0,9$ \\
+\midrule
+BUSI & 0 (16 × 16) & \pmsd{0,830}{0,010} & \pmsd{0,471}{0,011} & \pmsd{1,78}{0,07} & 6\,\% \\
+ & 1 (32 × 32) & \pmsd{0,757}{0,048} & \pmsd{0,481}{0,012} & \pmsd{1,58}{0,12} & 6\,\% \\
+ & 2 (64 × 64) & \pmsd{0,544}{0,202} & \pmsd{0,478}{0,024} & \pmsd{1,16}{0,46} & 3\,\% \\
+ & 3 (128 × 128) & \pmsd{0,563}{0,137} & \pmsd{0,495}{0,032} & \pmsd{1,18}{0,34} & 3\,\% \\
+\midrule
+Kvasir-SEG & 0 (16 × 16) & \pmsd{0,778}{0,010} & \pmsd{0,440}{0,008} & \pmsd{1,78}{0,04} & 4\,\% \\
+ & 1 (32 × 32) & \pmsd{0,756}{0,018} & \pmsd{0,451}{0,009} & \pmsd{1,69}{0,06} & 5\,\% \\
+ & 2 (64 × 64) & \pmsd{0,622}{0,068} & \pmsd{0,464}{0,020} & \pmsd{1,36}{0,19} & 3\,\% \\
+ & 3 (128 × 128) & \pmsd{0,554}{0,196} & \pmsd{0,482}{0,042} & \pmsd{1,21}{0,54} & 2\,\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_attention_busi.png}
+\caption{BUSI : cartes $\alpha$ de trois portes d'Attention U-Net (graine 0), superposées à l'image ; contour cyan = lésion réelle. Clair : détails conservés ; sombre : détails atténués.}
+\label{fig:attention-busi}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\linewidth]{figures/fig_attention_kvasir.png}
+\caption{Kvasir-SEG : cartes $\alpha$ pour un petit, un moyen et un grand polype (graine 0).}
+\label{fig:attention-kvasir}
+\end{figure}
+
+\textbf{Résultat.} Les portes ne restent pas « grandes ouvertes » : seuls 2 à 6\,\% des pixels ont $\alpha > 0,9$, et le fond est atténué de moitié environ ($\alpha \approx 0,45$). L'hypothèse 3 est donc écartée. Leur comportement dépend de la résolution :
+\begin{itemize}
+\item \textbf{Portes grossières (16 et 32 pixels) :} elles localisent bien la lésion ($\alpha$ 1,6 à 1,8 fois plus élevé dans la lésion), de façon stable d'une graine à l'autre. Mais à ces résolutions, le décodeur de U-Net dispose déjà de cette information.
+\item \textbf{Portes fines (64 et 128 pixels) :} en moyenne, elles sélectionnent à peine la lésion (rapport 1,2 à 1,4) et varient beaucoup selon la graine. Les cartes montrent pourquoi : sur les lésions nettes, $\alpha$ est faible \emph{dans} la lésion et élevé sur son \textbf{contour} et autour. Les portes fines transmettent donc les bords plutôt que l'intérieur, déjà connu des niveaux grossiers.
+\item \textbf{Échecs :} sur la tumeur maligne non détectée (figure~\ref{fig:attention-busi}, 3\textsuperscript{e} ligne), la porte fine met en avant une bande sombre profonde au lieu de la tumeur. Le guidage se trompe quand le décodeur se trompe, ce qui va dans le sens de l'hypothèse 2.
+\end{itemize}
+Les portes apprennent donc quelque chose de cohérent (localiser grossièrement, puis transmettre les contours), mais ce rôle recoupe largement ce que fait déjà un U-Net à encodeur pré-entraîné. Cela explique l'absence de gain net.
+
 
 % ---------------------------------------------------------------------
-\subsection{Métriques, graines et rôle du test \remdl{4}}\label{sec:dl4}
+\subsection{Métriques, graines et rôle du test}\label{sec:dl4}
 
-\paragraph{Le mAP utilisé, exactement.} Pour chaque image, avec $\mathrm{IoU}$ l'IoU entre le masque prédit et le masque réel et $T = \{0,50 ; 0,55 ; \dots ; 0,95\}$ (10 seuils) :
+\paragraph{Le score moyen aux seuils d'IoU, exactement.} Pour chaque image, avec $\mathrm{IoU}$ l'IoU entre le masque prédit et le masque réel et $T = \{0,50 ; 0,55 ; \dots ; 0,95\}$ (10 seuils) :
 \begin{equation*}
-\mathrm{mAP}_{\text{seuils}} = \frac{1}{|T|} \sum_{t \in T} \mathbb{1}\big[\mathrm{IoU} \ge t\big]
+S_{\text{IoU}} = \frac{1}{|T|} \sum_{t \in T} \mathbb{1}\big[\mathrm{IoU} \ge t\big]
 \end{equation*}
 C'est la proportion de seuils d'IoU atteints par l'image ; il est ensuite moyenné sur les images. Pour une image sans lésion, il vaut 1 si rien n'est prédit, 0 sinon. Une variante par \textbf{instances}, celle du Data Science Bowl 2018, découpe les masques en zones connexes, apparie zones prédites et réelles d'IoU $> t$ et calcule, pour chaque seuil, $\mathrm{VP}_t / (\mathrm{VP}_t + \mathrm{FP}_t + \mathrm{FN}_t)$, puis la moyenne sur $T$ ; elle désigne le même meilleur modèle.
 
-\paragraph{Différence avec le mAP standard.} En segmentation d'instances (protocole COCO), chaque instance prédite porte un \textbf{score de confiance}. Les prédictions sont triées par ce score ; à chaque seuil d'IoU, on trace la courbe précision--rappel et on mesure l'aire sous cette courbe (\emph{average precision}), puis on moyenne sur les seuils et les classes. Nos réseaux produisent un seul masque binaire par image, sans score par instance : il n'y a rien à trier, donc pas de courbe précision--rappel. Notre $\mathrm{mAP}_{\text{seuils}}$ n'est donc \textbf{pas} une \emph{average precision} au sens COCO : c'est un taux de réussite moyen sur une grille de seuils d'IoU, plus sévère que l'IoU moyen car il récompense surtout les segmentations très précises. Dans les tableaux, la colonne « mAP » désigne cette mesure.
+\paragraph{Différence avec la mAP de détection.} En segmentation d'instances (protocole COCO), chaque instance prédite porte un \textbf{score de confiance}. Les prédictions sont triées par ce score ; à chaque seuil d'IoU, on trace la courbe précision--rappel et on mesure l'aire sous cette courbe (\emph{average precision}), puis on moyenne sur les seuils et les classes. Nos réseaux produisent un seul masque binaire par image, sans score par instance : il n'y a rien à trier, donc pas de courbe précision--rappel. Notre $S_{\text{IoU}}$ n'est donc \textbf{pas} une \emph{average precision} au sens COCO : c'est un taux de réussite moyen sur une grille de seuils d'IoU, plus sévère que l'IoU moyen car il récompense surtout les segmentations très précises. C'est pourquoi nous l'appelons désormais \emph{score moyen aux seuils d'IoU} ; la variante par instances est rapportée séparément dans le notebook 04 (colonne \texttt{map\_inst}).
 
 \paragraph{Comment les 5 graines sont prises en compte.}\label{sec:stats-graines} Les trois analyses n'utilisent pas les graines de la même façon :
 
@@ -1067,7 +1155,7 @@ CNN simple & [0,636 ; 0,740] & [0,633 ; 0,742] & [0,765 ; 0,822] & [0,764 ; 0,82
 La recommandation finale (section~\ref{sec:couts}) s'appuie sur ces résultats de test, ce qui introduit un léger biais de sélection : le score du modèle choisi est un peu optimiste. Nous avons donc vérifié que la validation seule mène au même choix : SegFormer y est aussi premier sur les deux jeux (Dice de validation 0,758 sur BUSI et 0,926 sur Kvasir-SEG), et le choix entre SegFormer et DeepLabV3+ repose sur leur temps d'inférence, qui ne dépend pas du test. Les nouvelles expériences du notebook 05 suivent la même règle : réglages sur la validation, test pour mesurer seulement.
 
 % ---------------------------------------------------------------------
-\subsection{Pourquoi SegFormer est devant : hypothèses et faits \remdl{5}}\label{sec:dl5}
+\subsection{Pourquoi SegFormer est devant : hypothèses et faits}\label{sec:dl5}
 
 \begin{table}[H]
 \centering\small
@@ -1077,14 +1165,14 @@ La recommandation finale (section~\ref{sec:couts}) s'appuie sur ces résultats d
 \toprule
 \rowcolor{grisclair} \multicolumn{2}{@{}l}{\textbf{Démontré par nos expériences}} \\
 Classement & Dice de test le plus élevé sur les deux jeux, dans le même protocole que les autres réseaux, à taille comparable (24,7\,M). \\
-Significativité & Avance significative sur Kvasir-SEG (face à chaque réseau, $p \le 10^{-4}$, et pour 4 ou 5 graines sur 5) ; non significative sur BUSI. \\
+Significativité & Avance établie sur Kvasir-SEG (face à chaque réseau, $p_{\text{Holm}} \le 1{,}2\times10^{-4}$, bootstrap groupé concordant, et pour 4 ou 5 graines sur 5) ; non établie sur BUSI, où ni une différence ni une équivalence ne sont démontrées. \\
 Où il gagne & BUSI : tumeurs malignes (0,686 contre 0,633 à 0,651) et images saines laissées vides (82\,\% contre 66 à 71\,\%). Kvasir-SEG : toutes les tailles de polypes (+0,019 à +0,031 sur U-Net, $p<0,001$ pour les moyens et les grands). \\
 Coût & Le plus lent des réseaux (25,8 à 27,2\,ms par image), le plus de couches (119). \\
 \midrule
-\rowcolor{grisclair} \multicolumn{2}{@{}l}{\textbf{Hypothèses, non démontrées}} \\
+\rowcolor{grisclair} \multicolumn{2}{@{}l}{\textbf{Hypothèses}} \\
 H1. Contexte global & L'auto-attention relie des zones éloignées de l'image : elle aiderait à distinguer une tumeur d'une ombre acoustique, ou un polype des plis de la muqueuse. Compatible avec ses gains sur les tumeurs malignes, mais non isolé. \\
 H2. Fusion multi-échelle & Le décodeur combine directement les quatre échelles de l'encodeur, ce qui aiderait pour des lésions de tailles très variées. \\
-H3. Pré-entraînement plus favorable & MiT-B2 et ResNet34 n'ont pas été pré-entraînés de la même façon ; une partie de l'avance peut venir des poids de départ plutôt que de l'architecture. \textbf{Testé} par SegFormer entraîné de zéro (§~\ref{sec:dl2}). \\
+H3. Rôle du pré-entraînement & \textbf{Confirmé en partie} (§~\ref{sec:dl2}). Entraîné de zéro, SegFormer ne bat pas U-Net : il est moins bon sur BUSI ($-$0,043, significatif) et à égalité sur Kvasir-SEG (+0,018, non significatif). Le pré-entraînement lui apporte +0,14 à +0,18. Son avance repose donc au moins en partie sur ses poids pré-entraînés (MiT-B2), et pas seulement sur son architecture. \\
 H4. Robustesse aux textures & Les Transformers seraient moins sensibles aux textures locales (speckle) que les CNN. Non testé ici. \\
 \bottomrule
 \end{tabularx}
@@ -1093,62 +1181,127 @@ H4. Robustesse aux textures & Les Transformers seraient moins sensibles aux text
 \paragraph{Généralisation : ce que nous pouvons affirmer.} Nos conclusions valent pour \textbf{ces deux jeux publics}, avec \textbf{un seul découpage} chacun, des images ramenées à 256 × 256 et des tests de 111 et 150 images. BUSI provient d'un seul hôpital (Baheya, Le Caire) et Kvasir-SEG d'un seul centre (Vestre Viken, Norvège) : nous n'avons aucune validation externe sur un autre appareil, un autre hôpital ou une autre population. Le classement pourrait donc changer sur d'autres données médicales, en particulier pour des modalités absentes ici (IRM, scanner, dermatologie) ou des lésions très petites ou multiples. La conclusion prudente est : \emph{dans nos conditions, SegFormer est le meilleur choix par défaut, et l'avantage est net seulement sur le jeu le plus grand et le moins bruité}. Une validation externe (par exemple CVC-ClinicDB pour les polypes) est la prochaine étape nécessaire avant toute généralisation.
 
 % =====================================================================
-\section{Réponses aux 20 remarques du professeur}
+\section{Vérifications et analyses complémentaires}\label{sec:remarques}
 % =====================================================================
+Cette section répond aux remarques reçues sur la version précédente : indépendance des données, conventions de mesure, interprétation statistique et analyse détaillée des erreurs. Toutes les analyses ci-dessous reposent sur les prédictions par image déjà calculées (\texttt{analyses\_remarques.py}) ; les expériences qui demandent de nouveaux entraînements sont décrites en fin de section.
 
-Chaque remarque est traitée ; la dernière colonne indique où trouver la réponse.
+\subsection{Indépendance des données et conventions de mesure}
+\begin{itemize}
+\item \textbf{Identifiants patients.} Ni BUSI ni Kvasir-SEG ne fournissent d'identifiant de patient ou d'acquisition. L'indépendance ne peut donc pas être vérifiée au niveau du patient ; le meilleur substitut disponible est le regroupement des quasi-doublons (section~\ref{sec:split}), qui place toutes les images d'un même groupe dans la même partition. Notre évaluation est une \textbf{évaluation groupée sur un seul centre} par jeu, et non une validation inter-centres.
+\item \textbf{Masques et transformations.} Les masques multiples d'une image BUSI sont fusionnés par union avant tout traitement ; image et masque reçoivent toujours la même transformation (redimensionnement, miroir) ; le masque est redimensionné par plus proche voisin et reste strictement binaire.
+\item \textbf{Mesures.} Le « mAP » des versions précédentes est renommé \emph{score moyen aux seuils d'IoU} ($S_{\text{IoU}}$), car il ne repose pas sur une courbe précision--rappel ; les conventions pour les masques vides sont données en section~\ref{sec:protocole-metriques}.
+\end{itemize}
 
-{\small
-\begin{longtable}{@{}r>{\raggedright}p{4.1cm}>{\raggedright}p{7.6cm}l@{}}
+\subsection{Comparaisons statistiques groupées}
+Les tests de la section~\ref{sec:resultats} traitent chaque image comme indépendante. Pour tenir compte des images corrélées, nous estimons l'écart de Dice avec SegFormer par un \textbf{bootstrap apparié par groupe} : on tire avec remise les groupes de quasi-doublons (5\,000 tirages), et non les images. L'intervalle est ajusté pour les six comparaisons (Bonferroni, niveau 99,2\,\%). Une différence n'est retenue que si le bootstrap et le test de Wilcoxon corrigé concordent ; deux modèles ne sont dits \textbf{équivalents} que si tout l'intervalle de leur écart tient dans une marge de $\pm$0,02 de Dice, fixée avant l'analyse.
+
+\begin{table}[H]
+\centering\small
+\caption{Écart de Dice (SegFormer moins le modèle), intervalle ajusté par bootstrap groupé et lecture.}
+\label{tab:boot-groupe}
+\begin{tabular}{@{}llrcr l@{}}
 \toprule
-N° & Remarque & Réponse apportée & Où \\
+Jeu & Comparaison & Écart & IC ajusté & $p_{\text{Holm}}$ & Lecture \\
 \midrule
-\endhead
-1 & Justifier 762 au lieu de 780 images & 18 images retirées : 2 doublons exacts contradictoires + 16 images de 7 groupes contradictoires & § 3 \\
-2 & Vérifier l'absence de fuite & découpage par groupe de quasi-doublons (figure~\ref{fig:split}) + 3 contrôles automatiques & § 3 \\
-3 & Détailler le prétraitement & tableau des opérations et de leur raison & § 4 \\
-4 & Présenter les architectures & schéma commun, schéma des 4 variantes, couches et paramètres & § 5 \\
-5 & Hyperparamètres de chaque modèle & tableau commun + tableau par modèle (taux d'apprentissage, meilleure époque, Dice de validation) & § 6 \\
-6 & Courbes de perte, Dice et IoU & courbes moyenne $\pm$ écart-type par modèle et par jeu & § 7, annexe \\
-7 & Ajouter Attention U-Net, DeepLabV3+, SegFormer & 3 modèles ajoutés, 7 algorithmes au total & § 5 \\
-8 & Dice, IoU, précision, rappel, F1 par modèle et catégorie & tableaux par modèle, figure et tableaux complets par catégorie (avec F1) & § 7, § 8.1, annexe \\
-9 & Vérifier le mAP, harmoniser Otsu & mAP vérifié sur des cas tests + variante par instances ; Otsu réglé sur la validation de chaque jeu & § 6 \\
-10 & Visualisations image / masque réel / prédits & comparaisons visuelles des 7 algorithmes & annexe \\
-11 & Analyse des erreurs & lésions manquées, fausses alertes, pixels manqués & § 8.2 \\
-12 & 5 graines, moyenne $\pm$ écart-type & 60 entraînements, tous les résultats en moyenne $\pm$ écart-type & § 6, § 7 \\
-13 & Second dataset indépendant & Kvasir-SEG (coloscopie), même pipeline & § 2, § 7.2 \\
-14 & Temps, mémoire GPU, complexité & temps d'entraînement et d'inférence, mémoire, paramètres, couches & § 9 \\
-15 & IC 95\,\% et tests statistiques & bootstrap, Friedman, Wilcoxon avec correction de Holm & § 6, § 7 \\
-16 & requirements.txt, versions, instructions, poids & fichier fourni, versions notées, poids dans la Release v2-modeles & § 11.3 \\
-17 & README enrichi & objectifs, données, méthode, résultats, installation, limites & dépôt GitHub \\
-18 & U-Net++ meilleur au global, U-Net sur les lésions & inversion due à la graine, absente avec 5 graines ; rôle des images saines & § 8.3 \\
-19 & Limites & 5 limites identifiées & § 11.1 \\
-20 & Conclusion comparative & précision, complexité et temps réunis dans une recommandation & § 9, § 11.2 \\
+BUSI & U-Net++ & +0,027 & [$-$0,010 ; +0,074] & 0,78 & non concluant \\
+ & DeepLabV3+ & +0,039 & [$-$0,002 ; +0,101] & 0,78 & non concluant \\
+ & U-Net & +0,042 & [$-$0,007 ; +0,101] & 0,78 & non concluant \\
+ & Attention U-Net & +0,045 & [+0,007 ; +0,100] & 0,21 & indice non confirmé \\
+ & CNN simple & +0,092 & [+0,052 ; +0,138] & $5\times10^{-13}$ & SegFormer meilleur \\
+\midrule
+BUSI, lésions seules & U-Net++ & +0,010 & [$-$0,015 ; +0,038] & 1,00 & non concluant \\
+ & DeepLabV3+ & +0,019 & [$-$0,005 ; +0,047] & 1,00 & non concluant \\
+ & U-Net & +0,022 & [$-$0,010 ; +0,056] & 1,00 & non concluant \\
+ & Attention U-Net & +0,021 & [$-$0,001 ; +0,048] & 1,00 & non concluant \\
+\midrule
+Kvasir-SEG & DeepLabV3+ & +0,020 & [+0,005 ; +0,034] & $7\times10^{-10}$ & SegFormer meilleur \\
+ & Attention U-Net & +0,021 & [+0,007 ; +0,037] & $1\times10^{-4}$ & SegFormer meilleur \\
+ & U-Net & +0,025 & [+0,011 ; +0,040] & $2\times10^{-8}$ & SegFormer meilleur \\
+ & U-Net++ & +0,026 & [+0,010 ; +0,044] & $3\times10^{-7}$ & SegFormer meilleur \\
 \bottomrule
-\end{longtable}
-}
+\end{tabular}
+\end{table}
+
+\textbf{Lecture.} Sur BUSI, aucun intervalle ne permet de conclure ni à une différence ni à une équivalence entre SegFormer et les réseaux ResNet34 : les données ne tranchent pas. Sans les 18 images saines, les écarts sont divisés par deux à trois (par exemple +0,010 au lieu de +0,027 face à U-Net++) : une part importante de l'avance de SegFormer vient de sa meilleure gestion des images saines. Sur Kvasir-SEG, les deux méthodes concordent : l'avance de SegFormer, de l'ordre de +0,02 de Dice, est établie face à chaque réseau.
+
+\subsection{Analyse détaillée des erreurs sur BUSI}
+
+\begin{table}[H]
+\centering\small
+\caption{Détection sur le test BUSI (93 images avec lésion, 18 images saines ; moyenne sur 5 graines).}
+\label{tab:detection}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+Modèle & Lésions manquées & Fausses alertes & Sensibilité & Spécificité & Dice des lésions \\
+\midrule
+\rowcolor{bleuclair} SegFormer & 4,8 / 93 & 3,2 / 18 & 0,948 & 0,822 & 0,773 \\
+U-Net++ & 6,0 / 93 & 5,2 / 18 & 0,935 & 0,711 & 0,763 \\
+DeepLabV3+ & 5,4 / 93 & 5,8 / 18 & 0,942 & 0,678 & 0,755 \\
+U-Net & 7,4 / 93 & 5,8 / 18 & 0,920 & 0,678 & 0,752 \\
+Attention U-Net & 5,2 / 93 & 6,2 / 18 & 0,944 & 0,656 & 0,752 \\
+CNN simple & 5,0 / 93 & 5,2 / 18 & 0,946 & 0,711 & 0,685 \\
+Otsu & 66 / 93 & 18 / 18 & 0,290 & 0,000 & 0,105 \\
+\bottomrule
+\end{tabular}
+\end{table}
+La sensibilité et la spécificité sont mesurées au niveau de l'image (lésion trouvée ou non, image saine laissée vide ou non). Même pour SegFormer, environ 5 lésions sur 93 ne sont pas détectées et 20\,\% des pixels lésionnels restent manqués (rappel moyen de 0,80 sur les lésions).
+
+\begin{table}[H]
+\centering\small
+\caption{Dice des lésions par type et par taille sur BUSI (tertiles de surface calculés sur l'entraînement), et lésions manquées par taille.}
+\label{tab:taille}
+\begin{tabular}{@{}lrr|rrr|rrr@{}}
+\toprule
+ & \multicolumn{2}{c|}{Type} & \multicolumn{3}{c|}{Dice par taille} & \multicolumn{3}{c}{Manquées par taille} \\
+Modèle & bénigne & maligne & petite & moyenne & grande & petite & moyenne & grande \\
+\midrule
+\rowcolor{bleuclair} SegFormer & 0,817 & 0,686 & 0,752 & 0,764 & 0,793 & 0,8 & 1,0 & 3,0 \\
+U-Net++ & 0,819 & 0,651 & 0,802 & 0,762 & 0,746 & 0,8 & 1,6 & 3,6 \\
+DeepLabV3+ & 0,810 & 0,644 & 0,755 & 0,751 & 0,759 & 1,2 & 1,6 & 2,6 \\
+U-Net & 0,811 & 0,633 & 0,786 & 0,748 & 0,739 & 1,2 & 2,4 & 3,8 \\
+Attention U-Net & 0,809 & 0,638 & 0,755 & 0,750 & 0,753 & 0,8 & 2,0 & 2,4 \\
+\midrule
+Nombre d'images & 62 & 31 & 18 & 37 & 38 & & & \\
+\bottomrule
+\end{tabular}
+\end{table}
+Les tumeurs malignes, aux contours irréguliers, restent nettement plus difficiles (Dice 0,63 à 0,69 contre 0,81 à 0,82 pour les bénignes). SegFormer gagne surtout sur les malignes et les grandes lésions ; sur les petites lésions, U-Net++ et U-Net obtiennent un Dice plus élevé. En proportion, les lésions manquées sont plutôt des grandes lésions (3 sur 38 pour SegFormer, contre 0,8 sur 18 petites) : ce ne sont donc pas d'abord les plus petites lésions qui échappent aux modèles.
+
+\subsection{Kvasir-SEG : effet de la taille des polypes}
+Sur Kvasir-SEG, les petits polypes sont les plus difficiles pour tous les réseaux (Dice de 0,867 à 0,891 contre 0,914 à 0,934 pour les moyens) ; SegFormer reste en tête dans les trois catégories. Les mesures de frontière (HD95, distance moyenne de surface) demandent les masques prédits et sont calculées par \texttt{evaluation\_v3.py}.
+
+\subsection{Expériences complémentaires en cours}
+Trois expériences demandent de nouveaux entraînements ou une nouvelle inférence sur GPU ; leurs scripts sont dans le dépôt et leurs résultats seront ajoutés à ce rapport :
+\begin{itemize}
+\item \textbf{Calibration et mesures} (\texttt{evaluation\_v3.py}) : seuil de chaque modèle choisi sur la validation (meilleur Dice des lésions sous un plafond de 20\,\% de fausses alertes sur les images saines, fixé avant le test), mesures à la résolution d'origine (Dice, HD95, distance moyenne de surface), latence p50/p95 avec un lot de 1, échauffement et synchronisation GPU, à 256, 384 et 512 pixels.
+\item \textbf{Comparaison équitable} (\texttt{recherche\_hp.py}) : les mêmes 8 configurations (taux d'apprentissage, weight decay, scheduler, dropout, perte, fine-tuning de l'encodeur) sont essayées pour chaque architecture, sur la validation, puis la meilleure est réentraînée avec 5 graines ; tous les réglages, scores et coûts sont consignés.
+\item \textbf{Contribution} (\texttt{contribution\_pertes.py}) : à backbone fixe (U-Net, DeepLabV3+), comparaison de BCE + Dice, BCE + Tversky (pénalisation des lésions manquées) et BCE + Tversky + contours, avec les poids choisis sur la validation sous le même plafond de fausses alertes. Le test ayant déjà été consulté, ces résultats seront présentés comme exploratoires.
+\end{itemize}
 
 % =====================================================================
 \section{Limites, conclusion et reproductibilité}
 % =====================================================================
 
-\subsection{Limites \rem{19}}
+\subsection{Limites}
 \begin{itemize}
 \item \textbf{Pas d'identifiant patient :} regrouper les quasi-doublons est la meilleure approximation d'un découpage par patient, mais deux images différentes d'un même patient peuvent encore être séparées.
 \item \textbf{Petits jeux de test (111 et 150 images) :} les intervalles de confiance sont larges, et les cinq meilleurs réseaux ne se distinguent pas sur BUSI.
 \item \textbf{Qualité des annotations :} 7 groupes d'images de BUSI étaient étiquetés de façon contradictoire.
-\item \textbf{Réglages fixes :} seuil de décision à 0,5 et augmentation limitée au miroir horizontal ; d'autres choix pourraient changer le classement.
+\item \textbf{Réglages fixes :} seuil de décision à 0,5 et augmentation limitée au miroir horizontal ; d'autres choix pourraient changer le classement (calibration et recherche d'hyperparamètres : section~\ref{sec:remarques}).
+\item \textbf{Évaluation groupée, pas inter-centres :} les tests regroupent les quasi-doublons, mais chaque jeu provient d'un seul centre ; ce n'est pas une validation inter-centres.
+\item \textbf{Test déjà consulté :} toute expérience ajoutée après la première évaluation est présentée comme exploratoire, faute d'un nouveau jeu de test indépendant.
+\item \textbf{Dice et IoU ne mesurent pas un bénéfice clinique :} un meilleur recouvrement de pixels ne garantit pas un meilleur diagnostic ni une meilleure prise en charge.
 \item \textbf{Généralisation non démontrée :} deux jeux publics, un hôpital ou un centre chacun, aucune validation externe ; le classement pourrait changer sur d'autres données médicales (section~\ref{sec:dl5}).
 \item \textbf{Usage pédagogique :} ces modèles ne sont pas des dispositifs médicaux validés.
 \end{itemize}
 
 \subsection{Conclusion}\label{sec:conclusion}
 
-SegFormer est le modèle le plus précis sur les deux jeux (Dice 0,781 et 0,916). Son avance est significative sur Kvasir-SEG mais pas sur BUSI, où cinq réseaux pré-entraînés sont à égalité. Il est aussi le plus lent, et DeepLabV3+ offre le meilleur compromis précision--vitesse. Ces conclusions valent pour nos deux jeux et notre protocole ; elles restent à confirmer sur des données externes. Trois enseignements méthodologiques dépassent ce projet : regrouper les quasi-doublons avant de découper, ne jamais conclure sur une seule graine, et séparer les facteurs (pré-entraînement, architecture, taille) avant d'attribuer un gain à l'un d'eux.
+SegFormer obtient le Dice le plus élevé sur les deux jeux (0,781 et 0,916). Son avance est établie sur Kvasir-SEG ; sur BUSI, elle n'est pas établie face aux quatre autres réseaux pré-entraînés, sans que leur équivalence soit démontrée, et elle tient en partie aux images saines laissées vides (82\,\% contre 66 à 71\,\%). Il est aussi le plus lent, et DeepLabV3+ offre le meilleur compromis précision--vitesse. Les ablations montrent que le pré-entraînement est le facteur décisif (+0,09 à +0,18 de Dice à architecture égale) et que l'avance de SegFormer en dépend en partie ; U-Net++ souffre de sa capacité supplémentaire quand les données sont rares, et les portes d'attention font double emploi avec un encodeur pré-entraîné. Ces conclusions valent pour nos deux jeux et notre protocole ; elles restent à confirmer sur des données externes. Trois enseignements méthodologiques dépassent ce projet : regrouper les quasi-doublons avant de découper, ne jamais conclure sur une seule graine, et séparer les facteurs (pré-entraînement, architecture, taille) avant d'attribuer un gain à l'un d'eux.
 
 \textbf{Perspectives :} validation sur un jeu clinique avec identifiants patients ; augmentation plus forte et calibrage du seuil ; encodeurs Transformer plus légers ; annotation semi-automatique où un clinicien corrige les masques prédits.
 
-\subsection{Reproductibilité \rem{16}}
+\subsection{Reproductibilité}
 \begin{itemize}
 \item \textbf{Code :} dépôt GitHub \url{https://github.com/Abderrahmanghazouani/medvision-smart} ; notebooks 01 (exploration et découpage), 02 et 03 (étape 1), 04 (évaluation finale) ; scripts \texttt{models.py}, \texttt{train.py}, \texttt{run\_all.py}.
 \item \textbf{Découpages officiels :} \texttt{splits.csv} et \texttt{splits\_kvasir.csv}, à ne jamais refaire.
@@ -1191,7 +1344,7 @@ Les tableaux et figures ci-dessous proviennent du notebook 04, exécuté sur les
 
 \begin{table}[H]
 \centering
-\caption{BUSI : métriques de test par catégorie (moyenne sur 5 graines ; écarts-types dans \texttt{outputs/v2/}). Sur les images normales, chaque métrique vaut 1 si l'image est laissée vide, 0 sinon ; le rappel n'y est pas défini \rem{8}.}
+\caption{BUSI : métriques de test par catégorie (moyenne sur 5 graines ; écarts-types dans \texttt{outputs/v2/}). Sur les images normales, chaque métrique vaut 1 si l'image est laissée vide, 0 sinon ; le rappel n'y est pas défini.}
 \label{tab:cat-busi}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrrrrrrrr@{}}
@@ -1213,7 +1366,7 @@ SegFormer & 0,817 & 0,740 & 0,806 & 0,863 & 0,817 & 0,686 & 0,580 & 0,766 & 0,66
 
 \begin{table}[H]
 \centering
-\caption{Kvasir-SEG : métriques de test par taille de polype (terciles de la surface), moyenne sur 5 graines \rem{8}.}
+\caption{Kvasir-SEG : métriques de test par taille de polype (terciles de la surface), moyenne sur 5 graines.}
 \label{tab:cat-kvasir}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lrrrrrrrrrrrrrrr@{}}
@@ -1236,7 +1389,7 @@ SegFormer & 0,891 & 0,828 & 0,876 & 0,928 & 0,891 & 0,934 & 0,884 & 0,935 & 0,94
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/courbes_apprentissage_busi.png}
-\caption{BUSI : perte d'entraînement et de validation, Dice et IoU de validation par époque, moyenne $\pm$ écart-type sur 5 graines \rem{6}.}
+\caption{BUSI : perte d'entraînement et de validation, Dice et IoU de validation par époque, moyenne $\pm$ écart-type sur 5 graines.}
 \label{fig:courbes-busi}
 \end{figure}
 
@@ -1250,7 +1403,7 @@ SegFormer & 0,891 & 0,828 & 0,876 & 0,928 & 0,891 & 0,934 & 0,884 & 0,935 & 0,94
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth]{figures/comparaison_visuelle_busi.png}
-\caption{BUSI, deux images de test par classe : contour réel en vert, masque réel, puis prédictions des 7 algorithmes (graine 0) en jaune, avec leur Dice \rem{10}.}
+\caption{BUSI, deux images de test par classe : contour réel en vert, masque réel, puis prédictions des 7 algorithmes (graine 0) en jaune, avec leur Dice.}
 \label{fig:visu-busi}
 \end{figure}
 
@@ -1265,14 +1418,14 @@ SegFormer & 0,891 & 0,828 & 0,876 & 0,928 & 0,891 & 0,934 & 0,884 & 0,935 & 0,94
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth]{figures/cas_difficiles_busi.png}
-\caption{BUSI : les cas les plus difficiles, où tous les modèles se trompent \rem{11}.}
+\caption{BUSI : les cas les plus difficiles, où tous les modèles se trompent.}
 \label{fig:cas-busi}
 \end{figure}
 
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth]{figures/cas_difficiles_kvasir.png}
-\caption{Kvasir-SEG : les cas les plus difficiles \rem{11}.}
+\caption{Kvasir-SEG : les cas les plus difficiles.}
 \label{fig:cas-kvasir}
 \end{figure}
 

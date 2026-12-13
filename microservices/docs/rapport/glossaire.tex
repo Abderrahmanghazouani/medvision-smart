@@ -1,0 +1,26 @@
+\chapter*{Glossaire}
+\markboth{Glossaire}{}
+{\small
+\begin{longtable}{@{}P{2.6cm}P{13.3cm}@{}}
+\toprule
+Terme & Définition \\
+\midrule
+\endhead
+ADR & Architecture Decision Record : fiche qui documente une décision d'architecture, son contexte et ses conséquences. \\
+API Gateway & Point d'entrée unique des requêtes clientes, chargé du routage, de l'authentification et des politiques transverses. \\
+BPMN & Business Process Model and Notation : notation standard de modélisation des processus métier. \\
+Circuit breaker & Mécanisme qui coupe temporairement les appels vers un service défaillant pour éviter les pannes en cascade. \\
+DDD & Domain-Driven Design : conception guidée par les domaines métier et leurs frontières (bounded contexts). \\
+Dice & Mesure de recouvrement entre deux masques, de 0 (aucun recouvrement) à 1 (masques identiques). \\
+DLQ & Dead Letter Queue : file qui reçoit les messages rejetés, pour analyse. \\
+DTO & Data Transfer Object : objet échangé par une API, distinct du modèle persistant. \\
+Idempotence & Propriété d'une opération dont la répétition produit le même résultat qu'une exécution unique. \\
+JWKS & JSON Web Key Set : publication des clés publiques permettant de vérifier les JWT. \\
+JWT & JSON Web Token : jeton signé transportant l'identité et les rôles de l'utilisateur. \\
+RED & Méthode de supervision : Rate (débit), Errors (erreurs), Duration (latence). \\
+REST & Style d'API fondé sur les ressources, les verbes HTTP et les codes de réponse. \\
+Routing key & Clé associée à un message RabbitMQ, utilisée par l'exchange pour choisir les files. \\
+\bottomrule
+\end{longtable}
+}
+
