@@ -162,6 +162,7 @@ Meilleur modèle (Dice de test) & SegFormer, \pmsd{0,781}{0,026} & SegFormer, \p
 Avance de SegFormer établie ? & non établie face à U-Net, U-Net++, DeepLabV3+ et Attention U-Net (ni différence ni équivalence démontrée) & oui, face à chaque réseau ($p_{\text{Holm}} \le 1{,}2\times10^{-4}$) \\
 Lésions manquées / fausses alertes (SegFormer) & 4,8 / 93 lésions ; 3,2 / 18 images saines & --- \\
 Plus rapide parmi les réseaux non distingués de SegFormer & DeepLabV3+, 12,3\,ms/image & --- (SegFormer seul en tête, 27,2\,ms) \\
+Effet du seuil, de la perte et des hyperparamètres & aucun effet net : le protocole initial est conservé & aucun effet net \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -1384,7 +1385,7 @@ H4. Robustesse aux textures & Les Transformers seraient moins sensibles aux text
 
 \section{Vérifications et analyses complémentaires}\label{sec:remarques}
 
-Cette section répond aux remarques reçues sur la version précédente : indépendance des données, conventions de mesure, interprétation statistique et analyse détaillée des erreurs. Toutes les analyses ci-dessous reposent sur les prédictions par image déjà calculées (\texttt{analyses\_remarques.py}) ; les expériences qui demandent de nouveaux entraînements sont décrites en fin de section.
+Cette section répond aux remarques reçues sur la version précédente : indépendance des données, conventions de mesure, interprétation statistique et analyse détaillée des erreurs. Toutes les analyses ci-dessous reposent sur les prédictions par image déjà calculées (\texttt{analyses\_remarques.py}) ; les expériences qui ont demandé de nouveaux entraînements sont présentées en fin de section.
 
 \subsection{Indépendance des données et conventions de mesure}
 \begin{itemize}
@@ -1469,15 +1470,95 @@ Nombre d'images & 62 & 31 & 18 & 37 & 38 & & & \\
 Les tumeurs malignes, aux contours irréguliers, restent nettement plus difficiles (Dice 0,63 à 0,69 contre 0,81 à 0,82 pour les bénignes). SegFormer gagne surtout sur les malignes et les grandes lésions ; sur les petites lésions, U-Net++ et U-Net obtiennent un Dice plus élevé. En proportion, les lésions manquées sont plutôt des grandes lésions (3 sur 38 pour SegFormer, contre 0,8 sur 18 petites) : ce ne sont donc pas d'abord les plus petites lésions qui échappent aux modèles.
 
 \subsection{Kvasir-SEG : effet de la taille des polypes}
-Sur Kvasir-SEG, les petits polypes sont les plus difficiles pour tous les réseaux (Dice de 0,867 à 0,891 contre 0,914 à 0,934 pour les moyens) ; SegFormer reste en tête dans les trois catégories. Les mesures de frontière (HD95, distance moyenne de surface) demandent les masques prédits et sont calculées par \texttt{evaluation\_v3.py}.
+Sur Kvasir-SEG, les petits polypes sont les plus difficiles pour tous les réseaux (Dice de 0,867 à 0,891 contre 0,914 à 0,934 pour les moyens) ; SegFormer reste en tête dans les trois catégories. Les mesures de frontière (HD95, distance moyenne de surface) demanderaient de recalculer les masques à la résolution d'origine ; elles restent une perspective.
 
-\subsection{Expériences complémentaires en cours}
-Trois expériences demandent de nouveaux entraînements ou une nouvelle inférence sur GPU ; leurs scripts sont dans le dépôt et leurs résultats seront ajoutés à ce rapport :
-\begin{itemize}
-\item \textbf{Calibration et mesures} (\texttt{evaluation\_v3.py}) : seuil de chaque modèle choisi sur la validation (meilleur Dice des lésions sous un plafond de 20\,\% de fausses alertes sur les images saines, fixé avant le test), mesures à la résolution d'origine (Dice, HD95, distance moyenne de surface), latence p50/p95 avec un lot de 1, échauffement et synchronisation GPU, à 256, 384 et 512 pixels.
-\item \textbf{Comparaison équitable} (\texttt{recherche\_hp.py}) : les mêmes 8 configurations (taux d'apprentissage, weight decay, scheduler, dropout, perte, fine-tuning de l'encodeur) sont essayées pour chaque architecture, sur la validation, puis la meilleure est réentraînée avec 5 graines ; tous les réglages, scores et coûts sont consignés.
-\item \textbf{Contribution} (\texttt{contribution\_pertes.py}) : à backbone fixe (U-Net, DeepLabV3+), comparaison de BCE + Dice, BCE + Tversky (pénalisation des lésions manquées) et BCE + Tversky + contours, avec les poids choisis sur la validation sous le même plafond de fausses alertes. Le test ayant déjà été consulté, ces résultats seront présentés comme exploratoires.
-\end{itemize}
+\subsection{Expériences complémentaires : seuil, perte et hyperparamètres}\label{sec:complements}
+
+Trois questions restaient ouvertes : le seuil de 0,5, la fonction de perte et les hyperparamètres auraient-ils pu changer les conclusions ? Elles ont été traitées selon un protocole allégé (66 entraînements au lieu de 220), avec trois règles : \textbf{tous les choix sont faits sur la validation}, chaque entraînement tourne dans un processus séparé (mémoire GPU rendue entièrement à la fin), et tout résultat est rapporté sur plusieurs graines. Le test ayant déjà servi à l'évaluation principale, seule la calibration du seuil y revient, et ce résultat est présenté comme exploratoire.
+
+\subsubsection*{Calibration du seuil de décision}
+
+Pour chacun des 60 modèles entraînés (6 réseaux × 5 graines × 2 jeux), le seuil est choisi sur la validation parmi 0,10 à 0,90 (pas de 0,05) en maximisant le Dice moyen, puis appliqué au test et comparé au seuil de 0,5 (\texttt{calibration\_seuil.py}). Le test ne sert jamais à choisir le seuil.
+
+\begin{table}[H]
+\centering\small
+\caption{Calibration du seuil : seuil choisi sur la validation et Dice de test (moyenne sur 5 graines). $p$ : Wilcoxon apparié par image, corrigé par Holm sur les 12 comparaisons.}
+\label{tab:calibration}
+\begin{tabular}{@{}llccccr@{}}
+\toprule
+Jeu & Modèle & Seuil choisi & Dice (0,5) & Dice (seuil choisi) & Gain & $p_{\text{Holm}}$ \\
+\midrule
+BUSI & SegFormer & \pmsd{0,65}{0,04} & 0,781 & 0,785 & +0,004 & 1,00 \\
+ & U-Net++ & \pmsd{0,50}{0,26} & 0,755 & 0,755 & +0,000 & 0,017 \\
+ & DeepLabV3+ & \pmsd{0,53}{0,14} & 0,742 & 0,741 & $-$0,001 & 0,007 \\
+ & U-Net & \pmsd{0,48}{0,12} & 0,740 & 0,739 & $-$0,000 & 0,090 \\
+ & Attention U-Net & \pmsd{0,61}{0,19} & 0,736 & 0,734 & $-$0,002 & 0,76 \\
+ & CNN simple & \pmsd{0,52}{0,16} & 0,689 & 0,686 & $-$0,003 & 0,090 \\
+\midrule
+Kvasir-SEG & SegFormer & \pmsd{0,53}{0,15} & 0,916 & 0,916 & $-$0,000 & 1,00 \\
+ & DeepLabV3+ & \pmsd{0,56}{0,10} & 0,896 & 0,895 & $-$0,001 & 0,062 \\
+ & Attention U-Net & \pmsd{0,51}{0,07} & 0,895 & 0,895 & +0,000 & 0,078 \\
+ & U-Net & \pmsd{0,51}{0,07} & 0,891 & 0,892 & +0,001 & $<$\,0,001 \\
+ & U-Net++ & \pmsd{0,44}{0,02} & 0,890 & 0,890 & +0,000 & 1,00 \\
+ & CNN simple & \pmsd{0,39}{0,20} & 0,794 & 0,795 & +0,001 & 1,00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Aucun gain ne dépasse 0,004 en valeur absolue, et six modèles sur douze perdent même un peu. Les quelques écarts « significatifs » (U-Net++ et DeepLabV3+ sur BUSI, U-Net sur Kvasir-SEG) sont inférieurs à 0,001 : ils viennent de très petites variations répétées sur toutes les images et n'ont aucune portée pratique. Le seuil choisi varie aussi beaucoup d'une graine à l'autre (écart-type jusqu'à 0,26), signe que la courbe du Dice est presque plate autour de 0,5. \textbf{Le seuil de 0,5 est conservé} ; le classement des modèles est inchangé.
+
+\subsubsection*{Fonction de perte}
+
+La perte est étudiée sur le meilleur modèle, SegFormer, avec tous les autres réglages inchangés (\texttt{pertes\_prof.py}) : BCE + Dice (perte de référence), BCE + Tversky ($\beta = 0{,}7$, qui pénalise davantage les lésions manquées) et BCE + Dice + contours ($\lambda = 0{,}5$, entropie croisée supplémentaire sur une bande autour du contour), sur les deux jeux avec 3 graines (18 entraînements). La comparaison se fait sur la validation.
+
+\begin{table}[H]
+\centering\small
+\caption{SegFormer : effet de la fonction de perte sur la validation (moyenne $\pm$ écart-type sur 3 graines). Manquées et fausses alertes : nombre moyen d'images sur la validation de BUSI ; Kvasir-SEG ne contient pas d'image saine.}
+\label{tab:pertes}
+\resizebox{\linewidth}{!}{%
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Jeu & Perte & Dice & Dice des lésions & Manquées & Fausses alertes & Écart apparié \\
+\midrule
+BUSI & BCE + Dice & \pmsd{0,768}{0,013} & \pmsd{0,748}{0,013} & 5,7 & 3,3 & --- \\
+ & BCE + Tversky & \pmsd{0,780}{0,009} & \pmsd{0,756}{0,021} & 6,0 & 2,7 & +0,012 ($p = 0{,}19$) \\
+ & BCE + Dice + contours & \pmsd{0,762}{0,019} & \pmsd{0,756}{0,011} & 4,7 & 4,7 & $-$0,006 ($p = 0{,}74$) \\
+\midrule
+Kvasir-SEG & BCE + Dice & \pmsd{0,927}{0,009} & --- & 0 & --- & --- \\
+ & BCE + Tversky & \pmsd{0,924}{0,006} & --- & 0 & --- & $-$0,003 ($p = 0{,}22$) \\
+ & BCE + Dice + contours & \pmsd{0,932}{0,004} & --- & 0 & --- & +0,005 ($p = 0{,}53$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Les écarts restent compris entre $-$0,006 et +0,012, du même ordre que l'écart-type entre graines, et aucun n'est significatif (test $t$ apparié par graine). Les pertes alternatives déplacent surtout le compromis entre les deux types d'erreur : sur BUSI, la perte de contour manque une lésion de moins mais donne plus de fausses alertes, tandis que Tversky fait l'inverse. Aucune ne domine la perte de référence : \textbf{BCE + Dice est conservée}.
+
+\subsubsection*{Recherche d'hyperparamètres}
+
+La recherche porte sur les deux meilleurs modèles en validation, SegFormer et DeepLabV3+ (\texttt{hp\_prof.py}). \textbf{Phase 1 :} huit configurations, identiques pour les deux modèles et les deux jeux (\texttt{cfg0} = protocole de référence, puis sept tirages sur le taux d'apprentissage, le weight decay, le scheduler, le dropout, la perte et le taux d'apprentissage de l'encodeur), entraînées avec une graine ; la meilleure en validation est retenue. \textbf{Phase 2 :} la configuration retenue est réentraînée avec quatre graines de plus et comparée au protocole de référence sur 5 graines (32 + 16 entraînements).
+
+\begin{table}[H]
+\centering\small
+\caption{Recherche d'hyperparamètres : configuration retenue en phase 1 et comparaison sur 5 graines (Dice de validation). $p$ : test $t$ de Welch.}
+\label{tab:hp}
+\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabularx}{\linewidth}{@{}llXccr@{}}
+\toprule
+Jeu & Modèle & Configuration retenue & Retenue (5 graines) & Référence (5 graines) & Écart \\
+\midrule
+BUSI & SegFormer & \texttt{cfg5} : lr $10^{-4}$, wd $10^{-4}$, cosinus, dropout 0,3, encodeur × 0,1 & \pmsd{0,777}{0,020} & \pmsd{0,758}{0,031} & +0,019 ($p = 0{,}28$) \\
+ & DeepLabV3+ & \texttt{cfg6} : lr $3\cdot10^{-4}$, wd $10^{-3}$, cosinus, dropout 0,1 & \pmsd{0,733}{0,022} & \pmsd{0,748}{0,013} & $-$0,015 ($p = 0{,}23$) \\
+Kvasir-SEG & SegFormer & \texttt{cfg0} (référence) & \pmsd{0,924}{0,007} & \pmsd{0,926}{0,005} & $-$0,002 ($p = 0{,}55$) \\
+ & DeepLabV3+ & \texttt{cfg6} : lr $3\cdot10^{-4}$, wd $10^{-3}$, cosinus, dropout 0,1 & \pmsd{0,897}{0,004} & \pmsd{0,900}{0,007} & $-$0,003 ($p = 0{,}50$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Sur Kvasir-SEG, la phase 1 retient la configuration de référence elle-même pour SegFormer et, pour DeepLabV3+, une configuration de score quasi identique à la référence (0,895 contre 0,894 avec une graine). Sur BUSI, les configurations gagnantes en phase 1 ne confirment pas leur avance sur 5 graines : celle de DeepLabV3+ devient moins bonne que la référence, et le gain de SegFormer (+0,019) reste non significatif, avec des écarts-types de 0,02 à 0,03. C'est l'effet attendu d'une sélection sur une seule graine : la configuration qui gagne est souvent celle qui a bénéficié d'un tirage favorable. À titre d'ordre de grandeur, le simple réentraînement du protocole de référence avec la même graine fait varier le Dice de validation de BUSI jusqu'à 0,06, car l'entraînement sur GPU n'est pas parfaitement déterministe. \textbf{Le protocole de référence était donc déjà proche de l'optimum}, et aucune configuration ne justifie de le remplacer.
+
+\subsubsection*{Bilan}
+
+Aucune des trois expériences ne modifie les résultats ni la recommandation : seuil de 0,5, perte BCE + Dice et réglages de référence sont conservés, et l'écart entre modèles reste dominé par la variabilité entre graines sur BUSI. Ces expériences montrent aussi que les comparaisons du chapitre ne dépendent pas d'un réglage particulièrement favorable à un modèle. Les mesures de frontière (HD95, ASSD) à la résolution d'origine et la latence à 384 et 512 pixels n'ont pas été recalculées et restent des perspectives.
 
 \section{Discussion}
 
@@ -1491,7 +1572,7 @@ Trois enseignements se dégagent de ces résultats.
 
 \section{Conclusion}
 
-SegFormer obtient le meilleur Dice sur les deux jeux (0,781 et 0,916) ; son avance est établie sur Kvasir-SEG et non établie sur BUSI. DeepLabV3+ offre le meilleur compromis précision--vitesse. Les ablations désignent le pré-entraînement comme le facteur décisif.
+SegFormer obtient le meilleur Dice sur les deux jeux (0,781 et 0,916) ; son avance est établie sur Kvasir-SEG et non établie sur BUSI. DeepLabV3+ offre le meilleur compromis précision--vitesse. Les ablations désignent le pré-entraînement comme le facteur décisif, et ni la calibration du seuil, ni la fonction de perte, ni la recherche d'hyperparamètres ne modifient ces conclusions.
 
 % =====================================================================
 \chapter{Conclusion générale et perspectives}\label{ch:conclusion}
@@ -1501,6 +1582,8 @@ SegFormer obtient le meilleur Dice sur les deux jeux (0,781 et 0,916) ; son avan
 
 
 SegFormer obtient le Dice le plus élevé sur les deux jeux (0,781 et 0,916). Son avance est établie sur Kvasir-SEG ; sur BUSI, elle n'est pas établie face aux quatre autres réseaux pré-entraînés, sans que leur équivalence soit démontrée, et elle tient en partie aux images saines laissées vides (82\,\% contre 66 à 71\,\%). Il est aussi le plus lent, et DeepLabV3+ offre le meilleur compromis précision--vitesse. Les ablations montrent que le pré-entraînement est le facteur décisif (+0,09 à +0,18 de Dice à architecture égale) et que l'avance de SegFormer en dépend en partie ; U-Net++ souffre de sa capacité supplémentaire quand les données sont rares, et les portes d'attention font double emploi avec un encodeur pré-entraîné. Ces conclusions valent pour nos deux jeux et notre protocole ; elles restent à confirmer sur des données externes. Trois enseignements méthodologiques dépassent ce projet : regrouper les quasi-doublons avant de découper, ne jamais conclure sur une seule graine, et séparer les facteurs (pré-entraînement, architecture, taille) avant d'attribuer un gain à l'un d'eux.
+
+Les expériences complémentaires (calibration du seuil, trois fonctions de perte, huit configurations d'hyperparamètres, soit 66 entraînements supplémentaires) confirment ces conclusions : aucune ne modifie le classement ni la recommandation, et les réglages de départ étaient déjà proches de l'optimum.
 
 \section{Limites}
 
@@ -1516,7 +1599,7 @@ SegFormer obtient le Dice le plus élevé sur les deux jeux (0,781 et 0,916). So
 \subsection{Limites méthodologiques}
 \begin{itemize}
 
-\item \textbf{Réglages fixes :} seuil de décision à 0,5 et augmentation limitée au miroir horizontal ; d'autres choix pourraient changer le classement (calibration et recherche d'hyperparamètres : section~\ref{sec:remarques}).
+\item \textbf{Réglages explorés partiellement :} la calibration du seuil, trois fonctions de perte et huit configurations d'hyperparamètres n'ont rien changé (section~\ref{sec:complements}), mais la recherche ne couvre que SegFormer et DeepLabV3+, avec une seule graine en phase 1, et l'augmentation reste limitée au miroir horizontal.
 \item \textbf{Évaluation groupée, pas inter-centres :} les tests regroupent les quasi-doublons, mais chaque jeu provient d'un seul centre ; ce n'est pas une validation inter-centres.
 \item \textbf{Test déjà consulté :} toute expérience ajoutée après la première évaluation est présentée comme exploratoire, faute d'un nouveau jeu de test indépendant.
 \end{itemize}
@@ -1532,7 +1615,7 @@ SegFormer obtient le Dice le plus élevé sur les deux jeux (0,781 et 0,916). So
 
 \begin{itemize}
 \item \textbf{Validation externe :} évaluer les modèles sur un jeu clinique muni d'identifiants patients et sur d'autres centres (par exemple CVC-ClinicDB pour les polypes).
-\item \textbf{Expériences en cours :} calibration du seuil sur la validation, mesures de frontière (HD95, ASSD) à la résolution d'origine, recherche d'hyperparamètres identique pour toutes les architectures et pertes Tversky et contours (section~\ref{sec:remarques}).
+\item \textbf{Mesures complémentaires :} distances de frontière (HD95, ASSD) à la résolution d'origine, latence à 384 et 512 pixels, et recherche d'hyperparamètres étendue aux autres architectures avec plusieurs graines dès la première phase.
 \item \textbf{Modèles plus légers :} encodeurs Transformer plus petits pour réduire le temps d'inférence de SegFormer.
 \item \textbf{Intégration :} déployer le modèle retenu dans le microservice de segmentation de MedVision Smart, avec une annotation semi-automatique où le clinicien corrige les masques prédits.
 \end{itemize}

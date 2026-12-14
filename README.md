@@ -261,3 +261,14 @@ medvision-smart/
 | `contribution_pertes.py` | BCE + Dice, BCE + Tversky et BCE + Tversky + contours sur un même backbone (U-Net, DeepLabV3+), 5 graines | oui, ~1 nuit |
 
 `train.py` accepte désormais `--weight-decay`, `--scheduler`, `--dropout`, `--lr-encodeur`, `--perte bce_tversky | bce_tversky_contour`, `--beta-tversky` et `--lambda-contour` ; les valeurs par défaut reproduisent exactement le protocole v2.
+
+### Expériences réalisées (protocole allégé, 66 entraînements)
+
+| Script | Expérience | Résultat |
+|---|---|---|
+| `calibration_seuil.py` | Seuil choisi sur la validation (0,10 à 0,90) pour les 60 modèles, appliqué au test | gain de Dice ≤ 0,004 en valeur absolue → seuil 0,5 conservé |
+| `pertes_prof.py` | SegFormer : BCE + Dice, BCE + Tversky (β = 0,7), BCE + Dice + contours (λ = 0,5), 2 jeux × 3 graines, validation | écarts de −0,006 à +0,012, aucun significatif → BCE + Dice conservée |
+| `hp_prof.py` | SegFormer et DeepLabV3+ : 8 configurations (1 graine), puis la meilleure sur 5 graines, validation | aucun gain confirmé (BUSI SegFormer +0,019, p = 0,28) → protocole v2 conservé |
+
+Résultats : `outputs/v4/calibration_*.csv`, `pertes_prof_validation.csv`, `hp_prof_*.csv`, `hp_prof_choix.json` ; analyse complète dans `rapport/rapport_experimental_medvision.pdf` (section « Expériences complémentaires »). Les scripts `evaluation_v3.py`, `recherche_hp.py`, `run_all.py --hp` et `contribution_pertes.py` (protocole complet, 220 entraînements) n'ont pas été exécutés.
+
