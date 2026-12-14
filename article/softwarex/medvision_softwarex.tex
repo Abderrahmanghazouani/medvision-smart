@@ -7,6 +7,7 @@
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{tabularx}
+\usepackage{float}
 \usepackage{xcolor}
 \usepackage{listings}
 \usepackage{tikz}
@@ -26,9 +27,13 @@
 
 \title{MedVision Smart: a leakage-aware benchmarking toolkit for medical lesion segmentation}
 
-\author[emsi]{Abderrahman Ghazouani}
+\author[emsi]{Abderrahman Ghazouani\corref{cor1}}
+\ead{ghazouaniabderrahman447@gmail.com}
 \author[emsi]{Hibatallah Hamrani}
 \author[emsi]{Mohammed Anas Latifi}
+\author[emsi]{Oumayma Ouedrhiri}
+\author[emsi]{Mohamed Lachgar}
+\cortext[cor1]{Corresponding author.}
 
 \address[emsi]{École Marocaine des Sciences de l'Ingénieur (EMSI), Morocco}
 
@@ -44,9 +49,9 @@ medical image segmentation \sep benchmarking \sep data leakage \sep reproducibil
 
 \section*{Metadata}
 
-\begin{table}[!h]
+\begin{table}[H]
 \centering\small
-\begin{tabular}{|l|p{6.2cm}|p{7.2cm}|}
+\begin{tabular}{|l|p{5.2cm}|p{6.6cm}|}
 \hline
 \textbf{Nr.} & \textbf{Code metadata description} & \textbf{Metadata} \\
 \hline
@@ -64,7 +69,7 @@ C6 & Compilation requirements, operating environments \& dependencies & Python $
 \hline
 C7 & If available, link to developer documentation/manual & \url{https://github.com/Abderrahmanghazouani/medvision-smart/blob/main/README.md} \\
 \hline
-C8 & Support email for questions & \textit{[to be completed by the corresponding author]} \\
+C8 & Support email for questions & \href{mailto:ghazouaniabderrahman447@gmail.com}{ghazouaniabderrahman447@gmail.com} \\
 \hline
 \end{tabular}
 \caption{Code metadata.}
@@ -91,23 +96,23 @@ The experimental setting is the following. The user places a dataset of images a
 
 MedVision Smart is a set of Python modules and command-line scripts built on PyTorch, organised in five stages (Fig.~\ref{fig:architecture}). Each stage reads the files written by the previous one, so every result can be traced to the data split, the configuration and the seed that produced it.
 
-\begin{figure}[!h]
+\begin{figure}[htbp]
 \centering
 \begin{tikzpicture}[
-  stage/.style={draw=blue!50!black,fill=blue!6,rounded corners=3pt,align=left,font=\scriptsize\sffamily,inner sep=4pt,text width=4.4cm,minimum height=2.15cm},
-  art/.style={draw=gray,fill=gray!8,rounded corners=2pt,align=left,font=\scriptsize\ttfamily,inner sep=3pt,text width=4.4cm},
+  stage/.style={draw=blue!50!black,fill=blue!6,rounded corners=3pt,align=left,font=\scriptsize\sffamily,inner sep=4pt,text width=3.9cm,minimum height=2.15cm},
+  art/.style={draw=gray,fill=gray!8,rounded corners=2pt,align=left,font=\scriptsize\ttfamily,inner sep=3pt,text width=3.9cm},
   arr/.style={-{Stealth[length=5pt]},thick,draw=blue!50!black}]
 \node[stage] (s1) {\textbf{1. Data preparation}\\ mask union, MD5 duplicates, pHash + correlation near-duplicate groups, removal of contradictory labels};
-\node[stage,right=0.55cm of s1] (s2) {\textbf{2. Group-aware split}\\ stratified 70/15/15 split of \emph{groups}; three automatic leakage checks};
-\node[stage,right=0.55cm of s2] (s3) {\textbf{3. Training}\\ 6 networks $\times$ 5 seeds, identical protocol; model selection on validation Dice (early stopping)};
+\node[stage,right=0.4cm of s1] (s2) {\textbf{2. Group-aware split}\\ stratified 70/15/15 split of \emph{groups}; three automatic leakage checks};
+\node[stage,right=0.4cm of s2] (s3) {\textbf{3. Training}\\ 6 networks $\times$ 5 seeds, identical protocol; model selection on validation Dice (early stopping)};
 \node[art,below=0.25cm of s1] (a1) {01\_exploration*.ipynb\\ utils.py};
 \node[art,below=0.25cm of s2] (a2) {splits.csv, splits\_kvasir.csv};
-\node[art,below=0.25cm of s3] (a3) {train.py, models.py, run\_all.py\\ runs/<data>/<model>/graine<g>/};
+\node[art,below=0.25cm of s3] (a3) {train.py, models.py, run\_all.py\\ runs/<data>/<model>/\\graine<g>/};
 \node[stage,below=1.25cm of a2] (s4) {\textbf{4. Evaluation}\\ test set used once; per-image Dice, IoU, precision, recall, detection; latency, memory, parameters};
-\node[stage,right=0.55cm of s4] (s5) {\textbf{5. Statistics and studies}\\ CIs, Friedman, Wilcoxon--Holm, grouped bootstrap, equivalence margin; ablations, threshold, loss, hyper-parameters};
+\node[stage,right=0.4cm of s4] (s5) {\textbf{5. Statistics and studies}\\ CIs, Friedman, Wilcoxon--Holm, grouped bootstrap, equivalence margin; ablations, threshold, loss, hyper-parameters};
 \node[art,below=0.25cm of s4] (a4) {04\_evaluation*.ipynb, otsu\_baseline.py};
 \node[art,below=0.25cm of s5] (a5) {analyses\_remarques.py, ablations.py, calibration\_seuil.py, pertes\_prof.py, hp\_prof.py};
-\node[art,left=0.55cm of s4,text width=4.4cm,minimum height=2.15cm,fill=white] (o) {\textrm{\textbf{Outputs}}\\ outputs/: per-image CSV files, summary tables, figures; best.pth weights (GitHub release)};
+\node[art,left=0.4cm of s4,text width=3.9cm,minimum height=2.15cm,fill=white] (o) {\textrm{\textbf{Outputs}}\\ outputs/: per-image CSV files, summary tables, figures; best.pth weights (GitHub release)};
 \draw[arr] (s1) -- (s2); \draw[arr] (s2) -- (s3);
 \draw[arr] (a3.south) |- ++(0,-0.35) -| (s4.north);
 \draw[arr] (s4) -- (s5); \draw[arr] (s4) -- (o);
@@ -116,13 +121,13 @@ MedVision Smart is a set of Python modules and command-line scripts built on PyT
 \label{fig:architecture}
 \end{figure}
 
-\textbf{Data preparation} (\texttt{01\_exploration.ipynb}, \texttt{01\_exploration\_kvasir.ipynb}, \texttt{utils.py}) merges multiple masks of the same image by logical union, removes exact duplicates detected by MD5 hashing, and groups near-duplicates using perceptual hashing (ImageHash) confirmed by pixel correlation. Images that appear under two different labels are removed, since the correct label cannot be determined. For Kvasir-SEG, fingerprints are computed on the image centre, because the shared black frame would otherwise create false groups.
+\textbf{Data preparation} (the two \texttt{01\_exploration} notebooks and \texttt{utils.py}) merges multiple masks of the same image by logical union, removes exact duplicates detected by MD5 hashing, and groups near-duplicates using perceptual hashing (ImageHash) confirmed by pixel correlation. Images that appear under two different labels are removed, since the correct label cannot be determined. For Kvasir-SEG, fingerprints are computed on the image centre, because the shared black frame would otherwise create false groups.
 
 \textbf{Group-aware split.} Whole groups, not single images, are assigned to the training, validation or test set, stratified by class. Three automatic checks verify that no image identifier, MD5 hash or near-duplicate group is shared between partitions. The split is saved once in \texttt{splits.csv} and reused by every experiment.
 
 \textbf{Training} (\texttt{train.py}, \texttt{models.py}, \texttt{run\_all.py}). \texttt{models.py} builds the six networks of Table~\ref{tab:models}: a simple encoder--decoder CNN trained from scratch and five networks with ImageNet-pretrained encoders of comparable size (22--26\,M parameters). All networks share the same protocol: $256\times256$ input, ImageNet normalisation, horizontal flip, Adam, BCE + Dice loss, batch size 8, at most 60 epochs with early stopping on the validation Dice (patience 10), and seeds 0 to 4. Only the learning rate is chosen per model, on the validation set, among $\{10^{-3}, 10^{-4}\}$. Each run writes its learning curves (\texttt{historique.csv}), a summary (\texttt{resume.json}: configuration, scores, time, GPU memory, parameters) and its best weights. Runs that already have a summary are skipped, so an interrupted batch can be resumed with the same command; the study scripts also launch each training in a separate process, which fully releases GPU memory between runs.
 
-\begin{table}[!h]
+\begin{table}[htbp]
 \centering\small
 \caption{Algorithms implemented. Layers = convolution, transposed convolution and linear layers.}
 \label{tab:models}
@@ -184,7 +189,7 @@ python train.py --dataset kvasir --modele unet --limite 16 --epoques 2 --sans-pr
 
 We applied the complete pipeline to BUSI and Kvasir-SEG. Cleaning reduced BUSI from 780 to 762 images: one image appeared in two classes, 137 near-duplicate groups (310 images) were found, and 7 groups labelled in two classes were removed. A random image-level split would have separated 68 of these groups between partitions. The final splits are 537/114/111 images for BUSI and 701/149/150 for Kvasir-SEG. In total, 60 networks were trained for the main comparison (6 networks $\times$ 5 seeds $\times$ 2 datasets).
 
-\begin{table}[!h]
+\begin{table}[htbp]
 \centering\small
 \caption{Test Dice (mean $\pm$ s.d. over 5 seeds; Otsu is deterministic) with 95\% bootstrap confidence interval, and Wilcoxon test against SegFormer with Holm correction.}
 \label{tab:results}
@@ -210,14 +215,14 @@ Table~\ref{tab:results} shows the main output. SegFormer obtains the highest Dic
 
 Fig.~\ref{fig:visual} shows typical outputs, including a large malignant tumour that only U-Net and U-Net++ segment correctly, and Fig.~\ref{fig:efficiency} the accuracy--cost trade-off produced by the toolkit. DeepLabV3+ is about twice as fast as SegFormer (12.3 against 25.8\,ms per image on GPU) and is not distinguished from it on BUSI.
 
-\begin{figure}[!h]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/visual_busi.png}
 \caption{BUSI test images (two per class): image with the true contour in green, ground-truth mask, and predictions of the seven algorithms (seed 0) in yellow with their Dice.}
 \label{fig:visual}
 \end{figure}
 
-\begin{figure}[!h]
+\begin{figure}[htbp]
 \centering
 \includegraphics[width=\linewidth]{figures/fig_efficiency.pdf}
 \caption{Test Dice against GPU inference time per image (mean $\pm$ s.d. over 5 seeds); marker area grows with the number of parameters.}
@@ -226,7 +231,7 @@ Fig.~\ref{fig:visual} shows typical outputs, including a large malignant tumour 
 
 The controlled studies, all selected on validation, show what drives these results (Table~\ref{tab:studies}). The ablation isolates one factor at a time: ImageNet pre-training adds $+0.09$ to $+0.18$ Dice at equal architecture, whereas network size and skip connections trained from scratch bring no gain. Among the five pre-trained networks, the architecture accounts for at most 0.045 Dice on BUSI. The three follow-up studies (66 additional trainings) leave the conclusions unchanged.
 
-\begin{table}[!h]
+\begin{table}[htbp]
 \centering\small
 \caption{Controlled studies run with the toolkit (Dice; selection on validation).}
 \label{tab:studies}
@@ -261,10 +266,6 @@ The hyper-parameter study also illustrates why the toolkit enforces multiple see
 % =====================================================================
 
 MedVision Smart is an open-source toolkit for fair, leakage-aware comparison of medical segmentation models. It integrates data cleaning with near-duplicate grouping, a group-aware split, multi-seed training of seven algorithms under one protocol, single-use test evaluation, rigorous statistics and controlled studies. Applied to BUSI and Kvasir-SEG, it identified SegFormer as the most accurate model, with an advantage established on Kvasir-SEG but not on BUSI, DeepLabV3+ as the best speed--accuracy compromise, and pre-training as the dominant factor. Future work includes boundary metrics (HD95, average surface distance) at the original resolution, validation on external multi-centre datasets with patient identifiers, and a configuration file to add new datasets without code changes.
-
-\section*{Acknowledgements}
-
-The authors thank Professor Mohamed Lachgar (EMSI) for his supervision and for his feedback on the evaluation protocol.
 
 \begin{thebibliography}{00}
 
