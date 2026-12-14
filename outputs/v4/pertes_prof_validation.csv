@@ -1,0 +1,9 @@
+,,dice_val,dice_val,iou_val,iou_val,dice_lesions_val,dice_lesions_val,lesions_manquees_val,lesions_manquees_val,fausses_alertes_val,fausses_alertes_val,meilleure_epoque,meilleure_epoque,temps_entrainement_s,temps_entrainement_s,memoire_gpu_max_mo,memoire_gpu_max_mo
+,,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std,mean,std
+dataset,perte,,,,,,,,,,,,,,,,
+busi,bce_dice,0.7677,0.0126,0.6925,0.0134,0.7484,0.0131,5.6667,1.1547,3.3333,2.5166,23.3333,4.5092,328.2,42.8139,1977.6,0.0
+busi,bce_dice_contour,0.7618,0.019,0.6887,0.0171,0.7555,0.011,4.6667,0.5774,4.6667,1.1547,17.3333,6.6583,269.9333,64.017,1977.6,0.0
+busi,bce_tversky,0.78,0.0091,0.7074,0.0075,0.7563,0.0212,6.0,1.0,2.6667,1.5275,22.0,7.0,312.2,67.6344,1977.6,0.0
+kvasir,bce_dice,0.9272,0.0087,0.8742,0.0126,0.9272,0.0087,0.0,0.0,0.0,0.0,32.3333,18.037,536.2333,215.8004,2013.5,0.0
+kvasir,bce_dice_contour,0.9317,0.0035,0.8826,0.0043,0.9317,0.0035,0.0,0.0,0.0,0.0,35.0,7.2111,567.1,89.2217,2013.5,0.0
+kvasir,bce_tversky,0.9242,0.0057,0.8707,0.0065,0.9242,0.0057,0.0,0.0,0.0,0.0,20.3333,7.6376,385.3667,97.0152,2013.5,0.0

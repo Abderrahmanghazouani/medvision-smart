@@ -1,0 +1,46 @@
+{
+  "busi": {
+    "segformer": {
+      "cfg": "cfg5",
+      "lr": 0.0001,
+      "weight_decay": 0.0001,
+      "scheduler": "cosine",
+      "dropout": 0.3,
+      "perte": "bce_dice",
+      "lr_encodeur": 0.1,
+      "dice_val": 0.791550577547109
+    },
+    "deeplabv3plus": {
+      "cfg": "cfg6",
+      "lr": 0.0003,
+      "weight_decay": 0.001,
+      "scheduler": "cosine",
+      "dropout": 0.1,
+      "perte": "bce_dice",
+      "lr_encodeur": 1.0,
+      "dice_val": 0.7712206660837377
+    }
+  },
+  "kvasir": {
+    "segformer": {
+      "cfg": "cfg0",
+      "lr": 0.0001,
+      "weight_decay": 0.0,
+      "scheduler": "aucun",
+      "dropout": 0.0,
+      "perte": "bce_dice",
+      "lr_encodeur": 1.0,
+      "dice_val": 0.9212437889012809
+    },
+    "deeplabv3plus": {
+      "cfg": "cfg6",
+      "lr": 0.0003,
+      "weight_decay": 0.001,
+      "scheduler": "cosine",
+      "dropout": 0.1,
+      "perte": "bce_dice",
+      "lr_encodeur": 1.0,
+      "dice_val": 0.8948218969154301
+    }
+  }
+}

@@ -1,0 +1,5 @@
+dataset,modele,config_retenue,dice_val_config_retenue,dice_val_protocole_v2,gain
+busi,segformer,cfg5,0.7771 ± 0.0202 (5 graines),0.7580 ± 0.0305 (5 graines),0.0192
+busi,deeplabv3plus,cfg6,0.7325 ± 0.0224 (5 graines),0.7478 ± 0.0128 (5 graines),-0.0152
+kvasir,segformer,cfg0,0.9239 ± 0.0067 (5 graines),0.9262 ± 0.0045 (5 graines),-0.0022
+kvasir,deeplabv3plus,cfg6,0.8970 ± 0.0040 (5 graines),0.8997 ± 0.0072 (5 graines),-0.0027
