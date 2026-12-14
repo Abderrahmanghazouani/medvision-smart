@@ -123,7 +123,47 @@ MedVision Smart is a set of Python modules and command-line scripts built on PyT
 
 \textbf{Data preparation} (the two \texttt{01\_exploration} notebooks and \texttt{utils.py}) merges multiple masks of the same image by logical union, removes exact duplicates detected by MD5 hashing, and groups near-duplicates using perceptual hashing (ImageHash) confirmed by pixel correlation. Images that appear under two different labels are removed, since the correct label cannot be determined. For Kvasir-SEG, fingerprints are computed on the image centre, because the shared black frame would otherwise create false groups.
 
-\textbf{Group-aware split.} Whole groups, not single images, are assigned to the training, validation or test set, stratified by class. Three automatic checks verify that no image identifier, MD5 hash or near-duplicate group is shared between partitions. The split is saved once in \texttt{splits.csv} and reused by every experiment.
+\textbf{Group-aware split.} Whole groups, not single images, are assigned to the training, validation or test set, stratified by class. Three automatic checks verify that no image identifier, MD5 hash or near-duplicate group is shared between partitions. The split is saved once in \texttt{splits.csv} and reused by every experiment (Fig.~\ref{fig:split}).
+
+\begin{figure}[htbp]
+\centering
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  img/.style={minimum size=0.42cm,inner sep=0pt,draw=black!60,line width=0.4pt},
+  part/.style={draw=gray!70,rounded corners=2pt,minimum width=2.05cm,minimum height=1.25cm,anchor=north},
+  lab/.style={font=\scriptsize\sffamily},
+  ttl/.style={font=\footnotesize\sffamily\bfseries,anchor=west}]
+\colorlet{gA}{blue!45}\colorlet{gB}{orange!70}\colorlet{gC}{green!50!black!60}
+% ---------- (a) image-level split
+\node[ttl] at (-0.05,1.45) {(a) Image-level split};
+\foreach \x/\n in {0/Train,2.3/Validation,4.6/Test}{
+  \node[part] (pa\n) at (\x+1.0,0.55) {}; \node[lab,anchor=south] at (\x+1.0,0.55) {\n};}
+\node[img,fill=gA] at (0.45,0.05) {}; \node[img,fill=gA] at (0.95,0.05) {}; \node[img,fill=gB] at (1.45,0.05) {};
+\node[img,fill=gC] at (0.70,-0.45) {}; \node[img,fill=white] at (1.20,-0.45) {};
+\node[img,fill=gB] at (3.05,0.05) {}; \node[img,fill=white] at (3.55,0.05) {};
+\node[img,fill=gA] at (5.35,0.05) {}; \node[img,fill=gC] at (5.85,0.05) {};
+\draw[red!75!black,line width=0.9pt] (5.10,-0.20) rectangle (6.10,0.30);
+\node[lab,red!75!black,anchor=north,align=center] at (5.6,-0.72) {leak: test scores inflated};
+% ---------- (b) group-aware split
+\begin{scope}[xshift=7.4cm]
+\node[ttl] at (-0.05,1.45) {(b) Group-aware split};
+\foreach \x/\n in {0/Train,2.3/Validation,4.6/Test}{
+  \node[part] at (\x+1.0,0.55) {}; \node[lab,anchor=south] at (\x+1.0,0.55) {\n};}
+\node[img,fill=gA] at (0.45,0.05) {}; \node[img,fill=gA] at (0.95,0.05) {}; \node[img,fill=gA] at (1.45,0.05) {};
+\node[img,fill=white] at (0.70,-0.45) {}; \node[img,fill=white] at (1.20,-0.45) {};
+\node[img,fill=gB] at (3.05,0.05) {}; \node[img,fill=gB] at (3.55,0.05) {};
+\node[img,fill=gC] at (5.35,0.05) {}; \node[img,fill=gC] at (5.85,0.05) {};
+\node[lab,green!35!black,anchor=north,align=center] at (5.6,-0.72) {no shared group};
+\end{scope}
+% ---------- legend and checks
+\node[img,fill=gA,minimum size=0.3cm] at (0.0,-1.35) {}; \node[img,fill=gB,minimum size=0.3cm] at (0.4,-1.35) {}; \node[img,fill=gC,minimum size=0.3cm] at (0.8,-1.35) {};
+\node[lab,anchor=west] at (1.05,-1.35) {near-duplicate groups (MD5 + pHash + pixel correlation)};
+\node[img,fill=white,minimum size=0.3cm] at (0.0,-1.80) {}; \node[lab,anchor=west] at (0.25,-1.80) {unique image};
+\node[lab,anchor=west] at (-0.2,-2.30) {Checks after the split: no image identifier, MD5 hash or group shared between Train, Validation and Test.};
+\end{tikzpicture}}
+\caption{Leakage-aware split. Near-duplicate images form groups (colours), and whole groups are assigned to one partition. On BUSI, 137 groups (310 images) were found; an image-level split would have placed 68 of them in two partitions at once.}
+\label{fig:split}
+\end{figure}
 
 \textbf{Training} (\texttt{train.py}, \texttt{models.py}, \texttt{run\_all.py}). \texttt{models.py} builds the six networks of Table~\ref{tab:models}: a simple encoder--decoder CNN trained from scratch and five networks with ImageNet-pretrained encoders of comparable size (22--26\,M parameters). All networks share the same protocol: $256\times256$ input, ImageNet normalisation, horizontal flip, Adam, BCE + Dice loss, batch size 8, at most 60 epochs with early stopping on the validation Dice (patience 10), and seeds 0 to 4. Only the learning rate is chosen per model, on the validation set, among $\{10^{-3}, 10^{-4}\}$. Each run writes its learning curves (\texttt{historique.csv}), a summary (\texttt{resume.json}: configuration, scores, time, GPU memory, parameters) and its best weights. Runs that already have a summary are skipped, so an interrupted batch can be resumed with the same command; the study scripts also launch each training in a separate process, which fully releases GPU memory between runs.
 
