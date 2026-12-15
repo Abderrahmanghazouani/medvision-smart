@@ -657,7 +657,7 @@ C'est la proportion de seuils d'IoU atteints par l'image ; il est ensuite moyenn
 \section{Protocole statistique}
 
 
-Moyenne $\pm$ écart-type sur les 5 graines ; intervalle de confiance à 95\,\% par bootstrap sur les images de test ; test de Friedman, puis tests appariés de Wilcoxon contre le meilleur modèle, avec correction de Holm. Les modèles qui ne sont pas significativement moins bons que le meilleur ($p > 0,05$) sont dits \textbf{non distingués} du meilleur ; cela \textbf{n'implique pas} qu'ils lui soient équivalents. La section~\ref{sec:remarques} complète ces tests par un bootstrap apparié par groupe de quasi-doublons et par une marge d'équivalence. Les tests et les intervalles portent sur le Dice de chaque image moyenné sur les 5 graines ; le tableau~\ref{tab:graines} détaille le rôle des graines dans chaque analyse.
+Moyenne $\pm$ écart-type sur les 5 graines ; intervalle de confiance à 95\,\% par bootstrap sur les \textbf{groupes} de quasi-doublons du test (les images d'un même groupe ne sont pas indépendantes) ; test de Friedman, puis tests appariés de Wilcoxon contre le meilleur modèle, avec correction de Holm. Les modèles qui ne sont pas significativement moins bons que le meilleur ($p > 0,05$) sont dits \textbf{non distingués} du meilleur ; cela \textbf{n'implique pas} qu'ils lui soient équivalents. La section~\ref{sec:remarques} complète ces tests par un bootstrap apparié par groupe de quasi-doublons et par une marge d'équivalence. Les tests et les intervalles portent sur le Dice de chaque image moyenné sur les 5 graines ; le tableau~\ref{tab:graines} détaille le rôle des graines dans chaque analyse.
 
 
 \begin{figure}[H]
@@ -691,7 +691,7 @@ Analyse & Ce qui est calculé & Variabilité prise en compte \\
 \midrule
 Moyenne $\pm$ écart-type & Dice moyen sur le test pour chaque graine (5 valeurs), puis moyenne et écart-type de ces 5 valeurs & graines (initialisation, augmentation, ordre des images) \\
 Friedman et Wilcoxon & Dice de chaque image moyenné sur les 5 graines, puis tests appariés \emph{par image} ($n$ = 111 et 150) & images de test ; l'effet des graines est lissé par la moyenne \\
-IC 95\,\% & bootstrap (2\,000 tirages) sur les images du Dice moyenné sur les graines & images de test seulement \\
+IC 95\,\% & bootstrap (10\,000 tirages) sur les groupes de quasi-doublons, du Dice moyenné sur les graines & groupes d'images de test \\
 IC 95\,\% hiérarchique (ajout) & bootstrap à deux niveaux : tirage des images, puis des graines & images \emph{et} graines \\
 \bottomrule
 \end{tabularx}
@@ -898,18 +898,18 @@ SegFormer obtient le meilleur score pour toutes les métriques sur les deux jeux
 \begin{table}[H]
 \centering\footnotesize
 \setlength{\tabcolsep}{3.5pt}
-\caption{Résultats de test sur BUSI. Gras = meilleur score. IC = intervalle de confiance à 95\,\% du Dice ; $p$ = test de Wilcoxon contre SegFormer, corrigé par Holm. $S_{\text{IoU}}$ = score moyen aux seuils d'IoU (section~\ref{sec:dl4}).}
+\caption{Résultats de test sur BUSI. Gras = meilleur score. IC = intervalle de confiance à 95\,\% du Dice, par bootstrap sur les 90 groupes de quasi-doublons du test ; $p$ = test de Wilcoxon contre SegFormer, corrigé par Holm. $S_{\text{IoU}}$ = score moyen aux seuils d'IoU (section~\ref{sec:dl4}).}
 \resizebox{\linewidth}{!}{\begin{tabular}{@{}lllllllll@{}}
 \toprule
 Modèle & Dice & Dice lésions & IoU & Précision & Rappel & $S_{\text{IoU}}$ & IC 95\,\% & $p$ \\
 \midrule
-\rowcolor{bleuclair} \textbf{SegFormer} & \textbf{\pmsd{0,781}{0,026}} & \textbf{\pmsd{0,773}{0,026}} & \textbf{\pmsd{0,709}{0,032}} & \textbf{\pmsd{0,798}{0,017}} & \textbf{\pmsd{0,798}{0,033}} & \textbf{\pmsd{0,573}{0,050}} & [0,734 ; 0,825] & --- \\
-U-Net++ & \pmsd{0,755}{0,028} & \pmsd{0,763}{0,008} & \pmsd{0,685}{0,026} & \pmsd{0,795}{0,028} & \pmsd{0,772}{0,016} & \pmsd{0,556}{0,024} & [0,704 ; 0,802] & 0,78 \\
-DeepLabV3+ & \pmsd{0,742}{0,011} & \pmsd{0,755}{0,006} & \pmsd{0,672}{0,011} & \pmsd{0,781}{0,012} & \pmsd{0,765}{0,011} & \pmsd{0,538}{0,012} & [0,683 ; 0,799] & 0,78 \\
-U-Net & \pmsd{0,740}{0,018} & \pmsd{0,752}{0,017} & \pmsd{0,672}{0,020} & \pmsd{0,775}{0,025} & \pmsd{0,757}{0,014} & \pmsd{0,547}{0,032} & [0,683 ; 0,793] & 0,78 \\
-Attention U-Net & \pmsd{0,736}{0,030} & \pmsd{0,752}{0,022} & \pmsd{0,666}{0,032} & \pmsd{0,764}{0,029} & \pmsd{0,781}{0,028} & \pmsd{0,537}{0,039} & [0,682 ; 0,787] & 0,21 \\
-CNN simple & \pmsd{0,689}{0,017} & \pmsd{0,685}{0,015} & \pmsd{0,600}{0,017} & \pmsd{0,732}{0,020} & \pmsd{0,721}{0,018} & \pmsd{0,417}{0,020} & [0,633 ; 0,740] & $5{,}1\times10^{-13}$ \\
-Otsu & 0,088 & 0,105 & 0,067 & 0,226 & 0,093 & 0,030 & [0,052 ; 0,133] & $3{,}0\times10^{-18}$ \\
+\rowcolor{bleuclair} \textbf{SegFormer} & \textbf{\pmsd{0,781}{0,026}} & \textbf{\pmsd{0,773}{0,026}} & \textbf{\pmsd{0,709}{0,032}} & \textbf{\pmsd{0,798}{0,017}} & \textbf{\pmsd{0,798}{0,033}} & \textbf{\pmsd{0,573}{0,050}} & [0,722 ; 0,835] & --- \\
+U-Net++ & \pmsd{0,755}{0,028} & \pmsd{0,763}{0,008} & \pmsd{0,685}{0,026} & \pmsd{0,795}{0,028} & \pmsd{0,772}{0,016} & \pmsd{0,556}{0,024} & [0,689 ; 0,816] & 0,78 \\
+DeepLabV3+ & \pmsd{0,742}{0,011} & \pmsd{0,755}{0,006} & \pmsd{0,672}{0,011} & \pmsd{0,781}{0,012} & \pmsd{0,765}{0,011} & \pmsd{0,538}{0,012} & [0,665 ; 0,811] & 0,78 \\
+U-Net & \pmsd{0,740}{0,018} & \pmsd{0,752}{0,017} & \pmsd{0,672}{0,020} & \pmsd{0,775}{0,025} & \pmsd{0,757}{0,014} & \pmsd{0,547}{0,032} & [0,667 ; 0,810] & 0,78 \\
+Attention U-Net & \pmsd{0,736}{0,030} & \pmsd{0,752}{0,022} & \pmsd{0,666}{0,032} & \pmsd{0,764}{0,029} & \pmsd{0,781}{0,028} & \pmsd{0,537}{0,039} & [0,663 ; 0,802] & 0,21 \\
+CNN simple & \pmsd{0,689}{0,017} & \pmsd{0,685}{0,015} & \pmsd{0,600}{0,017} & \pmsd{0,732}{0,020} & \pmsd{0,721}{0,018} & \pmsd{0,417}{0,020} & [0,620 ; 0,753] & $5{,}1\times10^{-13}$ \\
+Otsu & 0,088 & 0,105 & 0,067 & 0,226 & 0,093 & 0,030 & [0,043 ; 0,142] & $3{,}0\times10^{-18}$ \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -921,7 +921,7 @@ Aucun test ne sépare SegFormer des quatre autres réseaux pré-entraînés : le
 \begin{table}[H]
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
-\caption{Résultats de test sur Kvasir-SEG.}
+\caption{Résultats de test sur Kvasir-SEG. Le test ne contient aucun quasi-doublon (150 groupes d'une image) : bootstrap par groupe et par image donnent le même IC.}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}llllllll@{}}
 \toprule
@@ -943,7 +943,7 @@ Sur Kvasir-SEG, les scores sont plus élevés et varient moins d'une graine à l
 \begin{figure}[H]
 \centering
 \includegraphics[width=\linewidth]{figures/fig_ic95.pdf}
-\caption{Dice moyen et intervalle de confiance à 95\,\% par modèle (Otsu, hors échelle, est omis).}
+\caption{Dice moyen et intervalle de confiance à 95\,\% par modèle, par bootstrap sur les groupes de quasi-doublons (Otsu, hors échelle, est omis).}
 \label{fig:ic95}
 \end{figure}
 
@@ -1245,7 +1245,7 @@ Chaque marche est testée par un Wilcoxon apparié sur les images (correction de
 
 \begin{table}[H]
 \centering\small
-\caption{Gain de Dice de chaque facteur, toutes choses égales par ailleurs (Dice par image moyenné sur 5 graines ; IC 95\,\% par bootstrap sur les images ; Wilcoxon apparié, correction de Holm). L'IC porte sur la moyenne et le test sur les rangs : sur BUSI, les 18 images saines (score 0 ou 1) peuvent les faire diverger.}
+\caption{Gain de Dice de chaque facteur, toutes choses égales par ailleurs (Dice par image moyenné sur 5 graines ; IC 95\,\% par bootstrap sur les groupes de quasi-doublons ; Wilcoxon apparié, correction de Holm). L'IC porte sur la moyenne et le test sur les rangs : sur BUSI, les 18 images saines (score 0 ou 1) peuvent les faire diverger.}
 \label{tab:ablation}
 \resizebox{\linewidth}{!}{%
 \begin{tabular}{@{}lcccccc@{}}
@@ -1254,12 +1254,12 @@ Chaque marche est testée par un Wilcoxon apparié sur les images (correction de
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
 Facteur & gain & IC 95\,\% & $p$ (Holm) & gain & IC 95\,\% & $p$ (Holm) \\
 \midrule
-Taille et encodeur profond (A $\to$ B) & $-$0,001 & [$-$0,035 ; +0,033] & 1,00 & $-$0,024 & [$-$0,043 ; $-$0,004] & 0,018 \\
-Connexions de saut, de zéro (B $\to$ C) & $-$0,041 & [$-$0,083 ; $-$0,006] & 1,00 & $-$0,013 & [$-$0,031 ; +0,004] & 0,84 \\
-\rowcolor{bleuclair} Pré-entraînement, U-Net (C $\to$ D) & \textbf{+0,093} & [+0,052 ; +0,136] & $<$\,0,001 & \textbf{+0,134} & [+0,103 ; +0,168] & $<$\,0,001 \\
-\rowcolor{bleuclair} Pré-entraînement, SegFormer & \textbf{+0,178} & [+0,130 ; +0,231] & $<$\,0,001 & \textbf{+0,140} & [+0,111 ; +0,172] & $<$\,0,001 \\
-SegFormer $-$ U-Net, tous deux de zéro & $-$0,043 & [$-$0,077 ; $-$0,010] & 0,025 & +0,018 & [$-$0,005 ; +0,043] & 0,24 \\
-SegFormer $-$ U-Net, tous deux pré-entraînés & +0,042 & [+0,011 ; +0,075] & 0,78 & +0,025 & [+0,014 ; +0,036] & $<$\,0,001 \\
+Taille et encodeur profond (A $\to$ B) & $-$0,001 & [$-$0,037 ; +0,036] & 1,00 & $-$0,024 & [$-$0,043 ; $-$0,004] & 0,018 \\
+Connexions de saut, de zéro (B $\to$ C) & $-$0,041 & [$-$0,086 ; $-$0,000] & 1,00 & $-$0,013 & [$-$0,031 ; +0,004] & 0,84 \\
+\rowcolor{bleuclair} Pré-entraînement, U-Net (C $\to$ D) & \textbf{+0,093} & [+0,046 ; +0,146] & $<$\,0,001 & \textbf{+0,134} & [+0,103 ; +0,168] & $<$\,0,001 \\
+\rowcolor{bleuclair} Pré-entraînement, SegFormer & \textbf{+0,178} & [+0,118 ; +0,244] & $<$\,0,001 & \textbf{+0,140} & [+0,111 ; +0,172] & $<$\,0,001 \\
+SegFormer $-$ U-Net, tous deux de zéro & $-$0,043 & [$-$0,081 ; $-$0,007] & 0,025 & +0,018 & [$-$0,005 ; +0,043] & 0,24 \\
+SegFormer $-$ U-Net, tous deux pré-entraînés & +0,042 & [+0,006 ; +0,084] & 0,78 & +0,025 & [+0,014 ; +0,036] & $<$\,0,001 \\
 \bottomrule
 \end{tabular}}
 \end{table}
@@ -1554,11 +1554,24 @@ Kvasir-SEG & SegFormer & \texttt{cfg0} (référence) & \pmsd{0,924}{0,007} & \pm
 \end{tabularx}
 \end{table}
 
-Sur Kvasir-SEG, la phase 1 retient la configuration de référence elle-même pour SegFormer et, pour DeepLabV3+, une configuration de score quasi identique à la référence (0,895 contre 0,894 avec une graine). Sur BUSI, les configurations gagnantes en phase 1 ne confirment pas leur avance sur 5 graines : celle de DeepLabV3+ devient moins bonne que la référence, et le gain de SegFormer (+0,019) reste non significatif, avec des écarts-types de 0,02 à 0,03. C'est l'effet attendu d'une sélection sur une seule graine : la configuration qui gagne est souvent celle qui a bénéficié d'un tirage favorable. À titre d'ordre de grandeur, le simple réentraînement du protocole de référence avec la même graine fait varier le Dice de validation de BUSI jusqu'à 0,06, car l'entraînement sur GPU n'est pas parfaitement déterministe. \textbf{Le protocole de référence était donc déjà proche de l'optimum}, et aucune configuration ne justifie de le remplacer.
+Sur Kvasir-SEG, la phase 1 retient la configuration de référence elle-même pour SegFormer et, pour DeepLabV3+, une configuration de score quasi identique à la référence (0,895 contre 0,894 avec une graine). Sur BUSI, les configurations gagnantes en phase 1 ne confirment pas leur avance sur 5 graines : celle de DeepLabV3+ devient moins bonne que la référence, et le gain de SegFormer (+0,019) reste non significatif, avec des écarts-types de 0,02 à 0,03. C'est l'effet attendu d'une sélection sur une seule graine : la configuration qui gagne est souvent celle qui a bénéficié d'un tirage favorable. À titre d'ordre de grandeur, le simple réentraînement du protocole de référence avec la même graine fait varier le Dice de validation de BUSI jusqu'à 0,06, car l'entraînement sur GPU n'est pas parfaitement déterministe. Aucune configuration ne justifie donc de remplacer le protocole de référence. \textbf{Cette preuve reste toutefois faible} : 4 des 7 configurations tirées au hasard utilisent la perte Dice seule, qui déclenche une fausse alerte sur les 22 images saines de la validation de BUSI pour SegFormer. Une part de la recherche ne pouvait donc pas réussir, et la conclusion est « aucun gain trouvé », non « protocole optimal ».
 
 \subsubsection*{Bilan}
 
 Aucune des trois expériences ne modifie les résultats ni la recommandation : seuil de 0,5, perte BCE + Dice et réglages de référence sont conservés, et l'écart entre modèles reste dominé par la variabilité entre graines sur BUSI. Ces expériences montrent aussi que les comparaisons du chapitre ne dépendent pas d'un réglage particulièrement favorable à un modèle. Les mesures de frontière (HD95, ASSD) à la résolution d'origine et la latence à 384 et 512 pixels n'ont pas été recalculées et restent des perspectives.
+
+\subsection{Relecture interne : points de vigilance}\label{sec:relecture}
+
+Une relecture interne du dépôt a relevé six points, vérifiés sur les fichiers de résultats.
+
+\begin{itemize}
+\item \textbf{Reproductibilité.} \texttt{train.py} fixe les graines et \texttt{cudnn.deterministic}, mais certaines opérations GPU (rétropropagation du redimensionnement bilinéaire, utilisé par SegFormer et DeepLabV3+) restent non déterministes. Pour SegFormer sur BUSI, la graine 0 relancée trois fois donne le même Dice de validation (0,777 ; 0,776 ; 0,777), mais la graine 1 donne 0,709 puis 0,773. Cet écart est du même ordre que celui qui sépare les meilleurs modèles sur BUSI : c'est la raison pour laquelle toutes les conclusions reposent sur 5 graines, et pour laquelle BUSI reste non concluant. \texttt{torch.use\_deterministic\_algorithms(True)} signalerait ces opérations, mais avec \texttt{warn\_only=True} ne les rend pas déterministes.
+\item \textbf{Recherche d'hyperparamètres.} 4 configurations tirées sur 7 utilisent la perte Dice seule (section~\ref{sec:complements}) : la conclusion « aucun gain » est donc une preuve faible.
+\item \textbf{Sélection sur une graine.} DeepLabV3+ sur BUSI : 0,771 avec la graine 0, mais 0,717 à 0,733 avec les graines 1 à 4, sous la référence (0,748).
+\item \textbf{Intervalles de confiance.} Les notebooks 04 et 05 tiraient les images une par une. Les intervalles de ce rapport sont désormais calculés en tirant les groupes de quasi-doublons (\texttt{ic\_groupes.py}) : sur BUSI, ils s'élargissent de 15 à 30\,\% (SegFormer : [0,722 ; 0,835] au lieu de [0,731 ; 0,826]) ; sur Kvasir-SEG, le test ne contient aucun quasi-doublon et rien ne change. Aucune conclusion ne change.
+\item \textbf{Critère d'arrêt.} Sur BUSI, une seule fausse alerte sur une image saine déplace le Dice de validation de 1/114 $\approx$ 0,009 : l'arrêt anticipé sur le Dice global est bruité. Un arrêt sur le Dice des lésions serait plus stable ; il demanderait de réentraîner tous les modèles.
+\item \textbf{Points mineurs.} L'augmentation se limite au miroir horizontal ; les images de Kvasir-SEG, de proportions variables, sont redimensionnées en $256 \times 256$ sans conserver leur rapport largeur/hauteur ; \texttt{evaluation\_v3.py}, \texttt{recherche\_hp.py} et \texttt{contribution\_pertes.py} n'ont pas été exécutés.
+\end{itemize}
 
 \section{Discussion}
 
@@ -1583,7 +1596,7 @@ SegFormer obtient le meilleur Dice sur les deux jeux (0,781 et 0,916) ; son avan
 
 SegFormer obtient le Dice le plus élevé sur les deux jeux (0,781 et 0,916). Son avance est établie sur Kvasir-SEG ; sur BUSI, elle n'est pas établie face aux quatre autres réseaux pré-entraînés, sans que leur équivalence soit démontrée, et elle tient en partie aux images saines laissées vides (82\,\% contre 66 à 71\,\%). Il est aussi le plus lent, et DeepLabV3+ offre le meilleur compromis précision--vitesse. Les ablations montrent que le pré-entraînement est le facteur décisif (+0,09 à +0,18 de Dice à architecture égale) et que l'avance de SegFormer en dépend en partie ; U-Net++ souffre de sa capacité supplémentaire quand les données sont rares, et les portes d'attention font double emploi avec un encodeur pré-entraîné. Ces conclusions valent pour nos deux jeux et notre protocole ; elles restent à confirmer sur des données externes. Trois enseignements méthodologiques dépassent ce projet : regrouper les quasi-doublons avant de découper, ne jamais conclure sur une seule graine, et séparer les facteurs (pré-entraînement, architecture, taille) avant d'attribuer un gain à l'un d'eux.
 
-Les expériences complémentaires (calibration du seuil, trois fonctions de perte, huit configurations d'hyperparamètres, soit 66 entraînements supplémentaires) confirment ces conclusions : aucune ne modifie le classement ni la recommandation, et les réglages de départ étaient déjà proches de l'optimum.
+Les expériences complémentaires (calibration du seuil, trois fonctions de perte, huit configurations d'hyperparamètres, soit 66 entraînements supplémentaires) confirment ces conclusions : aucune ne modifie le classement ni la recommandation, et aucune configuration testée n'a battu les réglages de départ (une preuve limitée par la conception de la recherche d'hyperparamètres).
 
 \section{Limites}
 
@@ -1599,7 +1612,9 @@ Les expériences complémentaires (calibration du seuil, trois fonctions de pert
 \subsection{Limites méthodologiques}
 \begin{itemize}
 
-\item \textbf{Réglages explorés partiellement :} la calibration du seuil, trois fonctions de perte et huit configurations d'hyperparamètres n'ont rien changé (section~\ref{sec:complements}), mais la recherche ne couvre que SegFormer et DeepLabV3+, avec une seule graine en phase 1, et l'augmentation reste limitée au miroir horizontal.
+\item \textbf{Réglages explorés partiellement :} la calibration du seuil, trois fonctions de perte et huit configurations d'hyperparamètres n'ont rien changé (section~\ref{sec:complements}), mais la recherche ne couvre que SegFormer et DeepLabV3+, avec une seule graine en phase 1 et 4 configurations sur 7 en perte Dice seule ; l'augmentation reste limitée au miroir horizontal.
+\item \textbf{Non-déterminisme et critère d'arrêt :} un même entraînement relancé peut varier de 0,06 en validation sur BUSI, et l'arrêt anticipé sur le Dice global est sensible à une seule fausse alerte (section~\ref{sec:relecture}).
+\item \textbf{Proportions de Kvasir-SEG :} les images sont redimensionnées en $256 \times 256$ sans conserver leur rapport largeur/hauteur.
 \item \textbf{Évaluation groupée, pas inter-centres :} les tests regroupent les quasi-doublons, mais chaque jeu provient d'un seul centre ; ce n'est pas une validation inter-centres.
 \item \textbf{Test déjà consulté :} toute expérience ajoutée après la première évaluation est présentée comme exploratoire, faute d'un nouveau jeu de test indépendant.
 \end{itemize}

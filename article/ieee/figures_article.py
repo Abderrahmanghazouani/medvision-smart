@@ -2,7 +2,7 @@
 import pandas as pd, numpy as np, matplotlib
 matplotlib.use('Agg'); import matplotlib.pyplot as plt
 plt.rcParams.update({'font.size':7,'font.family':'serif','axes.spines.top':False,'axes.spines.right':False,'axes.linewidth':0.6,'pdf.fonttype':42})
-U='/mnt/user-data/uploads/medvision-smart/'
+U='./'
 ORDER=['segformer','unetpp','deeplabv3plus','unet','attention_unet','cnn_simple']
 NAME={'segformer':'SegFormer','unetpp':'U-Net++','deeplabv3plus':'DeepLabV3+','unet':'U-Net','attention_unet':'Attn U-Net','cnn_simple':'Simple CNN','otsu':'Otsu'}
 COL={'segformer':'#0072B2','unetpp':'#E69F00','deeplabv3plus':'#009E73','unet':'#CC79A7','attention_unet':'#56B4E9','cnn_simple':'#7f7f7f'}
@@ -17,7 +17,9 @@ for ax,ds in zip(axs,['busi','kvasir']):
         x=d[(d.dataset==ds)&(d.modele==m)].groupby('id').dice.mean().values
         parts=ax.violinplot(x,positions=[k],widths=0.8,showextrema=False)
         for b in parts['bodies']: b.set_facecolor(COL[m]); b.set_alpha(0.35); b.set_edgecolor('none')
-        bs=[rng.choice(x,len(x)).mean() for _ in range(2000)]
+        g=pd.read_csv(U+('splits.csv' if ds=='busi' else 'splits_kvasir.csv')); g=g[g.split=='test']; gm=dict(zip(g.id.astype(str),g.groupe))
+        xs=d[(d.dataset==ds)&(d.modele==m)].groupby('id').dice.mean(); gg=pd.DataFrame({'v':xs.values,'g':[gm[i] for i in xs.index.astype(str)]}).groupby('g').v.agg(['sum','count'])
+        idx=rng.integers(0,len(gg),size=(10000,len(gg))); bs=gg['sum'].values[idx].sum(1)/gg['count'].values[idx].sum(1)
         lo,hi=np.percentile(bs,[2.5,97.5])
         ax.errorbar(k,x.mean(),yerr=[[x.mean()-lo],[hi-x.mean()]],fmt='o',ms=3,color=COL[m],ecolor='black',elinewidth=0.7,capsize=1.5)
     ax.set_xticks(range(len(ORDER))); ax.set_xticklabels([NAME[m] for m in ORDER],rotation=40,ha='right',fontsize=6)

@@ -116,7 +116,7 @@ Whole groups, not single images, are assigned to training, validation and test s
 
 \begin{table*}[t]
 \centering\footnotesize
-\caption{Test results (mean $\pm$ s.d. over 5 seeds; Otsu is deterministic). CI: 95\% bootstrap interval of the Dice. $p$: Wilcoxon test against SegFormer, Holm-corrected.}
+\caption{Test results (mean $\pm$ s.d. over 5 seeds; Otsu is deterministic). CI: 95\% interval of the Dice, bootstrap over near-duplicate groups. $p$: Wilcoxon test against SegFormer, Holm-corrected.}
 \label{tab:results}
 \setlength{\tabcolsep}{3.2pt}
 \resizebox{\textwidth}{!}{%
@@ -133,7 +133,7 @@ Attention U-Net & \pmsd{0.736}{0.030} & \pmsd{0.752}{0.022} & \pmsd{0.666}{0.032
 Simple CNN & \pmsd{0.689}{0.017} & \pmsd{0.685}{0.015} & \pmsd{0.600}{0.017} & \pmsd{0.732}{0.020} & \pmsd{0.721}{0.018} & \pmsd{0.417}{0.020} & $5.1{\times}10^{-13}$ & \pmsd{0.794}{0.005} & \pmsd{0.696}{0.005} & \pmsd{0.800}{0.025} & \pmsd{0.509}{0.004} & $3.6{\times}10^{-23}$ \\
 Otsu & 0.088 & 0.105 & 0.067 & 0.226 & 0.093 & 0.030 & $3.0{\times}10^{-18}$ & 0.345 & 0.234 & 0.894 & 0.037 & $2.5{\times}10^{-25}$ \\
 \midrule
-\multicolumn{13}{@{}l}{SegFormer Dice CI: BUSI [0.734, 0.825]; Kvasir-SEG [0.895, 0.932]. U-Net++ Dice CI: BUSI [0.704, 0.802]; Kvasir-SEG [0.867, 0.910].} \\
+\multicolumn{13}{@{}l}{SegFormer Dice CI: BUSI [0.722, 0.835]; Kvasir-SEG [0.897, 0.932]. U-Net++ Dice CI: BUSI [0.689, 0.816]; Kvasir-SEG [0.867, 0.910].} \\
 \bottomrule
 \end{tabular}}
 \end{table*}
@@ -184,7 +184,7 @@ The test set is predicted once, after all choices. Metrics are computed per imag
 
 \subsection{Statistical Analysis}
 
-Model comparisons use the per-image Dice averaged over the five seeds. 95\% confidence intervals of the mean Dice are obtained by bootstrap over test images. A Friedman test is followed by paired Wilcoxon tests against the best model with Holm correction~\cite{demsar,holm}. Because near-duplicate groups make some images correlated, a paired bootstrap that resamples \emph{groups} gives Bonferroni-adjusted intervals of each difference, with an equivalence margin of $\pm0.02$ Dice. A difference is called established only when the corrected test and the grouped interval agree; a non-significant difference is reported as inconclusive, never as equivalence.
+Model comparisons use the per-image Dice averaged over the five seeds. 95\% confidence intervals of the mean Dice are obtained by resampling near-duplicate groups of test images (90 groups for BUSI; the Kvasir-SEG test set has no near-duplicates), since images of one group are not independent; resampling single images would give intervals 15--30\% narrower on BUSI. A Friedman test is followed by paired Wilcoxon tests against the best model with Holm correction~\cite{demsar,holm}. Because near-duplicate groups make some images correlated, a paired bootstrap that resamples \emph{groups} gives Bonferroni-adjusted intervals of each difference, with an equivalence margin of $\pm0.02$ Dice. A difference is called established only when the corrected test and the grouped interval agree; a non-significant difference is reported as inconclusive, never as equivalence.
 
 % =====================================================================
 \section{Results}
@@ -197,7 +197,7 @@ Table~\ref{tab:results} reports test results. SegFormer has the best score for e
 \begin{figure}[!t]
 \centering
 \includegraphics[width=\columnwidth]{figures/fig_dice_distribution.pdf}
-\caption{Per-image test Dice averaged over the five seeds (violins) with mean and 95\% bootstrap interval (dots and bars). Otsu, off scale, is omitted.}
+\caption{Per-image test Dice averaged over the five seeds (violins) with mean and 95\% group-bootstrap interval (dots and bars). Otsu, off scale, is omitted.}
 \label{fig:dist}
 \end{figure}
 
@@ -309,7 +309,7 @@ SegFormer $-$ U-Net, pre-trained & +0.042 & 0.78 & +0.025 & $<$0.001 \\
 
 \subsection{Threshold, Loss and Hyper-Parameters}
 
-Three further studies test whether the conclusions depend on fixed settings; all choices are made on the validation set (66 additional trainings). \emph{Threshold:} for the 60 models, the threshold maximising validation Dice (0.10--0.90) changes the test Dice by at most 0.004, and the chosen threshold varies widely across seeds (s.d.\ up to 0.26), showing a flat optimum around 0.5. \emph{Loss:} on SegFormer with three seeds, BCE + Tversky ($\beta=0.7$) and BCE + Dice + boundary loss ($\lambda=0.5$) change the validation Dice by $-0.006$ to $+0.012$ (none significant); they mainly trade missed lesions against false alarms. \emph{Hyper-parameters:} for SegFormer and DeepLabV3+, eight configurations (learning rate, weight decay, scheduler, dropout, loss, encoder learning rate) are compared with one seed, and the winner is retrained with five seeds. No gain is confirmed: on BUSI, SegFormer gains +0.019 ($p=0.28$) and DeepLabV3+ loses 0.015; on Kvasir-SEG, the reference configuration is itself selected for SegFormer. Re-training the reference configuration with the same seed changes the BUSI validation Dice by up to 0.06, because GPU training is not fully deterministic; single-seed winners therefore rarely replicate.
+Three further studies test whether the conclusions depend on fixed settings; all choices are made on the validation set (66 additional trainings). \emph{Threshold:} for the 60 models, the threshold maximising validation Dice (0.10--0.90) changes the test Dice by at most 0.004, and the chosen threshold varies widely across seeds (s.d.\ up to 0.26), showing a flat optimum around 0.5. \emph{Loss:} on SegFormer with three seeds, BCE + Tversky ($\beta=0.7$) and BCE + Dice + boundary loss ($\lambda=0.5$) change the validation Dice by $-0.006$ to $+0.012$ (none significant); they mainly trade missed lesions against false alarms. \emph{Hyper-parameters:} for SegFormer and DeepLabV3+, eight configurations (learning rate, weight decay, scheduler, dropout, loss, encoder learning rate) are compared with one seed, and the winner is retrained with five seeds. No gain is confirmed: on BUSI, SegFormer gains +0.019 ($p=0.28$) and DeepLabV3+ loses 0.015; on Kvasir-SEG, the reference configuration is itself selected for SegFormer. This is weak evidence, however: four of the seven random configurations use a Dice-only loss, which raises a false alarm on all 22 healthy BUSI validation images for SegFormer, so the search reports ``no gain found'' rather than an optimum. Re-training the reference configuration with the same seed changes the BUSI validation Dice by up to 0.06 (seed 1: 0.709 then 0.773), because some GPU operations, such as the backward pass of bilinear upsampling, are not deterministic even with deterministic cuDNN; single-seed winners therefore rarely replicate (DeepLabV3+: 0.771 with seed 0, 0.717--0.733 with seeds 1--4).
 
 \subsection{Computational Cost}
 
@@ -349,7 +349,7 @@ SegFormer & 25.8 / 27.2 & 1\,978 & 4.4 \\
 
 \textbf{Why multi-seed, group-aware evaluation matters.} In a preliminary single-seed run, U-Net++ had the best global Dice on BUSI while U-Net was better on lesion images; with five seeds this inversion disappears. Similarly, hyper-parameter winners chosen with one seed did not replicate. Without grouping, 68 near-duplicate groups would have crossed the BUSI split. The global BUSI Dice also mixes lesion segmentation with a 0/1 score on healthy images, so a model that leaves healthy images empty gains points without segmenting better; reporting the lesion Dice and detection separately avoids this confusion.
 
-\textbf{Limitations.} Neither dataset provides patient identifiers; grouping near-duplicates is the best available approximation of a patient-level split. The test sets are small (111 and 150 images), hence wide intervals on BUSI. Each dataset comes from a single centre, so no external validation is performed. Seven BUSI groups had contradictory labels, showing that annotations are imperfect. Augmentation is limited to horizontal flips, the hyper-parameter search covers two models only, and boundary metrics (HD95, average surface distance) at the original resolution remain to be computed. The models are research prototypes, not validated medical devices.
+\textbf{Limitations.} Neither dataset provides patient identifiers; grouping near-duplicates is the best available approximation of a patient-level split. The test sets are small (111 and 150 images), hence wide intervals on BUSI. Each dataset comes from a single centre, so no external validation is performed. Seven BUSI groups had contradictory labels, showing that annotations are imperfect. Augmentation is limited to horizontal flips, and Kvasir-SEG images are resized to $256\times256$ without preserving their aspect ratio. Early stopping on the global validation Dice is noisy on BUSI, where one false alarm moves it by 0.009; stopping on the lesion Dice would be more stable. The hyper-parameter search covers two models only, and boundary metrics (HD95, average surface distance) at the original resolution remain to be computed. The models are research prototypes, not validated medical devices.
 
 \textbf{Practical model choice.} SegFormer obtains the best test scores and is recommended when accuracy matters most; DeepLabV3+ is the preferred alternative when speed or memory is constrained. In both cases, the predicted mask is a proposal that a radiologist validates or corrects.
 
