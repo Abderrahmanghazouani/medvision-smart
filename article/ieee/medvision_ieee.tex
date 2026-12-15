@@ -1,0 +1,382 @@
+% MedVision Smart - IEEE conference article (deep learning part)
+% Compile with pdfLaTeX on Overleaf (IEEEtran class).
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\usepackage[hidelinks]{hyperref}
+
+\newcommand{\pmsd}[2]{#1\,{\scriptsize$\pm$\,#2}}
+
+\begin{document}
+
+\title{MedVision Smart: Leakage-Aware Multi-Seed Benchmarking of Seven Segmentation Algorithms on Breast Ultrasound and Colonoscopy Images}
+
+\author{
+\IEEEauthorblockN{Abderrahman Ghazouani}
+\IEEEauthorblockA{École Marocaine des Sciences de l'Ingénieur (EMSI)\\
+Morocco\\
+ghazouaniabderrahman447@gmail.com}
+\and
+\IEEEauthorblockN{Hibatallah Hamrani}
+\IEEEauthorblockA{École Marocaine des Sciences de l'Ingénieur (EMSI)\\
+Morocco}
+\and
+\IEEEauthorblockN{Mohammed Anas Latifi}
+\IEEEauthorblockA{École Marocaine des Sciences de l'Ingénieur (EMSI)\\
+Morocco}
+\and
+\IEEEauthorblockN{Oumayma Ouedrhiri}
+\IEEEauthorblockA{École Marocaine des Sciences de l'Ingénieur (EMSI)\\
+Morocco}
+\and
+\IEEEauthorblockN{Mohamed Lachgar}
+\IEEEauthorblockA{École Marocaine des Sciences de l'Ingénieur (EMSI)\\
+Morocco}
+}
+
+\maketitle
+
+\begin{abstract}
+Comparisons of lesion segmentation networks are often based on a single training run, on splits that may contain near-duplicate images, and without uncertainty estimates. MedVision Smart compares seven algorithms---Otsu thresholding, a simple encoder--decoder CNN, U-Net, U-Net++, Attention U-Net, DeepLabV3+ and SegFormer---on breast ultrasound (BUSI, 762 images after cleaning) and colonoscopy (Kvasir-SEG, 1\,000 images). Near-duplicates are detected and kept in the same partition, each network is trained with five seeds under one protocol, and the test set is used once. SegFormer obtains the highest test Dice on both datasets (0.781 and 0.916). Its advantage is established on Kvasir-SEG (about +0.02 against every network, corrected Wilcoxon and grouped bootstrap) but not on BUSI, where the adjusted interval against U-Net++ is $[-0.010, +0.074]$ and part of the gap comes from healthy images left empty. An ablation shows that ImageNet pre-training adds +0.09 to +0.18 Dice at equal architecture, far more than architectural refinements. Threshold calibration, two alternative losses and a hyper-parameter search (66 additional trainings) do not change these conclusions. DeepLabV3+ is twice as fast as SegFormer and is not distinguished from it on BUSI.
+\end{abstract}
+
+\begin{IEEEkeywords}
+medical image segmentation, breast ultrasound, colonoscopy, data leakage, U-Net, SegFormer, statistical comparison, ablation.
+\end{IEEEkeywords}
+
+% =====================================================================
+\section{Introduction and Related Work}
+% =====================================================================
+
+Delineating a lesion, that is, producing a binary mask of the lesion for each image, is the basis of size measurement and follow-up in breast ultrasound and colonoscopy. Manual delineation is slow and varies between operators, which motivates automatic segmentation with a radiologist validating or correcting the proposed mask.
+
+Since U-Net~\cite{unet}, encoder--decoder networks with skip connections have become the reference for biomedical segmentation. Many variants have been proposed: nested and dense skip connections in U-Net++~\cite{unetpp}, attention gates in Attention U-Net~\cite{attunet}, atrous spatial pyramid pooling in DeepLabV3+~\cite{deeplab}, and hierarchical Transformer encoders in SegFormer~\cite{segformer}. These networks are usually initialised with encoders pre-trained on ImageNet~\cite{resnet}, which is easy with libraries such as Segmentation Models PyTorch~\cite{smp}.
+
+Published comparisons of these networks are, however, difficult to interpret. Public medical datasets contain exact and near-duplicate images; when copies fall into both training and test sets, scores are inflated, a form of leakage identified as a major cause of irreproducible results~\cite{leakage}. A single training run can rank two architectures in either order, and mean scores are often reported without confidence intervals or multiple-comparison correction~\cite{demsar}. Special cases of the metrics, such as empty masks on healthy images, are rarely defined~\cite{metrics}.
+
+This study asks three questions: (1) which algorithm segments lesions best on two modalities when these sources of bias are controlled? (2) are the differences between networks statistically established? (3) which factor---architecture, pre-training, data volume, threshold, loss or hyper-parameters---drives the results? The contribution is a reproducible, leakage-aware comparison rather than a new architecture. The selected model is intended for a microservice platform in which a radiologist validates every mask; no clinical claim is made.
+
+% =====================================================================
+\section{Data and Leakage-Aware Splitting}
+% =====================================================================
+
+\subsection{Datasets and Cleaning}
+
+BUSI~\cite{busi} contains 780 breast ultrasound images in three classes (437 benign, 210 malignant, 133 normal); normal images have empty masks. Kvasir-SEG~\cite{kvasir} contains 1\,000 colonoscopy images with one polyp mask each. Masks are binarised; for BUSI, the 17 images with two or three masks are merged by logical union.
+
+Exact duplicates are detected by MD5 hashing and near-duplicates by perceptual hashing (pHash) confirmed by pixel correlation. On BUSI, one image appears in both the benign and malignant folders (both copies are removed), and 137 near-duplicate groups gather 310 images. Seven groups labelled in two different classes are removed (16 images), because the correct label cannot be determined: 762 images remain. On Kvasir-SEG, fingerprints are computed on the image centre, since the shared black frame would otherwise create false groups.
+
+\subsection{Group-Aware Split}
+
+Whole groups, not single images, are assigned to training, validation and test sets (70/15/15, stratified by class), as illustrated in Fig.~\ref{fig:split}. An image-level split would have placed 68 BUSI groups in two partitions at once. Three automatic checks verify that no image identifier, MD5 hash or group is shared between partitions. The final splits contain 537/114/111 images for BUSI (test: 62 benign, 31 malignant, 18 normal) and 701/149/150 for Kvasir-SEG. They are fixed once and shared by all experiments.
+
+\begin{figure}[!t]
+\centering
+\resizebox{\columnwidth}{!}{%
+\begin{tikzpicture}[
+  img/.style={minimum size=0.42cm,inner sep=0pt,draw=black!60,line width=0.4pt},
+  part/.style={draw=gray!70,rounded corners=2pt,minimum width=2.05cm,minimum height=1.25cm,anchor=north},
+  lab/.style={font=\scriptsize\sffamily},
+  ttl/.style={font=\footnotesize\sffamily\bfseries,anchor=west}]
+\colorlet{gA}{blue!45}\colorlet{gB}{orange!70}\colorlet{gC}{green!50!black!60}
+\node[ttl] at (-0.05,1.45) {(a) Image-level split};
+\foreach \x/\n in {0/Train,2.3/Validation,4.6/Test}{
+  \node[part] at (\x+1.0,0.55) {}; \node[lab,anchor=south] at (\x+1.0,0.55) {\n};}
+\node[img,fill=gA] at (0.45,0.05) {}; \node[img,fill=gA] at (0.95,0.05) {}; \node[img,fill=gB] at (1.45,0.05) {};
+\node[img,fill=gC] at (0.70,-0.45) {}; \node[img,fill=white] at (1.20,-0.45) {};
+\node[img,fill=gB] at (3.05,0.05) {}; \node[img,fill=white] at (3.55,0.05) {};
+\node[img,fill=gA] at (5.35,0.05) {}; \node[img,fill=gC] at (5.85,0.05) {};
+\draw[red!75!black,line width=0.9pt] (5.10,-0.20) rectangle (6.10,0.30);
+\node[lab,red!75!black,anchor=north] at (5.6,-0.72) {leak: test scores inflated};
+\begin{scope}[yshift=-3.0cm]
+\node[ttl] at (-0.05,1.45) {(b) Group-aware split};
+\foreach \x/\n in {0/Train,2.3/Validation,4.6/Test}{
+  \node[part] at (\x+1.0,0.55) {}; \node[lab,anchor=south] at (\x+1.0,0.55) {\n};}
+\node[img,fill=gA] at (0.45,0.05) {}; \node[img,fill=gA] at (0.95,0.05) {}; \node[img,fill=gA] at (1.45,0.05) {};
+\node[img,fill=white] at (0.70,-0.45) {}; \node[img,fill=white] at (1.20,-0.45) {};
+\node[img,fill=gB] at (3.05,0.05) {}; \node[img,fill=gB] at (3.55,0.05) {};
+\node[img,fill=gC] at (5.35,0.05) {}; \node[img,fill=gC] at (5.85,0.05) {};
+\node[lab,green!35!black,anchor=north] at (5.6,-0.72) {no shared group};
+\end{scope}
+\node[img,fill=gA,minimum size=0.3cm] at (0.0,-4.35) {}; \node[img,fill=gB,minimum size=0.3cm] at (0.4,-4.35) {}; \node[img,fill=gC,minimum size=0.3cm] at (0.8,-4.35) {};
+\node[lab,anchor=west] at (1.05,-4.35) {near-duplicate groups (MD5, pHash, correlation)};
+\node[img,fill=white,minimum size=0.3cm] at (0.0,-4.8) {}; \node[lab,anchor=west] at (0.25,-4.8) {unique image};
+\end{tikzpicture}}
+\caption{Leakage-aware split. Near-duplicate images form groups (colours); whole groups are assigned to one partition, and three checks verify that no image, hash or group is shared.}
+\label{fig:split}
+\end{figure}
+
+\begin{table*}[t]
+\centering\footnotesize
+\caption{Test results (mean $\pm$ s.d. over 5 seeds; Otsu is deterministic). CI: 95\% bootstrap interval of the Dice. $p$: Wilcoxon test against SegFormer, Holm-corrected.}
+\label{tab:results}
+\setlength{\tabcolsep}{3.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccr|ccccr@{}}
+\toprule
+& \multicolumn{7}{c|}{BUSI ($n=111$)} & \multicolumn{5}{c}{Kvasir-SEG ($n=150$)} \\
+Model & Dice & Lesion Dice & IoU & Precision & Recall & $S_{\mathrm{IoU}}$ & $p$ & Dice & IoU & Recall & $S_{\mathrm{IoU}}$ & $p$ \\
+\midrule
+SegFormer & \textbf{\pmsd{0.781}{0.026}} & \textbf{\pmsd{0.773}{0.026}} & \textbf{\pmsd{0.709}{0.032}} & \textbf{\pmsd{0.798}{0.017}} & \textbf{\pmsd{0.798}{0.033}} & \textbf{\pmsd{0.573}{0.050}} & --- & \textbf{\pmsd{0.916}{0.005}} & \textbf{\pmsd{0.861}{0.005}} & \textbf{\pmsd{0.927}{0.008}} & \textbf{\pmsd{0.790}{0.010}} & --- \\
+U-Net++ & \pmsd{0.755}{0.028} & \pmsd{0.763}{0.008} & \pmsd{0.685}{0.026} & \pmsd{0.795}{0.028} & \pmsd{0.772}{0.016} & \pmsd{0.556}{0.024} & 0.78 & \pmsd{0.890}{0.012} & \pmsd{0.827}{0.015} & \pmsd{0.897}{0.011} & \pmsd{0.733}{0.022} & $2.8{\times}10^{-7}$ \\
+DeepLabV3+ & \pmsd{0.742}{0.011} & \pmsd{0.755}{0.006} & \pmsd{0.672}{0.011} & \pmsd{0.781}{0.012} & \pmsd{0.765}{0.011} & \pmsd{0.538}{0.012} & 0.78 & \pmsd{0.896}{0.004} & \pmsd{0.831}{0.007} & \pmsd{0.910}{0.009} & \pmsd{0.729}{0.016} & $7.3{\times}10^{-10}$ \\
+U-Net & \pmsd{0.740}{0.018} & \pmsd{0.752}{0.017} & \pmsd{0.672}{0.020} & \pmsd{0.775}{0.025} & \pmsd{0.757}{0.014} & \pmsd{0.547}{0.032} & 0.78 & \pmsd{0.891}{0.007} & \pmsd{0.828}{0.009} & \pmsd{0.908}{0.018} & \pmsd{0.732}{0.013} & $2.2{\times}10^{-8}$ \\
+Attention U-Net & \pmsd{0.736}{0.030} & \pmsd{0.752}{0.022} & \pmsd{0.666}{0.032} & \pmsd{0.764}{0.029} & \pmsd{0.781}{0.028} & \pmsd{0.537}{0.039} & 0.21 & \pmsd{0.895}{0.003} & \pmsd{0.834}{0.003} & \pmsd{0.900}{0.009} & \pmsd{0.741}{0.008} & $1.2{\times}10^{-4}$ \\
+Simple CNN & \pmsd{0.689}{0.017} & \pmsd{0.685}{0.015} & \pmsd{0.600}{0.017} & \pmsd{0.732}{0.020} & \pmsd{0.721}{0.018} & \pmsd{0.417}{0.020} & $5.1{\times}10^{-13}$ & \pmsd{0.794}{0.005} & \pmsd{0.696}{0.005} & \pmsd{0.800}{0.025} & \pmsd{0.509}{0.004} & $3.6{\times}10^{-23}$ \\
+Otsu & 0.088 & 0.105 & 0.067 & 0.226 & 0.093 & 0.030 & $3.0{\times}10^{-18}$ & 0.345 & 0.234 & 0.894 & 0.037 & $2.5{\times}10^{-25}$ \\
+\midrule
+\multicolumn{13}{@{}l}{SegFormer Dice CI: BUSI [0.734, 0.825]; Kvasir-SEG [0.895, 0.932]. U-Net++ Dice CI: BUSI [0.704, 0.802]; Kvasir-SEG [0.867, 0.910].} \\
+\bottomrule
+\end{tabular}}
+\end{table*}
+
+% =====================================================================
+\section{Experimental Protocol}
+% =====================================================================
+
+\subsection{Algorithms}
+
+Table~\ref{tab:models} lists the algorithms. Otsu thresholding~\cite{otsu} is a learning-free reference. The simple CNN is a small encoder--decoder without skip connections, trained from scratch. The five other networks use an ImageNet-pretrained encoder of comparable size: ResNet34~\cite{resnet} for U-Net, U-Net++, Attention U-Net and DeepLabV3+, and MiT-B2 for SegFormer. Attention U-Net adds an additive attention gate on each of the four skip connections of the same U-Net.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Algorithms compared. Layers: convolution, transposed convolution and linear layers.}
+\label{tab:models}
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrr@{}}
+\toprule
+Algorithm & Encoder & Params & Layers \\
+\midrule
+Otsu~\cite{otsu} & --- & 0 & --- \\
+Simple CNN & from scratch & 1.75\,M & 23 \\
+U-Net~\cite{unet} & ResNet34 & 24.44\,M & 47 \\
+U-Net++~\cite{unetpp} & ResNet34 & 26.08\,M & 59 \\
+Attention U-Net~\cite{attunet} & ResNet34 & 24.57\,M & 59 \\
+DeepLabV3+~\cite{deeplab} & ResNet34 & 22.44\,M & 51 \\
+SegFormer~\cite{segformer} & MiT-B2 & 24.72\,M & 119 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Training}
+
+All networks share one protocol: $256\times256$ RGB input with ImageNet normalisation, random horizontal flip, Adam, BCE + Dice loss, batch size 8, at most 60 epochs with early stopping on the validation Dice (patience 10), and seeds 0 to 4. The weights of the best validation epoch are kept. Only the learning rate is chosen per model on the validation set, among $\{10^{-3}, 10^{-4}\}$. Sixty networks are trained for the main comparison (6 networks $\times$ 5 seeds $\times$ 2 datasets). Experiments ran on an NVIDIA GeForce RTX 3060 Laptop GPU. Fig.~\ref{fig:curves} shows the validation Dice during training: pre-trained networks start high and reach their best epoch between 10 and 41 (seed 0), whereas the simple CNN starts low and plateaus lower; the best epoch also varies across seeds (standard deviation of 3 to 12 epochs), which motivates early stopping rather than a fixed budget.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_learning_curves.pdf}
+\caption{Validation Dice per epoch (seed 0). Dots mark the epoch whose weights are kept.}
+\label{fig:curves}
+\end{figure}
+
+
+\subsection{Metrics}
+
+The test set is predicted once, after all choices. Metrics are computed per image and averaged: Dice, IoU, precision, recall and $S_{\mathrm{IoU}}$, the mean over IoU thresholds $0.50, 0.55, \dots, 0.95$ of the indicator that the image IoU reaches the threshold. $S_{\mathrm{IoU}}$ is a stricter overlap score, not the precision--recall mAP of object detection. For an image without lesion, the score is 1 if the prediction is empty and 0 otherwise, so false alarms are penalised. On BUSI we also report the Dice restricted to the 93 lesion images and image-level detection: a lesion is detected if at least one pixel is predicted, and a false alarm is a non-empty prediction on a healthy image.
+
+\subsection{Statistical Analysis}
+
+Model comparisons use the per-image Dice averaged over the five seeds. 95\% confidence intervals of the mean Dice are obtained by bootstrap over test images. A Friedman test is followed by paired Wilcoxon tests against the best model with Holm correction~\cite{demsar,holm}. Because near-duplicate groups make some images correlated, a paired bootstrap that resamples \emph{groups} gives Bonferroni-adjusted intervals of each difference, with an equivalence margin of $\pm0.02$ Dice. A difference is called established only when the corrected test and the grouped interval agree; a non-significant difference is reported as inconclusive, never as equivalence.
+
+% =====================================================================
+\section{Results}
+% =====================================================================
+
+\subsection{Test Performance}
+
+Table~\ref{tab:results} reports test results. SegFormer has the best score for every metric on both datasets. On BUSI, it reaches Dice 0.781, followed by U-Net++ (0.755) and three ResNet34 networks within 0.006 of each other; their confidence intervals overlap widely. The simple CNN and Otsu are clearly worse. Otsu fails because speckle and acoustic shadows have the same intensity as tumours, and it raises a false alarm on all 18 healthy images. On Kvasir-SEG, scores are higher and vary less across seeds; SegFormer (0.916) leads the four ResNet34 networks by 0.020 to 0.026. Fig.~\ref{fig:dist} shows that the means hide skewed distributions: on BUSI, pre-trained networks have a median Dice of 0.87--0.89 but fail almost completely (Dice $<0.1$) on 4 to 12 of the 111 images, which the error analysis examines.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_dice_distribution.pdf}
+\caption{Per-image test Dice averaged over the five seeds (violins) with mean and 95\% bootstrap interval (dots and bars). Otsu, off scale, is omitted.}
+\label{fig:dist}
+\end{figure}
+
+
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth]{figures/visual_busi.png}
+\caption{BUSI test images (two per class): image with the true contour in green, ground-truth mask, and predictions of the seven algorithms (seed 0) in yellow with their Dice.}
+\label{fig:visual}
+\end{figure*}
+
+\subsection{Is the Advantage of SegFormer Established?}
+
+Table~\ref{tab:boot} gives the grouped-bootstrap differences. On Kvasir-SEG, SegFormer is better than every network: all adjusted intervals exclude zero and the corrected Wilcoxon tests agree. On BUSI, no interval allows concluding either a difference or an equivalence with the ResNet34 networks: the data cannot decide. Excluding the 18 healthy images halves to thirds the gaps (e.g.\ +0.010 against U-Net++), because SegFormer leaves more healthy images empty. Attention U-Net has an interval that excludes zero, but the corrected test does not confirm it; we report it as an unconfirmed indication.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Dice difference (SegFormer minus model) with grouped-bootstrap interval (Bonferroni-adjusted) and Holm-corrected Wilcoxon $p$.}
+\label{tab:boot}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrcr@{}}
+\toprule
+Data & Model & Diff. & Adjusted interval & $p_{\mathrm{Holm}}$ \\
+\midrule
+BUSI & U-Net++ & +0.027 & [$-$0.010, +0.074] & 0.78 \\
+ & DeepLabV3+ & +0.039 & [$-$0.002, +0.101] & 0.78 \\
+ & U-Net & +0.042 & [$-$0.007, +0.101] & 0.78 \\
+ & Attention U-Net & +0.045 & [+0.007, +0.100] & 0.21 \\
+ & Simple CNN & +0.092 & [+0.052, +0.138] & $5{\times}10^{-13}$ \\
+\midrule
+BUSI, & U-Net++ & +0.010 & [$-$0.015, +0.038] & 1.00 \\
+lesions & DeepLabV3+ & +0.019 & [$-$0.005, +0.047] & 1.00 \\
+only & U-Net & +0.022 & [$-$0.010, +0.056] & 1.00 \\
+ & Attention U-Net & +0.021 & [$-$0.001, +0.048] & 1.00 \\
+\midrule
+Kvasir & DeepLabV3+ & +0.020 & [+0.005, +0.034] & $7{\times}10^{-10}$ \\
+ & Attention U-Net & +0.021 & [+0.007, +0.037] & $1{\times}10^{-4}$ \\
+ & U-Net & +0.025 & [+0.011, +0.040] & $2{\times}10^{-8}$ \\
+ & U-Net++ & +0.026 & [+0.010, +0.044] & $3{\times}10^{-7}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Error Analysis on BUSI}
+
+All networks are conservative: they colour very little background by mistake (1.1--1.9\% of background pixels) but miss part of the lesions. Table~\ref{tab:detection} details detection and difficult subgroups. SegFormer misses 4.8 of 93 lesions on average and raises 3.2 false alarms on 18 healthy images, against 5.2 to 6.2 for the ResNet34 networks. Malignant tumours, with irregular contours and acoustic shadows, are much harder (Dice 0.63--0.69 versus 0.81--0.82 for benign ones); this is where SegFormer gains most. On small lesions (lowest tercile of area, computed on training masks), U-Net++ (0.802) and U-Net (0.786) outperform SegFormer (0.752). Fig.~\ref{fig:visual} shows typical cases, including a large malignant tumour that only U-Net and U-Net++ segment well.
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{BUSI test detection and lesion Dice by subgroup (mean over 5 seeds). Missed: lesions without any predicted pixel (of 93). FA: false alarms on healthy images (of 18).}
+\label{tab:detection}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrccc@{}}
+\toprule
+Model & Missed & FA & Malignant & Small & Large \\
+\midrule
+SegFormer & 4.8 & 3.2 & \textbf{0.686} & 0.752 & \textbf{0.793} \\
+U-Net++ & 6.0 & 5.2 & 0.651 & \textbf{0.802} & 0.746 \\
+DeepLabV3+ & 5.4 & 5.8 & 0.644 & 0.755 & 0.759 \\
+U-Net & 7.4 & 5.8 & 0.633 & 0.786 & 0.739 \\
+Attention U-Net & 5.2 & 6.2 & 0.638 & 0.755 & 0.753 \\
+\midrule
+Images & 93 & 18 & 31 & 18 & 38 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+\subsection{What Drives the Gains? Ablation}
+
+The gap between the simple CNN and the pre-trained networks mixes three factors: network size, skip connections and pre-training. We isolate them with a ladder of models trained under the same protocol (A: simple CNN; B: ResNet34 encoder without skips, from scratch; C: U-Net from scratch; D: pre-trained U-Net), plus SegFormer from scratch (E) and pre-trained (F). Fig.~\ref{fig:ladder} and Table~\ref{tab:ablation} show that pre-training is the decisive factor: at equal architecture and size it adds +0.09 to +0.18 Dice on both datasets ($p<0.001$). Size and skip connections trained from scratch bring no gain. Among pre-trained networks, the architecture accounts for at most 0.045 Dice on BUSI. Without pre-training, SegFormer is even worse than U-Net on BUSI ($-0.043$), which shows that its advantage depends on its pre-trained encoder.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_ablation_ladder.pdf}
+\caption{Ablation ladder (test Dice, mean $\pm$ s.d. over 5 seeds). A: simple CNN; B: ResNet34 encoder without skip connections; C: U-Net; E: SegFormer, all from scratch (hatched); D and F: the same U-Net and SegFormer with ImageNet pre-training.}
+\label{fig:ladder}
+\end{figure}
+
+Two complementary studies refine this picture. When U-Net and U-Net++ are retrained on 25\% and 50\% of the training set (same images, three seeds; Fig.~\ref{fig:volume}), U-Net++ is worse than U-Net with little data ($-0.049$ at 25\%, $p=0.009$), and the gap vanishes at 100\%: its extra capacity is a handicap on small, noisy data. On Kvasir-SEG, both networks stay within 0.002 of each other at every size. Attention gates bring no gain on BUSI ($-0.003$) and a small one on Kvasir-SEG (+0.004, +0.012 on small polyps, uncorrected $p=0.045$); gate maps are only moderately selective (mean $\alpha$ 0.83 inside lesions versus 0.47 outside at the coarsest gate on BUSI).
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_volume.pdf}
+\caption{Test Dice of U-Net and U-Net++ trained on 25\%, 50\% and 100\% of the training images (mean $\pm$ s.d. over seeds 0--2; same subsets for both networks).}
+\label{fig:volume}
+\end{figure}
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Ablation: Dice gain of each factor at equal protocol (Wilcoxon, Holm-corrected).}
+\label{tab:ablation}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{BUSI} & \multicolumn{2}{c}{Kvasir-SEG} \\
+Factor & Gain & $p$ & Gain & $p$ \\
+\midrule
+Size and deep encoder (A$\to$B) & $-$0.001 & 1.00 & $-$0.024 & 0.018 \\
+Skip connections (B$\to$C) & $-$0.041 & 1.00 & $-$0.013 & 0.84 \\
+Pre-training, U-Net (C$\to$D) & \textbf{+0.093} & $<$0.001 & \textbf{+0.134} & $<$0.001 \\
+Pre-training, SegFormer & \textbf{+0.178} & $<$0.001 & \textbf{+0.140} & $<$0.001 \\
+SegFormer $-$ U-Net, scratch & $-$0.043 & 0.025 & +0.018 & 0.24 \\
+SegFormer $-$ U-Net, pre-trained & +0.042 & 0.78 & +0.025 & $<$0.001 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Threshold, Loss and Hyper-Parameters}
+
+Three further studies test whether the conclusions depend on fixed settings; all choices are made on the validation set (66 additional trainings). \emph{Threshold:} for the 60 models, the threshold maximising validation Dice (0.10--0.90) changes the test Dice by at most 0.004, and the chosen threshold varies widely across seeds (s.d.\ up to 0.26), showing a flat optimum around 0.5. \emph{Loss:} on SegFormer with three seeds, BCE + Tversky ($\beta=0.7$) and BCE + Dice + boundary loss ($\lambda=0.5$) change the validation Dice by $-0.006$ to $+0.012$ (none significant); they mainly trade missed lesions against false alarms. \emph{Hyper-parameters:} for SegFormer and DeepLabV3+, eight configurations (learning rate, weight decay, scheduler, dropout, loss, encoder learning rate) are compared with one seed, and the winner is retrained with five seeds. No gain is confirmed: on BUSI, SegFormer gains +0.019 ($p=0.28$) and DeepLabV3+ loses 0.015; on Kvasir-SEG, the reference configuration is itself selected for SegFormer. Re-training the reference configuration with the same seed changes the BUSI validation Dice by up to 0.06, because GPU training is not fully deterministic; single-seed winners therefore rarely replicate.
+
+\subsection{Computational Cost}
+
+Fig.~\ref{fig:efficiency} and Table~\ref{tab:cost} relate accuracy to cost. SegFormer, with 119 layers, is the slowest network (25.8--27.2\,ms per $256\times256$ image on GPU, batch size 1). DeepLabV3+ is the lightest and fastest accurate network (12.1--12.3\,ms) and is not distinguished from SegFormer on BUSI. U-Net++ needs almost twice the training memory of U-Net. All networks remain far below one second per image, compatible with interactive use.
+
+\begin{figure}[!t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_efficiency.pdf}
+\caption{Test Dice against GPU inference time per image (mean $\pm$ s.d. over 5 seeds); marker area grows with the number of parameters.}
+\label{fig:efficiency}
+\end{figure}
+
+\begin{table}[!t]
+\centering\footnotesize
+\caption{Computational cost. Inference: GPU, batch 1, after warm-up. Training memory and time on BUSI (mean over 5 seeds).}
+\label{tab:cost}
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Model & \shortstack{Inference (ms)\\BUSI / Kvasir} & \shortstack{Train mem.\\(MB)} & \shortstack{Train time\\(min)} \\
+\midrule
+Simple CNN & 6.5 / 6.6 & 803 & 2.7 \\
+DeepLabV3+ & \textbf{12.3 / 12.1} & 1\,012 & 2.7 \\
+U-Net & 13.5 / 12.1 & 1\,210 & 4.3 \\
+U-Net++ & 15.5 / 15.4 & 2\,228 & 7.5 \\
+Attention U-Net & 16.1 / 16.6 & 1\,343 & 3.2 \\
+SegFormer & 25.8 / 27.2 & 1\,978 & 4.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Discussion and Limitations}
+% =====================================================================
+
+\textbf{Architecture versus pre-training.} Among five pre-trained networks of similar size, architectural refinements (nested skips, attention gates, a Transformer encoder) change the BUSI Dice by at most 0.045, an effect that the data cannot establish, while pre-training changes it by 0.09 to 0.18. On the larger and less noisy Kvasir-SEG, the small advantage of SegFormer becomes significant.
+
+\textbf{Why multi-seed, group-aware evaluation matters.} In a preliminary single-seed run, U-Net++ had the best global Dice on BUSI while U-Net was better on lesion images; with five seeds this inversion disappears. Similarly, hyper-parameter winners chosen with one seed did not replicate. Without grouping, 68 near-duplicate groups would have crossed the BUSI split. The global BUSI Dice also mixes lesion segmentation with a 0/1 score on healthy images, so a model that leaves healthy images empty gains points without segmenting better; reporting the lesion Dice and detection separately avoids this confusion.
+
+\textbf{Limitations.} Neither dataset provides patient identifiers; grouping near-duplicates is the best available approximation of a patient-level split. The test sets are small (111 and 150 images), hence wide intervals on BUSI. Each dataset comes from a single centre, so no external validation is performed. Seven BUSI groups had contradictory labels, showing that annotations are imperfect. Augmentation is limited to horizontal flips, the hyper-parameter search covers two models only, and boundary metrics (HD95, average surface distance) at the original resolution remain to be computed. The models are research prototypes, not validated medical devices.
+
+\textbf{Practical model choice.} SegFormer obtains the best test scores and is recommended when accuracy matters most; DeepLabV3+ is the preferred alternative when speed or memory is constrained. In both cases, the predicted mask is a proposal that a radiologist validates or corrects.
+
+% =====================================================================
+\section{Conclusion}
+% =====================================================================
+
+MedVision Smart compares seven segmentation algorithms on two imaging modalities under a single, leakage-aware protocol: near-duplicate grouping before splitting, five seeds per network, single use of the test set and corrected statistics with grouped bootstrap. SegFormer obtains the highest Dice on BUSI (0.781) and Kvasir-SEG (0.916); its advantage is established on Kvasir-SEG but not on BUSI. Ablations identify ImageNet pre-training as the dominant factor, and threshold calibration, alternative losses and hyper-parameter search leave the conclusions unchanged. Code, splits and trained weights are available at \url{https://github.com/Abderrahmanghazouani/medvision-smart}. Future work includes boundary metrics, external multi-centre validation with patient identifiers, and evaluation of radiologist corrections within the deployed platform.
+
+\section*{Acknowledgment}
+The authors acknowledge the creators of the BUSI and Kvasir-SEG datasets.
+
+\begin{thebibliography}{00}
+\bibitem{unet} O. Ronneberger, P. Fischer, and T. Brox, ``U-Net: Convolutional networks for biomedical image segmentation,'' in \emph{Proc. MICCAI}, LNCS 9351, 2015, pp. 234--241.
+\bibitem{unetpp} Z. Zhou, M. M. Rahman Siddiquee, N. Tajbakhsh, and J. Liang, ``UNet++: A nested U-Net architecture for medical image segmentation,'' in \emph{Proc. DLMIA}, LNCS 11045, 2018, pp. 3--11.
+\bibitem{attunet} O. Oktay \emph{et al.}, ``Attention U-Net: Learning where to look for the pancreas,'' in \emph{Proc. MIDL}, 2018, arXiv:1804.03999.
+\bibitem{deeplab} L.-C. Chen, Y. Zhu, G. Papandreou, F. Schroff, and H. Adam, ``Encoder-decoder with atrous separable convolution for semantic image segmentation,'' in \emph{Proc. ECCV}, 2018, pp. 801--818.
+\bibitem{segformer} E. Xie, W. Wang, Z. Yu, A. Anandkumar, J. M. Alvarez, and P. Luo, ``SegFormer: Simple and efficient design for semantic segmentation with Transformers,'' in \emph{Advances in Neural Information Processing Systems}, vol. 34, 2021, pp. 12077--12090.
+\bibitem{resnet} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \emph{Proc. CVPR}, 2016, pp. 770--778.
+\bibitem{smp} P. Iakubovskii, ``Segmentation Models PyTorch,'' GitHub repository, 2019. [Online]. Available: \url{https://github.com/qubvel-org/segmentation_models.pytorch}
+\bibitem{leakage} S. Kapoor and A. Narayanan, ``Leakage and the reproducibility crisis in machine-learning-based science,'' \emph{Patterns}, vol. 4, no. 9, Art. no. 100804, 2023.
+\bibitem{demsar} J. Dem\v{s}ar, ``Statistical comparisons of classifiers over multiple data sets,'' \emph{J. Mach. Learn. Res.}, vol. 7, pp. 1--30, 2006.
+\bibitem{metrics} L. Maier-Hein \emph{et al.}, ``Metrics reloaded: Recommendations for image analysis validation,'' \emph{Nature Methods}, vol. 21, pp. 195--212, 2024.
+\bibitem{busi} W. Al-Dhabyani, M. Gomaa, H. Khaled, and A. Fahmy, ``Dataset of breast ultrasound images,'' \emph{Data in Brief}, vol. 28, Art. no. 104863, 2020.
+\bibitem{kvasir} D. Jha \emph{et al.}, ``Kvasir-SEG: A segmented polyp dataset,'' in \emph{Proc. MultiMedia Modeling (MMM)}, LNCS 11962, 2020, pp. 451--462.
+\bibitem{otsu} N. Otsu, ``A threshold selection method from gray-level histograms,'' \emph{IEEE Trans. Syst., Man, Cybern.}, vol. 9, no. 1, pp. 62--66, 1979.
+\bibitem{holm} S. Holm, ``A simple sequentially rejective multiple test procedure,'' \emph{Scand. J. Statist.}, vol. 6, no. 2, pp. 65--70, 1979.
+\end{thebibliography}
+
+\end{document}
