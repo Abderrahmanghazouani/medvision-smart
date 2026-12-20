@@ -227,3 +227,5 @@ data/
 runs/
 runs_*/
 *.pth
+
+.idea/
