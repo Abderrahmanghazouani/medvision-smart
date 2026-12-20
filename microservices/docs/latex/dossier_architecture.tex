@@ -13,13 +13,26 @@
 \addcontentsline{toc}{chapter}{Résumé}
 
 \begin{encadre}
-\textbf{MedVision Smart repose sur cinq microservices placés derrière une API Gateway, chacun avec sa propre base de données. REST est utilisé lorsque la réponse est attendue immédiatement ; RabbitMQ ne sert qu'à découpler l'étape de revue humaine.} Le service d'inférence, écrit en Python, exécute directement les modèles U-Net, U-Net++ et SegFormer entraînés dans la partie intelligence artificielle du projet.
+\textbf{MedVision Smart repose sur cinq microservices placés derrière une API Gateway, chacun avec sa propre base de données. REST est utilisé lorsque la réponse est attendue immédiatement, gRPC pour le seul transfert d'image entre deux services Java, et RabbitMQ ne sert qu'à découpler l'étape de revue humaine.} Le service d'inférence, écrit en Python, exécute directement les modèles U-Net, U-Net++ et SegFormer entraînés dans la partie intelligence artificielle du projet.
 \end{encadre}
 
-Ce dossier constitue le livrable du sprint 1. Il présente l'analyse des besoins et des acteurs, le découpage en microservices par domaines métier, le diagramme d'architecture globale, la fiche de chaque service, les communications synchrones et asynchrones, les technologies et les bases de données, l'infrastructure transverse (Gateway, Consul, sécurité, résilience, supervision), puis les neuf décisions d'architecture qui justifient ces choix. La conception détaillée (BPMN, UML, modèle de données, contrats d'API et d'événements) fait l'objet du dossier de conception du sprint 2~\cite{conception}.
+Ce dossier constitue le livrable du sprint 1. Il présente l'analyse des besoins et des acteurs, le découpage en microservices par domaines métier, le diagramme d'architecture globale, la fiche de chaque service, les communications synchrones et asynchrones, les technologies et les bases de données, l'infrastructure transverse (Gateway, Consul, sécurité, résilience, supervision), puis les douze décisions d'architecture qui justifient ces choix, dont trois ajoutées en révision (gRPC, intégration continue, Kubernetes). La conception détaillée (BPMN, UML, modèle de données, contrats d'API et d'événements) fait l'objet du dossier de conception du sprint 2~\cite{conception}.
 
 \medskip
-\noindent\textbf{Mots-clés :} microservices, Spring Boot, Spring Cloud Gateway, Consul, RabbitMQ, FastAPI, Domain-Driven Design, segmentation médicale.
+\noindent\textbf{Mots-clés :} microservices, Spring Boot, Spring Cloud Gateway, Consul, RabbitMQ, gRPC, FastAPI, Jenkins, Kubernetes, Domain-Driven Design, segmentation médicale.
+
+\section*{Historique des révisions}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}Y@{}}
+\toprule
+Version & Modifications \\
+\midrule
+v1.0 (déc. 2026) & Version rendue du sprint 1. \\
+v1.1 (20 déc. 2026) & Alignement sur le cours~\cite{cours} avant le développement : appel \code{segmentation} $\rightarrow$ \code{exam-image} en gRPC (ADR-10) ; pipeline Jenkins et SonarQube (ADR-11) ; déploiement Kubernetes (ADR-12, ADR-09 révisé) ; matrice, tableaux des technologies et résilience mis à jour ; répartition du développement (annexe). Les autres décisions sont inchangées, en particulier ADR-03 et BNF-11 (REST/JSON vers \code{ai-inference}). \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \tableofcontents
 \listoffigures
@@ -122,7 +135,7 @@ BNF-07 & Traçabilité & Historique des décisions conservé ; requête suivie d
 BNF-08 & Observabilité & État, latence et taux d'erreur visibles pour chaque service. & Actuator, Micrometer, Prometheus, Grafana. \\
 BNF-09 & Évolutivité & Le service IA peut être dupliqué sans toucher aux autres. & \code{ai-inference} isolé et sans état ; découverte par Consul. \\
 BNF-10 & Maintenabilité & Chaque service se développe, se teste et se déploie séparément. & Une base par service ; contrats OpenAPI versionnés (\code{/api/v1}). \\
-BNF-11 & Interopérabilité & Services Java et Python échangent avec des formats standards. & REST/JSON ; Consul multi-langage. \\
+BNF-11 & Interopérabilité & Services Java et Python échangent avec des formats standards. & REST/JSON entre Java et Python ; gRPC/Protobuf entre deux services Java (ADR-10) ; Consul multi-langage. \\
 BNF-12 & Portabilité & Tout se lance avec une seule commande. & Docker et Docker Compose. \\
 BNF-13 & Stockage & Les fichiers lourds ne vont pas dans la base relationnelle. & MinIO pour les images, PostgreSQL pour les métadonnées. \\
 \end{longtable}}
@@ -214,7 +227,7 @@ La figure~\ref{fig:archi} présente l'architecture complète, selon les conventi
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{fig/architecture.pdf}
-\caption{Architecture microservices de MedVision Smart.}\label{fig:archi}
+\caption[Architecture microservices de MedVision Smart.]{Architecture microservices de MedVision Smart. Depuis la v1.1, l'appel n\textsuperscript{o}~4 \code{segmentation} $\rightarrow$ \code{exam-image} passe en gRPC (\code{ImageService/GetImage}, ADR-10).}\label{fig:archi}
 \end{figure}
 \end{landscape}
 
@@ -226,7 +239,7 @@ Le scénario principal est celui d'un radiologue qui fait segmenter un examen pu
 \item Le radiologue se connecte (\code{POST /api/v1/auth/login}) ; \code{auth-service} renvoie un JWT signé avec le rôle \code{RADIOLOGUE}.
 \item Il envoie une image avec ses métadonnées fictives (\code{POST /api/v1/exams}) ; \code{exam-image-service} la range dans MinIO et renvoie l'\code{examId} et l'URI.
 \item Il lance la segmentation (\code{POST /api/v1/segmentations}) avec l'\code{examId} et le modèle choisi.
-\item \code{segmentation-service} récupère l'image auprès d'\code{exam-image-service} (\code{GET /api/v1/exams/\{id\}/image}, OpenFeign).
+\item \code{segmentation-service} récupère l'image auprès d'\code{exam-image-service} par un appel gRPC (\code{ImageService/GetImage}, ADR-10) qui renvoie les métadonnées et l'image en octets.
 \item Il appelle \code{ai-inference} (\code{POST /api/v1/predict}), qui renvoie le masque binaire et la latence ; l'appel est protégé par Resilience4j.
 \item Il enregistre le masque dans MinIO et les métriques dans PostgreSQL, puis publie \code{segmentation.terminee}.
 \item À réception, \code{mask-review-service} crée une revue \code{EN\_ATTENTE} et \code{exam-image-service} passe l'examen à \code{SEGMENTE}.
@@ -237,7 +250,7 @@ Le scénario principal est celui d'un radiologue qui fait segmenter un examen pu
 
 \section{Matrice des communications}
 
-La matrice se lit ligne par ligne : la ligne appelle la colonne ou lui envoie un événement. \textbf{S} désigne un appel synchrone REST, \textbf{A} un échange asynchrone par RabbitMQ.
+La matrice se lit ligne par ligne : la ligne appelle la colonne ou lui envoie un événement. \textbf{S} désigne un appel synchrone REST, \textbf{G} un appel synchrone gRPC, \textbf{A} un échange asynchrone par RabbitMQ.
 
 \begin{table}[H]
 \centering\small
@@ -249,7 +262,7 @@ De \textbackslash{} Vers & gateway & auth & exam-image & segmentation & ai-infer
 \midrule
 Client web & S & -- & -- & -- & -- & -- \\
 api-gateway & -- & S & S & S & S (admin) & S \\
-segmentation & -- & -- & S + A & -- & S & A \\
+segmentation & -- & -- & G + A & -- & S & A \\
 mask-review & -- & -- & A & A & -- & -- \\
 exam-image & -- & -- & -- & -- & -- & -- \\
 ai-inference & -- & -- & -- & -- & -- & -- \\
@@ -259,7 +272,7 @@ ai-inference & -- & -- & -- & -- & -- & -- \\
 
 La matrice ne contient aucun cycle d'appels synchrones : \code{exam-image-service} et \code{ai-inference} n'appellent personne, et toute information qui remonte vers un service amont passe par un événement. Une panne en aval ne peut donc pas bloquer un service en amont.
 
-\section{Communications synchrones (REST)}
+\section{Communications synchrones (REST et gRPC)}
 
 Le client passe toujours par la Gateway (section~\ref{sec:gateway}). Les seuls appels directs entre services partent de \code{segmentation-service}.
 
@@ -270,11 +283,27 @@ Le client passe toujours par la Gateway (section~\ref{sec:gateway}). Les seuls a
 \toprule
 Appelant & Appelé & Méthode et endpoint & Données & Mécanisme \\
 \midrule
-segmentation & exam-image-service & \code{GET /api/v1/exams/\{id\}}, puis \code{/image} & métadonnées, image PNG & OpenFeign, timeout 3 s, 2 nouvelles tentatives \\
+segmentation & exam-image-service & gRPC \code{ImageService/GetImage} & \code{examId} ; en retour métadonnées et image PNG en octets & stub gRPC (grpc-java), deadline 3 s, 2 nouvelles tentatives \\
 segmentation & ai-inference & \code{POST /api/v1/predict} & image, modèle, jeu ; en retour masque et latence & OpenFeign, timeout 10 s, nouvelles tentatives, circuit breaker \\
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\textbf{Contrat gRPC.} Le fichier \code{image.proto}, partagé par les deux services Java, définit le contrat ; le détail figure au chapitre « Contrat gRPC » du dossier de conception~\cite{conception} ; le code client et serveur est généré à la compilation par le plugin Maven Protobuf. L'image circule en octets (\code{bytes}), sans l'encodage base64 qu'imposerait JSON (environ 33~\% de volume en plus).
+
+\begin{lstlisting}
+syntax = "proto3";
+package medvision.image.v1;
+service ImageService {
+  rpc GetImage (GetImageRequest) returns (GetImageResponse);
+}
+message GetImageRequest  { string exam_id = 1; }
+message GetImageResponse {
+  string exam_id = 1;  string jeu_donnees = 2;
+  string content_type = 3;  bytes image = 4;
+  int32 largeur = 5;  int32 hauteur = 6;
+}
+\end{lstlisting}
 
 \section{Communications asynchrones (RabbitMQ)}
 
@@ -371,16 +400,16 @@ Composant d'infrastructure (Spring Cloud Gateway, Spring Cloud Consul, Spring Se
 Microservice & Responsabilité & Technologies & Base de données & REST & Événements \\
 \midrule
 auth-service & authentification, comptes, rôles, JWT & Spring Boot 3, Spring Security, JPA & PostgreSQL \code{auth\_db} & \code{/auth/**}, \code{/users/**} & aucun \\
-exam-image-service & examens, images, métadonnées fictives & Spring Boot 3, JPA, AMQP, MinIO & PostgreSQL \code{exam\_db}, MinIO \code{images} & \code{/exams/**} & reçoit les deux \\
-segmentation-service & tâches, masques, métriques & Spring Boot 3, OpenFeign, Resilience4j, AMQP & PostgreSQL \code{segmentation\_db}, MinIO \code{masks} & \code{/segmentations/**} & publie \code{segmentation.} \code{terminee}, reçoit \code{masque.valide} \\
+exam-image-service & examens, images, métadonnées fictives & Spring Boot 3, JPA, AMQP, MinIO, serveur gRPC & PostgreSQL \code{exam\_db}, MinIO \code{images} & \code{/exams/**} ; gRPC \code{GetImage} & reçoit les deux \\
+segmentation-service & tâches, masques, métriques & Spring Boot 3, client gRPC, OpenFeign (vers ai-inference), Resilience4j, AMQP & PostgreSQL \code{segmentation\_db}, MinIO \code{masks} & \code{/segmentations/**} & publie \code{segmentation.} \code{terminee}, reçoit \code{masque.valide} \\
 ai-inference & inférence U-Net, U-Net++, SegFormer & Python 3.11, FastAPI, PyTorch, OpenCV & aucune (poids \code{.pt}) & \code{/predict}, \code{/models} & aucun \\
-mask-review-service & comparaison, correction, validation, historique & Spring Boot 3, JPA, AMQP, MinIO & PostgreSQL \code{review\_db}, MinIO \code{reviewed-masks} & \code{/reviews/**} & reçoit \code{segmentation.} \code{terminee}, publie \code{masque.valide} \\
+mask-review-service & comparaison, correction, validation, historique & Spring Boot 3, JPA (\code{@Version}), AMQP, MinIO & PostgreSQL \code{review\_db}, MinIO \code{reviewed-masks} & \code{/reviews/**} & reçoit \code{segmentation.} \code{terminee}, publie \code{masque.valide} \\
 api-gateway & point d'entrée, routage, JWT & Spring Cloud Gateway & aucune & toutes & aucun \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\textbf{Versions retenues.} Java 17 et Spring Boot 3.3, Spring Cloud 2023.0 (Gateway, OpenFeign, Consul, LoadBalancer), Resilience4j 2, Python 3.11 avec FastAPI et PyTorch 2, PostgreSQL 16 avec Flyway, MinIO, RabbitMQ 3.13, Consul 1.18, Prometheus, Alertmanager, Grafana, Zipkin, Docker Compose et Angular 17. Les contrats OpenAPI 3 sont générés par springdoc-openapi et par FastAPI.
+\textbf{Versions retenues.} Java 17 et Spring Boot 3.3, Spring Cloud 2023.0 (Gateway, OpenFeign, Consul, LoadBalancer), Resilience4j 2, Python 3.11 avec FastAPI et PyTorch 2, PostgreSQL 16 avec Flyway, MinIO, RabbitMQ 3.13, Consul 1.18, Prometheus, Alertmanager, Grafana, Zipkin, Docker Compose et Angular 17. Les contrats OpenAPI 3 sont générés par springdoc-openapi et par FastAPI. Depuis la v1.1 : grpc-java avec grpc-spring-boot-starter et Protobuf 3 (ADR-10) ; Jenkins, SonarQube, JaCoCo, Testcontainers et Docker Hub (ADR-11) ; Kubernetes sur Minikube avec kubectl (ADR-12) ; k6 pour les tests de charge.
 
 \textbf{Persistance polyglotte.} PostgreSQL stocke les données structurées, qui demandent contraintes et transactions ; MinIO stocke les images et les masques, trop lourds pour une base relationnelle (BNF-13).
 
@@ -452,7 +481,7 @@ Les paramètres de Resilience4j sont stockés dans Consul et ajustables sans red
 Appel protégé & Politique & En cas d'échec \\
 \midrule
 segmentation $\rightarrow$ ai-inference & timeout 10 s ; 2 nouvelles tentatives (0,5 s puis 1 s) ; circuit breaker ouvert 30 s si la moitié des 10 derniers appels échoue ; bulkhead de 4 appels simultanés & tâche \code{ECHEC}, réponse 503 explicite ; le reste de la plateforme continue \\
-segmentation $\rightarrow$ exam-image & timeout 3 s ; 2 nouvelles tentatives & réponse 503, tâche \code{ECHEC} \\
+segmentation $\rightarrow$ exam-image (gRPC) & deadline 3 s ; 2 nouvelles tentatives sur \code{UNAVAILABLE} ou \code{DEADLINE\_EXCEEDED} & réponse 503, tâche \code{ECHEC} \\
 consommateurs RabbitMQ & 3 tentatives espacées (TTL) puis DLQ ; ACK manuel ; idempotence sur \code{eventId} & message isolé en DLQ et alerte \\
 Gateway & timeout de réponse 15 s ; limitation de débit sur la connexion & réponse 504 ou 429 \\
 \bottomrule
@@ -467,6 +496,10 @@ Chaque service Spring expose ses métriques sur \code{/actuator/prometheus} (Act
 
 Micrometer Tracing propage le contexte (en-têtes W3C \code{traceparent}) dans les appels HTTP et les messages RabbitMQ ; les traces sont envoyées à Zipkin. La Gateway génère un \code{X-Correlation-Id}, présent dans les logs JSON de chaque service et dans le champ \code{correlationId} des événements. Côté métier, l'historique des décisions est versionné et non modifiable (BNF-07).
 
+\section{Intégration et déploiement continus}\label{sec:cicd}
+
+Chaque \code{push} sur GitHub déclenche, par un webhook (exposé avec ngrok en local), une pipeline Jenkins décrite dans un \code{Jenkinsfile} versionné. Elle enchaîne : compilation Maven et tests unitaires (JUnit 5, Mockito) ; tests d'intégration avec Testcontainers (PostgreSQL, RabbitMQ) ; analyse SonarQube avec couverture JaCoCo, la pipeline s'arrêtant si le Quality Gate échoue ; construction des images Docker multi-étapes, étiquetées par version et par commit, puis envoi sur Docker Hub ; déploiement. Docker Compose sert au poste de développement ; Kubernetes (Minikube) sert au déploiement de démonstration, avec un \code{Deployment} et un \code{Service} par microservice, deux réplicas pour \code{api-gateway} et \code{segmentation-service}, et des sondes de vivacité et de disponibilité branchées sur Actuator (ADR-11, ADR-12).
+
 \section{Conclusion}
 
 Les exigences transverses sont traitées une seule fois, de façon homogène pour tous les services : un point d'entrée sécurisé, une configuration centralisée, des politiques de résilience explicites et une observabilité complète.
@@ -477,7 +510,7 @@ Les exigences transverses sont traitées une seule fois, de façon homogène pou
 
 \section{Introduction}
 
-Les neuf décisions principales sont résumées au format ADR : la décision, les options écartées et leurs conséquences, avec les besoins non fonctionnels qui les motivent.
+Les douze décisions principales sont résumées au format ADR : la décision, les options écartées et leurs conséquences, avec les besoins non fonctionnels qui les motivent.
 
 \section{Registre des décisions}
 
@@ -499,7 +532,10 @@ ADR-05 & Une base par service, MinIO pour les fichiers & Écartés : une base pa
 ADR-06 & Consul plutôt qu'Eureka & Découverte, health checks et configuration clé-valeur en un seul outil, utilisable depuis Python. Eureka, pensé pour Java, aurait demandé un Config Server en plus. Secrets hors de Consul. \emph{(BNF-09, BNF-11)} \\
 ADR-07 & Gateway et JWT signés en RS256 & Vérification locale par clé publique. Écartés : jetons opaques (appel à \code{auth-service} à chaque requête) et Keycloak (trop lourd). Un jeton révoqué reste valable jusqu'à expiration, d'où 15 minutes. \emph{(BNF-02)} \\
 ADR-08 & Supervision dès la conception & Prometheus, Grafana, Alertmanager, Zipkin et identifiant de corrélation pour localiser rapidement un incident. Quatre composants d'infrastructure en plus. \emph{(BNF-07, BNF-08)} \\
-ADR-09 & Docker Compose pour l'exécution & Démarrage en une commande, environnement identique pour l'équipe. Kubernetes, disproportionné pour une démonstration, reste possible avec les mêmes images. \emph{(BNF-12)} \\
+ADR-09 & Docker Compose pour le développement & Démarrage en une commande, environnement identique pour l'équipe. \emph{Révisé en v1.1 :} le déploiement de démonstration passe sur Kubernetes avec les mêmes images (ADR-12). \emph{(BNF-12)} \\
+ADR-10 & gRPC pour \code{segmentation} $\rightarrow$ \code{exam-image} & Appel Java vers Java qui transporte une image : Protobuf la transmet en octets, avec un contrat typé et du code généré. Écartés : REST/JSON (image en base64, environ 33~\% plus lourde, contrat moins strict) et gRPC aussi vers \code{ai-inference} (refusé pour conserver ADR-03 et BNF-11, et éviter gRPC entre Java et Python). Un contrat \code{image.proto} à maintenir ; le reste des échanges ne change pas. \emph{(BNF-03, BNF-11)} \\
+ADR-11 & Pipeline Jenkins avec SonarQube & Compilation, tests, Quality Gate SonarQube, images Docker et déploiement à chaque \code{push}. Écartés : GitHub Actions (non vu en cours) et un déploiement manuel (erreurs et oublis). Un serveur Jenkins et un SonarQube à faire tourner localement. \emph{(BNF-12)} \\
+ADR-12 & Kubernetes pour le déploiement & \code{Deployment} et \code{Service} par microservice, plusieurs réplicas et redémarrage automatique. Écarté : Docker Compose seul, qui ne gère ni la répartition ni l'auto-réparation. Kubernetes est limité au déploiement de démonstration (Minikube) ; le poste de développement reste sous Docker Compose. \emph{(BNF-04, BNF-12)} \\
 \end{longtable}}
 
 \section{Conclusion}
@@ -512,14 +548,14 @@ Chaque décision est reliée à au moins un besoin non fonctionnel et à un prin
 
 \section{Conclusion générale}
 
-L'architecture proposée répond aux exigences du sujet avec un nombre de services limité : les quatre services imposés, un service d'authentification et une infrastructure classique. Elle repose sur une base par service, REST lorsque la réponse est attendue immédiatement, RabbitMQ uniquement là où le découplage apporte un bénéfice réel, un service isolé pour l'inférence et une supervision prévue dès le départ. Chaque choix est relié à un besoin numéroté.
+L'architecture proposée répond aux exigences du sujet avec un nombre de services limité : les quatre services imposés, un service d'authentification et une infrastructure classique. Elle repose sur une base par service, REST lorsque la réponse est attendue immédiatement, gRPC pour le transfert d'image entre deux services Java, RabbitMQ uniquement là où le découplage apporte un bénéfice réel, un service isolé pour l'inférence et une supervision prévue dès le départ. Chaque choix est relié à un besoin numéroté.
 
 \section{Perspectives}
 
 \begin{itemize}
 \item \textbf{Sprint 2 :} détailler l'architecture --- processus BPMN, diagrammes UML, modèle de données, contrats d'API et d'événements~\cite{conception}.
 \item \textbf{Réalisation :} démarrer par l'infrastructure (\code{docker-compose.yml}), puis \code{auth-service} et la Gateway, dont dépendent tous les autres services.
-\item \textbf{Évolutions :} registre de modèles (MLflow), TLS entre services et déploiement Kubernetes avec les mêmes images.
+\item \textbf{Évolutions :} registre de modèles (MLflow), TLS entre services (y compris pour gRPC) et passage de Minikube à un cluster Kubernetes réel.
 \end{itemize}
 
 % =====================================================================
@@ -568,6 +604,20 @@ Membre & Contribution \\
 Abderrahman Ghazouani & besoins et acteurs, domaines et découpage, fiche \code{ai-inference}, diagramme d'architecture, décisions d'architecture, assemblage du dossier \\
 Hibatallah Hamrani & fiches \code{exam-image-service}, \code{mask-review-service} et \code{auth-service}, technologies et bases de données, stratégie de sécurité \\
 Mohammed Anas Latifi & fiche \code{segmentation-service}, matrice des communications, infrastructure (Gateway, Consul), résilience, supervision et traçage \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Répartition du développement (à partir du sprint 3).}\label{tab:repartition-dev}
+\begin{tabularx}{\linewidth}{@{}P{4cm}Y@{}}
+\toprule
+Membre & Services développés \\
+\midrule
+Abderrahman Ghazouani & \code{api-gateway}, \code{auth-service} ; squelette commun et pipeline Jenkins \\
+Hibatallah Hamrani & \code{exam-image-service} (dont le serveur gRPC), \code{mask-review-service} (dont \code{@Version}) \\
+Mohammed Anas Latifi & \code{segmentation-service} (client gRPC, Resilience4j), \code{ai-inference} \\
 \bottomrule
 \end{tabularx}
 \end{table}

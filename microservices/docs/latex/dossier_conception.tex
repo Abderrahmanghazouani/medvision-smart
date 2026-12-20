@@ -24,10 +24,23 @@
 \textbf{Ce dossier décrit chaque microservice assez précisément pour être développé sans ambiguïté :} ce qu'il fait (processus et cas d'utilisation), comment il se comporte (séquences), comment il est structuré (classes, tables, architecture interne) et ce qu'il expose aux autres (contrats d'API et d'événements).
 \end{encadre}
 
-Le sprint 1 a fixé l'architecture : cinq microservices, une base de données par service, REST pour les appels qui attendent une réponse et RabbitMQ pour deux événements métier~\cite{architecture}. Ce dossier en constitue la conception détaillée : trois processus BPMN, les cas d'utilisation globaux et par service, les diagrammes de classes, quatre diagrammes de séquence, le schéma des quatre bases, le catalogue des API REST, les contrats d'événements et l'architecture interne de chaque service. Une matrice de traçabilité relie enfin chaque besoin du sprint 1 aux éléments de conception qui le réalisent.
+Le sprint 1 a fixé l'architecture : cinq microservices, une base de données par service, REST pour les appels qui attendent une réponse, gRPC pour le transfert d'image entre \code{segmentation-service} et \code{exam-image-service}, et RabbitMQ pour deux événements métier~\cite{architecture}. Ce dossier en constitue la conception détaillée : trois processus BPMN, les cas d'utilisation globaux et par service, les diagrammes de classes, quatre diagrammes de séquence, le schéma des quatre bases, le catalogue des API REST, le contrat gRPC, les contrats d'événements et l'architecture interne de chaque service. Une matrice de traçabilité relie enfin chaque besoin du sprint 1 aux éléments de conception qui le réalisent.
 
 \medskip
-\noindent\textbf{Mots-clés :} BPMN, UML, cas d'utilisation, diagrammes de séquence, modèle de données, OpenAPI, RabbitMQ, Spring Boot, FastAPI.
+\noindent\textbf{Mots-clés :} BPMN, UML, cas d'utilisation, diagrammes de séquence, modèle de données, OpenAPI, gRPC, Protobuf, RabbitMQ, Spring Boot, FastAPI.
+
+\section*{Historique des révisions}
+\begin{table}[H]
+\centering\small
+\begin{tabularx}{\linewidth}{@{}P{2.4cm}Y@{}}
+\toprule
+Version & Modifications \\
+\midrule
+v1.0 (déc. 2026) & Version rendue du sprint 2. \\
+v1.1 (20 déc. 2026) & Contrat gRPC \code{image.proto} (chapitre~\ref{ch:grpc}, ADR-10 du dossier d'architecture) ; verrouillage optimiste \code{@Version} sur la revue ; paquetages \code{grpc} et \code{client} mis à jour ; intégration continue et Kubernetes dans les perspectives ; répartition du développement (annexe). \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \tableofcontents
 \listoffigures
@@ -54,7 +67,7 @@ Les processus sont dessinés en BPMN 2.0 avec bpmn.io, avec un couloir par acteu
 
 \section{Organisation du dossier}
 
-Le dossier suit le passage du fonctionnel au technique : processus métier (chapitre~\ref{ch:bpmn}), cas d'utilisation (chapitre~\ref{ch:uc}), modèle du domaine (chapitre~\ref{ch:classes}), scénarios dynamiques (chapitre~\ref{ch:seq}), modèle de données (chapitre~\ref{ch:donnees}), contrats d'API (chapitre~\ref{ch:api}) et d'événements (chapitre~\ref{ch:evt}), architecture interne (chapitre~\ref{ch:interne}), puis cohérence et traçabilité (chapitre~\ref{ch:trace}).
+Le dossier suit le passage du fonctionnel au technique : processus métier (chapitre~\ref{ch:bpmn}), cas d'utilisation (chapitre~\ref{ch:uc}), modèle du domaine (chapitre~\ref{ch:classes}), scénarios dynamiques (chapitre~\ref{ch:seq}), modèle de données (chapitre~\ref{ch:donnees}), contrats d'API (chapitre~\ref{ch:api}), contrat gRPC (chapitre~\ref{ch:grpc}) et contrats d'événements (chapitre~\ref{ch:evt}), architecture interne (chapitre~\ref{ch:interne}), puis cohérence et traçabilité (chapitre~\ref{ch:trace}).
 
 % =====================================================================
 \chapter{Processus métier}\label{ch:bpmn}
@@ -313,13 +326,13 @@ Les vérifications ont lieu avant tout enregistrement : une image refusée ne la
 
 \section{S3 -- Segmentation d'un examen}
 
-La séquence la plus riche, car elle mêle les deux types d'échanges. La première partie est synchrone : \code{segmentation-service} récupère l'image, puis appelle \code{ai-inference} à travers Resilience4j (délai de 10 s, deux nouvelles tentatives, circuit breaker). La seconde est asynchrone : une fois le masque enregistré, \code{segmentation.terminee} est distribué à deux files, l'une pour créer la revue, l'autre pour mettre à jour le statut de l'examen. Le radiologue reçoit sa réponse sans attendre ces deux traitements (figure~\ref{fig:seq-seg}).
+La séquence la plus riche, car elle mêle les deux types d'échanges. La première partie est synchrone : \code{segmentation-service} récupère l'image par l'appel gRPC \code{GetImage} (chapitre~\ref{ch:grpc}), puis appelle \code{ai-inference} à travers Resilience4j (délai de 10 s, deux nouvelles tentatives, circuit breaker). La seconde est asynchrone : une fois le masque enregistré, \code{segmentation.terminee} est distribué à deux files, l'une pour créer la revue, l'autre pour mettre à jour le statut de l'examen. Le radiologue reçoit sa réponse sans attendre ces deux traitements (figure~\ref{fig:seq-seg}).
 
 \section{S4 -- Revue et décision}
 
 S4 suit la même logique : la décision est enregistrée de manière synchrone, puis \code{masque.valide} déclenche en parallèle le calcul du Dice et le passage de l'examen à \code{VALIDE} (figure~\ref{fig:seq-review}).
 
-\figpleine{fig/seq_seg.pdf}{Séquence S3 -- segmentation : appels synchrones protégés par Resilience4j, puis publication de segmentation.terminee.}{fig:seq-seg}
+\figpleine{fig/seq_seg.pdf}{Séquence S3 -- segmentation : appels synchrones protégés par Resilience4j, puis publication de segmentation.terminee. Depuis la v1.1, la récupération de l'image passe par gRPC (GetImage) et non plus par GET /image.}{fig:seq-seg}
 \figpleine{fig/seq_review.pdf}{Séquence S4 -- revue, décision et publication de masque.valide.}{fig:seq-review}
 
 \section{Conclusion}
@@ -365,6 +378,8 @@ Bases consommatrices & \code{evenement\_traite.event\_id} en clé primaire : un 
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\textbf{Accès concurrents.} Deux radiologues peuvent ouvrir la même revue. Pour qu'aucune décision n'en écrase une autre, l'entité \code{Revue} porte un champ \code{verrou} annoté \code{@Version} (colonne \code{revue.verrou}, entier, migration Flyway). Hibernate ajoute \code{WHERE verrou = ?} à chaque mise à jour et incrémente la valeur : si un autre radiologue a modifié la revue entre-temps, la mise à jour ne touche aucune ligne, une \code{OptimisticLockException} est levée et l'API répond \code{409 Conflict}. Le radiologue recharge alors la revue. Ce verrou technique est distinct du numéro de version métier des décisions (\code{decision.version}).
 
 \section{Conclusion}
 
@@ -490,6 +505,75 @@ L'appel central du scénario est le lancement d'une segmentation. La requête et
 Les cinq contrats appliquent les mêmes conventions de version, de format, de pagination et d'erreurs. Ils servent de point de départ aux développements parallèles du sprint suivant.
 
 % =====================================================================
+\chapter{Contrat gRPC}\label{ch:grpc}
+% =====================================================================
+
+\section{Introduction}
+
+Un seul appel interne passe par gRPC : \code{segmentation-service} récupère l'image d'un examen auprès d'\code{exam-image-service} (ADR-10 du dossier d'architecture~\cite{architecture}). Les deux services sont en Java ; l'image circule en octets dans un message Protobuf, avec un contrat typé dont le code est généré. Tous les autres appels restent en REST, y compris celui vers \code{ai-inference}.
+
+\section{Fichier image.proto}
+
+Le fichier est placé dans un module Maven partagé, \code{medvision-proto}, dont dépendent les deux services ; le plugin \code{protobuf-maven-plugin} génère les classes Java et le stub à la compilation.
+
+\begin{lstlisting}
+syntax = "proto3";
+package medvision.image.v1;
+option java_multiple_files = true;
+option java_package = "ma.medvision.proto.image.v1";
+
+service ImageService {
+  // Renvoie l'image d'un examen et ses informations utiles
+  rpc GetImage (GetImageRequest) returns (GetImageResponse);
+}
+
+message GetImageRequest {
+  string exam_id = 1;          // UUID de l'examen
+}
+
+message GetImageResponse {
+  string exam_id = 1;
+  string jeu_donnees = 2;      // BUSI ou KVASIR_SEG
+  string content_type = 3;     // image/png ou image/jpeg
+  bytes  image = 4;            // contenu de l'image
+  int32  largeur = 5;
+  int32  hauteur = 6;
+}
+\end{lstlisting}
+
+\section{Serveur et client}
+
+\begin{itemize}
+\item \textbf{Serveur (\code{exam-image-service}) :} une classe \code{ImageGrpcService} annotée \code{@GrpcService} (grpc-spring-boot-starter) hérite du code généré, lit l'image dans MinIO et la renvoie ; le serveur écoute sur le port 9090 et s'enregistre dans Consul avec ce port en métadonnée.
+\item \textbf{Client (\code{segmentation-service}) :} un stub bloquant injecté par \code{@GrpcClient("exam-image-service")} ; l'adresse est résolue par Consul. Chaque appel porte une deadline de 3 s et passe par Resilience4j (deux nouvelles tentatives).
+\item \textbf{Sécurité :} le JWT reçu par \code{segmentation-service} est transmis dans les métadonnées gRPC (\code{authorization}) et vérifié par un intercepteur côté serveur.
+\end{itemize}
+
+\section{Codes d'erreur}
+
+\begin{table}[H]
+\centering\small
+\caption{Codes gRPC renvoyés par GetImage.}\label{tab:grpc-codes}
+\begin{tabularx}{\linewidth}{@{}P{4cm}YP{3.2cm}@{}}
+\toprule
+Code gRPC & Situation & Réaction du client \\
+\midrule
+\code{OK} & image trouvée & poursuite de la segmentation \\
+\code{INVALID\_ARGUMENT} & \code{exam\_id} n'est pas un UUID & 400 au radiologue \\
+\code{NOT\_FOUND} & examen ou image inexistant & 404 au radiologue \\
+\code{UNAUTHENTICATED} & jeton absent ou invalide & 401 \\
+\code{UNAVAILABLE}, \code{DEADLINE\_EXCEEDED} & service arrêté ou trop lent & nouvelle tentative, puis tâche \code{ECHEC} et 503 \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+L'endpoint REST \code{GET /api/v1/exams/\{id\}/image} est conservé : il sert à l'affichage de l'image dans l'application Angular, à travers la Gateway.
+
+\section{Conclusion}
+
+Le contrat gRPC couvre un seul échange, celui qui transporte le plus de données entre deux services Java. Il apporte un contrat strict et un transfert binaire sans changer le reste de l'architecture.
+
+% =====================================================================
 \chapter{Contrats d'événements}\label{ch:evt}
 % =====================================================================
 
@@ -612,7 +696,7 @@ Les quatre services Spring Boot partagent la même organisation en couches, ce q
 \item \textbf{config :} sécurité, files RabbitMQ et clients.
 \end{itemize}
 
-Selon le service, trois paquetages s'ajoutent : \textbf{client} pour les appels OpenFeign protégés par Resilience4j, \textbf{messaging} pour publier et consommer les événements, et \textbf{storage} pour lire et écrire dans MinIO.
+Selon le service, quatre paquetages s'ajoutent : \textbf{client} pour les appels sortants protégés par Resilience4j (OpenFeign vers \code{ai-inference}, stub gRPC vers \code{exam-image-service}), \textbf{grpc} pour le serveur gRPC d'\code{exam-image-service}, \textbf{messaging} pour publier et consommer les événements, et \textbf{storage} pour lire et écrire dans MinIO.
 
 \begin{figure}[H]
 \centering
@@ -717,9 +801,10 @@ Chaque service est désormais décrit assez précisément pour être développé
 \section{Perspectives}
 
 \begin{itemize}
-\item \textbf{Infrastructure d'abord :} \code{docker-compose.yml} avec PostgreSQL, MinIO, RabbitMQ et Consul.
+\item \textbf{Infrastructure d'abord :} \code{docker-compose.yml} avec PostgreSQL, MinIO, RabbitMQ et Consul, et le module partagé \code{medvision-proto}.
 \item \textbf{Socle de sécurité :} \code{auth-service} et la Gateway, dont dépendent tous les autres services.
-\item \textbf{Services métier en parallèle :} chacun à partir des contrats OpenAPI du chapitre~\ref{ch:api}, avec des tests de contrat pour les événements.
+\item \textbf{Services métier en parallèle :} chacun à partir des contrats OpenAPI du chapitre~\ref{ch:api} et du contrat gRPC du chapitre~\ref{ch:grpc}, avec des tests de contrat pour les événements.
+\item \textbf{Livraison :} pipeline Jenkins (tests, SonarQube, images Docker) dès le premier service, puis déploiement Kubernetes de démonstration (ADR-11 et ADR-12 du dossier d'architecture).
 \end{itemize}
 
 % =====================================================================
@@ -749,6 +834,7 @@ Diagrammes de classes par microservice & T2.7, T2.8 & \ref{ch:classes} \\
 Diagrammes de séquence & T2.9, T2.10 & \ref{ch:seq} \\
 Modèle de données de chaque microservice & T2.11 & \ref{ch:donnees} \\
 Catalogue des API REST & T2.12 & \ref{ch:api} \\
+Contrat gRPC (v1.1) & T2.12 & \ref{ch:grpc} \\
 Catalogue des événements métier & T2.13 & \ref{ch:evt} \\
 Architecture interne de chaque microservice & T2.14 & \ref{ch:interne} \\
 Vérification de la cohérence & T2.15 & \ref{ch:trace} \\
@@ -768,6 +854,20 @@ Membre & Contribution \\
 Abderrahman Ghazouani & processus BPMN P1 à P3 (T2.1 à T2.3), diagramme global des cas d'utilisation (T2.4), conception d'\code{ai-inference} (cas d'utilisation, classes, API, architecture interne), vérification de la cohérence (T2.15), assemblage du dossier \\
 Hibatallah Hamrani & conception d'\code{auth-service}, d'\code{exam-image-service} et de \code{mask-review-service} : cas d'utilisation et fiches UC-01, UC-03, UC-04, classes, API et architecture interne ; schémas des quatre bases (T2.11) ; séquences S1 et S2 \\
 Mohammed Anas Latifi & conception de \code{segmentation-service} : cas d'utilisation et fiche UC-02, classes, API et architecture interne ; séquences S3 et S4 (T2.9, T2.10) ; catalogue des événements et topologie RabbitMQ (T2.13) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]
+\centering\small
+\caption{Répartition du développement (à partir du sprint 3).}\label{tab:repartition-dev}
+\begin{tabularx}{\linewidth}{@{}P{4cm}Y@{}}
+\toprule
+Membre & Services développés \\
+\midrule
+Abderrahman Ghazouani & \code{api-gateway}, \code{auth-service} ; squelette commun, module \code{medvision-proto} et pipeline Jenkins \\
+Hibatallah Hamrani & \code{exam-image-service} (dont le serveur gRPC), \code{mask-review-service} (dont \code{@Version}) \\
+Mohammed Anas Latifi & \code{segmentation-service} (client gRPC, Resilience4j), \code{ai-inference} \\
 \bottomrule
 \end{tabularx}
 \end{table}
