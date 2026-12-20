@@ -1,0 +1,4 @@
+CREATE DATABASE auth_db;
+CREATE DATABASE exam_db;
+CREATE DATABASE segmentation_db;
+CREATE DATABASE review_db;

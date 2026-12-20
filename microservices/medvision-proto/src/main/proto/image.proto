@@ -1,0 +1,29 @@
+// Contrat gRPC entre segmentation-service (client) et exam-image-service (serveur).
+// Voir ADR-10 (dossier d'architecture) et chapitre « Contrat gRPC » (dossier de conception).
+syntax = "proto3";
+
+package medvision.image.v1;
+
+option java_multiple_files = true;                    // une classe Java par message
+option java_package = "ma.medvision.proto.image.v1";  // paquetage Java du code généré
+
+// Le service : une seule méthode, appel « unaire » (1 requête -> 1 réponse)
+service ImageService {
+  // Renvoie l'image d'un examen et ses informations utiles
+  rpc GetImage (GetImageRequest) returns (GetImageResponse);
+}
+
+// Ce qu'envoie segmentation-service
+message GetImageRequest {
+  string exam_id = 1;          // UUID de l'examen
+}
+
+// Ce que renvoie exam-image-service
+message GetImageResponse {
+  string exam_id = 1;
+  string jeu_donnees = 2;      // BUSI ou KVASIR_SEG
+  string content_type = 3;     // image/png ou image/jpeg
+  bytes  image = 4;            // contenu de l'image, en octets
+  int32  largeur = 5;
+  int32  hauteur = 6;
+}

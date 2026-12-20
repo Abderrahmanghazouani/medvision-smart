@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  POM PARENT de MedVision Smart.
+  Il fixe UNE SEULE FOIS les versions pour tous les services Java.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- On hérite de Spring Boot : il gère déjà les versions de Spring, Jackson, JUnit, PostgreSQL... -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.3.5</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>ma.medvision</groupId>
+    <artifactId>medvision-parent</artifactId>
+    <version>0.1.0-SNAPSHOT</version>
+    <packaging>pom</packaging>   <!-- "pom" = ce projet ne produit pas de code, il regroupe les modules -->
+    <name>MedVision Smart - parent</name>
+
+    <!-- La liste des projets construits ensemble. Les services seront ajoutés à l'étape 2.3. -->
+    <modules>
+        <module>medvision-proto</module>
+    </modules>
+
+    <!-- Les versions communes, à un seul endroit -->
+    <properties>
+        <java.version>17</java.version>
+        <spring-cloud.version>2023.0.3</spring-cloud.version>
+        <grpc.version>1.65.1</grpc.version>
+        <protobuf.version>3.25.5</protobuf.version>
+        <grpc-spring-boot.version>3.1.0.RELEASE</grpc-spring-boot.version>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+    <!-- dependencyManagement = on fixe les versions, mais on n'ajoute rien :
+         chaque service déclare ensuite ce dont il a besoin, SANS écrire de version. -->
+    <dependencyManagement>
+        <dependencies>
+            <!-- Spring Cloud : Gateway, Consul, OpenFeign... -->
+            <dependency>
+                <groupId>org.springframework.cloud</groupId>
+                <artifactId>spring-cloud-dependencies</artifactId>
+                <version>${spring-cloud.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- gRPC Java -->
+            <dependency>
+                <groupId>io.grpc</groupId>
+                <artifactId>grpc-bom</artifactId>
+                <version>${grpc.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
+            <!-- Intégration gRPC + Spring Boot (@GrpcService, @GrpcClient) -->
+            <dependency>
+                <groupId>net.devh</groupId>
+                <artifactId>grpc-server-spring-boot-starter</artifactId>
+                <version>${grpc-spring-boot.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>net.devh</groupId>
+                <artifactId>grpc-client-spring-boot-starter</artifactId>
+                <version>${grpc-spring-boot.version}</version>
+            </dependency>
+            <!-- Notre propre contrat gRPC, utilisé par exam-image et segmentation -->
+            <dependency>
+                <groupId>ma.medvision</groupId>
+                <artifactId>medvision-proto</artifactId>
+                <version>${project.version}</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
+</project>

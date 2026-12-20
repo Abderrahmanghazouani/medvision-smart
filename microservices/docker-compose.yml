@@ -1,0 +1,59 @@
+services:
+
+  consul:
+    image: hashicorp/consul:1.18
+    container_name: medvision-consul
+    command: agent -dev -client=0.0.0.0
+    ports:
+      - "8500:8500"
+    networks: [medvision-net]
+
+  rabbitmq:
+    image: rabbitmq:3.13-management
+    container_name: medvision-rabbitmq
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    networks: [medvision-net]
+
+  postgres:
+    image: postgres:16
+    container_name: medvision-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
+      interval: 10s
+      retries: 5
+    networks: [medvision-net]
+
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: medvision-minio
+    user: "0:0"
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD}
+    ports:
+      - "9100:9000"
+      - "9101:9001"
+    volumes:
+      - miniodata:/data
+    networks: [ medvision-net ]
+
+networks:
+  medvision-net:
+
+volumes:
+  pgdata:
+  miniodata:
