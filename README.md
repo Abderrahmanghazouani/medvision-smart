@@ -163,7 +163,7 @@ Sur Kvasir-SEG, SegFormer est **meilleur que tous les autres** : Wilcoxon corrig
 
 ```bash
 git clone https://github.com/Abderrahmanghazouani/medvision-smart.git
-cd medvision-smart
+cd medvision-smart/deep-learning
 python -m venv .venv
 # Windows : .venv\Scripts\activate   |   Linux / macOS : source .venv/bin/activate
 
@@ -217,25 +217,38 @@ Puis `05_ablations.ipynb` : évaluation des nouveaux réseaux sur le test (mesur
 
 ## 8. Structure du dépôt
 
+Le dépôt est séparé en deux parties : `deep-learning/` (partie IA, terminée) et `microservices/` (plateforme).
+
 ```
 medvision-smart/
-├── 01_exploration.ipynb          BUSI : exploration, nettoyage, découpage sans fuite
-├── 01_exploration_kvasir.ipynb   Kvasir-SEG : idem
-├── 02_baselines.ipynb            Otsu et CNN simple
-├── 03_unet_unetpp.ipynb          U-Net et U-Net++ (étape 1)
-├── 04_evaluation.ipynb           évaluation finale (v2) : test, 5 graines, statistiques, erreurs, coûts
-├── 04_evaluation_etape1.ipynb    archive de l'étape 1 (une graine, BUSI)
-├── 05_ablations.ipynb            expériences complémentaires : pré-entraînement, volume de données, attention
-├── models.py                     les 6 réseaux + ResNet34 sans saut (ablation) + complexité
-├── train.py                      entraînement d'un modèle
-├── run_all.py                    toutes les expériences (reprise automatique)
-├── ablations.py                  expériences complémentaires (reprise automatique)
-├── utils.py                      lecture des données, métriques communes
-├── splits.csv / splits_kvasir.csv  découpages officiels (ne jamais les refaire)
-├── requirements.txt
-├── rapport/                      rapport technique LaTeX (source, PDF, figures)
-└── outputs/                      figures et tableaux
+├── README.md
+├── Licence.txt
+├── deep-learning/                    PARTIE 1 : Deep Learning
+│   ├── 01_exploration.ipynb          BUSI : exploration, nettoyage, découpage sans fuite
+│   ├── 01_exploration_kvasir.ipynb   Kvasir-SEG : idem
+│   ├── 02_baselines.ipynb            Otsu et CNN simple
+│   ├── 03_unet_unetpp.ipynb          U-Net et U-Net++ (étape 1)
+│   ├── 04_evaluation.ipynb           évaluation finale (v2) : test, 5 graines, statistiques, erreurs, coûts
+│   ├── 04_evaluation_etape1.ipynb    archive de l'étape 1 (une graine, BUSI)
+│   ├── 05_ablations.ipynb            expériences complémentaires : pré-entraînement, volume, attention
+│   ├── models.py                     les 6 réseaux + complexité
+│   ├── train.py / run_all.py         entraînement d'un modèle / de toutes les expériences
+│   ├── ablations.py                  expériences complémentaires
+│   ├── ic_groupes.py                 intervalles de confiance par bootstrap sur les groupes
+│   ├── utils.py                      lecture des données, métriques communes
+│   ├── splits.csv / splits_kvasir.csv  découpages officiels (ne jamais les refaire)
+│   ├── requirements.txt
+│   ├── rapport/                      rapport technique LaTeX (source, PDF, figures)
+│   ├── article/ieee/                 article IEEE de la partie DL
+│   ├── outputs/                      figures et tableaux
+│   └── runs*/                        journaux d'entraînement (poids : Release GitHub)
+├── microservices/                    PARTIE 2 : plateforme microservices
+│   ├── README.md
+│   └── docs/                         sprint 1 (architecture) et sprint 2 (conception)
+└── article/softwarex/                article du projet final
 ```
+
+Toutes les commandes des sections 6 et 7 se lancent depuis le dossier `deep-learning/` (`cd deep-learning`).
 
 ## 9. Limites
 
