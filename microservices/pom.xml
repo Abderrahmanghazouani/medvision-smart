@@ -27,6 +27,7 @@
         <module>medvision-proto</module>
         <module>auth-service</module>
         <module>api-gateway</module>
+        <module>exam-image-service</module>
     </modules>
 
     <!-- Les versions communes, à un seul endroit -->

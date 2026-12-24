@@ -1,0 +1,7 @@
+# Pendant les tests : pas de Consul (la base vient de Testcontainers)
+spring:
+  cloud:
+    consul:
+      enabled: false
+      discovery:
+        enabled: false

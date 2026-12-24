@@ -1,0 +1,29 @@
+# exam-image-service : port 8082 (auth-service = 8081, Gateway = 8080)
+server:
+  port: 8082
+
+spring:
+  application:
+    name: exam-image-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/exam_db
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate      # Hibernate VÉRIFIE le schéma ; c'est Flyway qui le crée
+  cloud:
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        hostname: host.docker.internal
+        health-check-path: /actuator/health
+        health-check-interval: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
