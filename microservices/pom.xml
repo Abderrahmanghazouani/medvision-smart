@@ -25,6 +25,7 @@
     <!-- La liste des projets construits ensemble. Les services seront ajoutés à l'étape 2.3. -->
     <modules>
         <module>medvision-proto</module>
+        <module>auth-service</module>
     </modules>
 
     <!-- Les versions communes, à un seul endroit -->
