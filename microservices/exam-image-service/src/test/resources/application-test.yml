@@ -1,7 +1,15 @@
-# Pendant les tests : pas de Consul (la base vient de Testcontainers)
+# Pendant les tests : pas de Consul (PostgreSQL et MinIO viennent de Testcontainers)
 spring:
   cloud:
     consul:
       enabled: false
       discovery:
         enabled: false
+
+medvision:
+  televersement:
+    taille-max-octets: 50000     # limite réduite à 50 Ko pour tester le 413 sans créer un fichier de 10 Mo
+  minio:
+    # Non utilisé par les tests rapides (stockage en mémoire), mais les ${...} doivent avoir une valeur
+    access-key: test
+    secret-key: test-test

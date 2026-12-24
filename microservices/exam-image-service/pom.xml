@@ -16,6 +16,11 @@
     <name>exam-image-service</name>
     <description>Examens et images : téléversement, stockage MinIO, serveur gRPC GetImage</description>
 
+    <properties>
+        <!-- Client Java de MinIO : Spring Boot ne gère pas sa version, on la fixe ici -->
+        <minio.version>8.5.12</minio.version>
+    </properties>
+
     <!-- Aucune version ici : c'est le parent qui les donne -->
     <dependencies>
         <dependency>   <!-- API REST -->
@@ -47,6 +52,11 @@
             <groupId>org.flywaydb</groupId>
             <artifactId>flyway-database-postgresql</artifactId>
         </dependency>
+        <dependency>   <!-- client MinIO (stockage des images, compatible S3) -->
+            <groupId>io.minio</groupId>
+            <artifactId>minio</artifactId>
+            <version>${minio.version}</version>
+        </dependency>
         <dependency>   <!-- inscription dans Consul -->
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-consul-discovery</artifactId>
@@ -71,6 +81,11 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>   <!-- un vrai MinIO dans Docker pendant les tests -->
+            <groupId>org.testcontainers</groupId>
+            <artifactId>minio</artifactId>
             <scope>test</scope>
         </dependency>
     </dependencies>

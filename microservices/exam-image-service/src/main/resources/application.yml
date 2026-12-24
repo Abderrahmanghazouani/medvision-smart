@@ -9,6 +9,12 @@ spring:
     url: jdbc:postgresql://localhost:5432/exam_db
     username: ${DB_USER}
     password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      # Le conteneur accepte un peu plus que 10 Mo : c'est NOTRE code qui renvoie 413 au-delà de 10 Mo,
+      # avec un message clair (voir ValidateurTeleversement)
+      max-file-size: 12MB
+      max-request-size: 13MB
   jpa:
     open-in-view: false
     hibernate:
@@ -27,3 +33,13 @@ management:
     web:
       exposure:
         include: health,info
+
+# Réglages propres à MedVision
+medvision:
+  minio:
+    endpoint: http://localhost:9100       # docker-compose publie MinIO sur 9100
+    access-key: ${MINIO_USER}
+    secret-key: ${MINIO_PASSWORD}
+    bucket-images: images
+  televersement:
+    taille-max-octets: 10485760           # 10 Mo (UC-01, variante 2b)

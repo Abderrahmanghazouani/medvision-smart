@@ -1,0 +1,3 @@
+-- Numéro lisible de l'examen : EX-2026-000001, EX-2026-000002...
+-- Une séquence PostgreSQL garantit qu'il n'y a jamais deux fois le même numéro, même en parallèle.
+CREATE SEQUENCE examen_reference_seq START 1;
