@@ -13,3 +13,9 @@ medvision:
     # Non utilisé par les tests rapides (stockage en mémoire), mais les ${...} doivent avoir une valeur
     access-key: test
     secret-key: test-test
+
+grpc:
+  server:
+    port: -1                 # pas de port réseau gRPC pendant les tests (ImageGrpcServiceTest ouvre un serveur en mémoire)
+
+spring.rabbitmq.listener.simple.retry.initial-interval: 100ms   # tests plus rapides

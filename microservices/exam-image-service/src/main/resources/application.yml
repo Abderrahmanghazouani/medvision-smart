@@ -19,6 +19,21 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate      # Hibernate VÉRIFIE le schéma ; c'est Flyway qui le crée
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    listener:
+      simple:
+        # Accusé de réception APRÈS un traitement réussi (mode AUTO de Spring = ack si pas d'exception)
+        acknowledge-mode: auto
+        default-requeue-rejected: false   # après les essais : vers la DLQ, jamais remis en file (pas de boucle)
+        retry:
+          enabled: true
+          max-attempts: 4                 # 1 essai + 3 nouvelles tentatives (dossier de conception)
+          initial-interval: 1s
+          multiplier: 2                   # 1 s, 2 s, 4 s
   cloud:
     consul:
       host: localhost
@@ -27,6 +42,13 @@ spring:
         hostname: host.docker.internal
         health-check-path: /actuator/health
         health-check-interval: 10s
+        metadata:
+          gRPC_port: ${grpc.server.port}  # segmentation-service trouve ainsi le port gRPC via Consul
+
+# Serveur gRPC (GetImage) pour segmentation-service
+grpc:
+  server:
+    port: 9090
 
 management:
   endpoints:

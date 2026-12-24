@@ -57,6 +57,18 @@
             <artifactId>minio</artifactId>
             <version>${minio.version}</version>
         </dependency>
+        <dependency>   <!-- notre contrat gRPC partagé (image.proto) : classes générées -->
+            <groupId>ma.medvision</groupId>
+            <artifactId>medvision-proto</artifactId>
+        </dependency>
+        <dependency>   <!-- serveur gRPC dans Spring Boot (@GrpcService), port 9090 -->
+            <groupId>net.devh</groupId>
+            <artifactId>grpc-server-spring-boot-starter</artifactId>
+        </dependency>
+        <dependency>   <!-- RabbitMQ : consommateurs des événements segmentation.terminee et masque.valide -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-amqp</artifactId>
+        </dependency>
         <dependency>   <!-- inscription dans Consul -->
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-consul-discovery</artifactId>
@@ -81,6 +93,21 @@
         <dependency>
             <groupId>org.testcontainers</groupId>
             <artifactId>postgresql</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>   <!-- un vrai RabbitMQ dans Docker pendant les tests -->
+            <groupId>org.testcontainers</groupId>
+            <artifactId>rabbitmq</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>   <!-- appeler le serveur gRPC en mémoire, sans réseau -->
+            <groupId>io.grpc</groupId>
+            <artifactId>grpc-inprocess</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>   <!-- attendre qu'un traitement asynchrone soit fini -->
+            <groupId>org.awaitility</groupId>
+            <artifactId>awaitility</artifactId>
             <scope>test</scope>
         </dependency>
         <dependency>   <!-- un vrai MinIO dans Docker pendant les tests -->
