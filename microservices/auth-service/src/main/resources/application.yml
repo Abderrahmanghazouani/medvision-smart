@@ -26,3 +26,15 @@ management:
     web:
       exposure:
         include: health,info
+
+# Paramètres propres à MedVision
+medvision:
+  security:
+    issuer: medvision-auth
+    access-token-validity: 15m        # durée du JWT d'accès
+    refresh-token-validity: 7d        # durée du jeton de rafraîchissement
+    max-echecs: 5                     # échecs avant blocage
+    duree-blocage: 15m
+  admin:                              # premier administrateur (créé s'il n'en existe aucun)
+    email: ${ADMIN_EMAIL:}
+    mot-de-passe: ${ADMIN_PASSWORD:}
