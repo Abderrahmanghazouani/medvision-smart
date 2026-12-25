@@ -1,0 +1,35 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        hostname: localhost
+        health-check-url: http://host.docker.internal:8080/actuator/health
+        health-check-interval: 10s
+    gateway:
+      routes:
+        - id: auth-service
+          uri: lb://auth-service
+          predicates:
+            - Path=/api/v1/auth/**,/api/v1/users/**
+        - id: test-auth
+          uri: lb://auth-service
+          predicates:
+            - Path=/test/auth/**
+          filters:
+            - StripPrefix=2
+
+management:
+  endpoint:
+    gateway:
+      enabled: true                      # active l'endpoint d'administration de la Gateway
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway     # et le rend visible sur le web

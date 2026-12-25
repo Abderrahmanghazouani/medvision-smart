@@ -17,8 +17,8 @@ spring:
       host: localhost
       port: 8500
       discovery:
-        hostname: host.docker.internal
-        health-check-path: /actuator/health
+        hostname: localhost
+        health-check-url: http://host.docker.internal:8081/actuator/health
         health-check-interval: 10s
 
 management:

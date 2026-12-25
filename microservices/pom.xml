@@ -26,6 +26,7 @@
     <modules>
         <module>medvision-proto</module>
         <module>auth-service</module>
+        <module>api-gateway</module>
     </modules>
 
     <!-- Les versions communes, à un seul endroit -->
