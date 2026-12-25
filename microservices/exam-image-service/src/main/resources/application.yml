@@ -39,8 +39,9 @@ spring:
       host: localhost
       port: 8500
       discovery:
-        hostname: host.docker.internal
-        health-check-path: /actuator/health
+        hostname: localhost
+        # Sur Windows, Consul (dans Docker) joint le service par host.docker.internal
+        health-check-url: http://host.docker.internal:8082/actuator/health
         health-check-interval: 10s
         metadata:
           gRPC_port: ${grpc.server.port}  # segmentation-service trouve ainsi le port gRPC via Consul
