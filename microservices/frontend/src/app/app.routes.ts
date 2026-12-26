@@ -30,7 +30,29 @@ export const routes: Routes = [
         data: { breadcrumb: 'Tableau de bord' },
         loadComponent: () => import('./features/dashboard/dashboard').then((m) => m.DashboardComponent),
       },
-      aVenir('examens', 'Examens', 'exam-image-service'),
+      {
+        path: 'examens',
+        data: { breadcrumb: 'Examens' },
+        children: [
+          {
+            path: '',
+            title: 'Examens · MedVision Smart',
+            loadComponent: () => import('./features/examens/examens').then((m) => m.ExamensComponent),
+          },
+          {
+            path: 'nouveau',
+            title: 'Téléverser un examen · MedVision Smart',
+            data: { breadcrumb: 'Téléverser' },
+            loadComponent: () => import('./features/examens/televersement').then((m) => m.TeleversementComponent),
+          },
+          {
+            path: ':id',
+            title: 'Examen · MedVision Smart',
+            data: { breadcrumb: 'Détail' },
+            loadComponent: () => import('./features/examens/examen-detail').then((m) => m.ExamenDetailComponent),
+          },
+        ],
+      },
       aVenir('segmentation', 'Segmentation', 'segmentation-service'),
       aVenir('revue', 'Revue', 'mask-review-service'),
       aVenir('historique', 'Historique', 'segmentation-service'),

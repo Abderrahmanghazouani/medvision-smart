@@ -1,0 +1,94 @@
+<div class="page">
+  <app-page-header titre="Examens" description="Images d'échographie mammaire (BUSI) et de coloscopie (Kvasir-SEG) téléversées sur la plateforme.">
+    <a class="btn btn--primary" routerLink="nouveau"><svg lucideImagePlus aria-hidden="true"></svg> Téléverser un examen</a>
+  </app-page-header>
+
+  <div class="filtres" role="search" aria-label="Filtrer les examens">
+    <div class="field">
+      <label class="field__label" for="filtre-jeu">Jeu de données</label>
+      <select id="filtre-jeu" class="select" [value]="filtres().jeuDonnees ?? ''" (change)="filtrerJeu($any($event.target).value)">
+        <option value="">Tous</option>
+        @for (j of jeux; track j.valeur) { <option [value]="j.valeur">{{ j.libelle }} — {{ j.description }}</option> }
+      </select>
+    </div>
+    <div class="field">
+      <label class="field__label" for="filtre-statut">Statut</label>
+      <select id="filtre-statut" class="select" [value]="filtres().statut ?? ''" (change)="filtrerStatut($any($event.target).value)">
+        <option value="">Tous</option>
+        @for (s of statuts; track s.valeur) { <option [value]="s.valeur">{{ s.libelle }}</option> }
+      </select>
+    </div>
+    @if (filtreActif()) {
+      <button type="button" class="btn btn--ghost btn--sm filtres__reset" (click)="reinitialiser()">Réinitialiser</button>
+    }
+  </div>
+
+  @if (erreur(); as e) {
+    <app-alert type="erreur" [titre]="e.title">
+      {{ e.detail }}
+      <button type="button" class="btn btn--secondary btn--sm reessayer" (click)="charger()">Réessayer</button>
+    </app-alert>
+  }
+
+  <section class="card">
+    <div class="table-wrapper">
+      <table class="table">
+        <caption class="sr-only">Liste des examens</caption>
+        <thead>
+          <tr>
+            <th scope="col">Référence</th>
+            <th scope="col">Jeu de données</th>
+            <th scope="col">Modalité</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Téléversé le</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (chargement() && !resultat()) {
+            @for (i of squelette; track i) {
+              <tr><td colspan="5"><div class="skeleton ligne-squelette"></div></td></tr>
+            }
+          } @else {
+            @for (e of resultat()?.content ?? []; track e.examId) {
+              <tr class="ligne-cliquable" (click)="router.navigate(['/examens', e.examId])">
+                <td><a [routerLink]="['/examens', e.examId]" class="reference" (click)="$event.stopPropagation()">{{ e.reference }}</a></td>
+                <td>{{ libelleJeu(e.jeuDonnees) }}</td>
+                <td class="text-muted">{{ libellesModalite[e.modalite] }}</td>
+                <td><app-badge [ton]="statut(e.statut).ton">{{ statut(e.statut).libelle }}</app-badge></td>
+                <td class="text-muted">{{ e.dateCreation | date: 'short' }}</td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5">
+                @if (filtreActif()) {
+                  <app-empty-state titre="Aucun examen ne correspond" message="Modifiez ou réinitialisez les filtres.">
+                    <svg icon lucideImages aria-hidden="true"></svg>
+                  </app-empty-state>
+                } @else {
+                  <app-empty-state titre="Aucun examen pour l'instant" message="Téléversez une première image BUSI ou Kvasir-SEG pour lancer une segmentation.">
+                    <svg icon lucideImages aria-hidden="true"></svg>
+                    <a class="btn btn--primary" routerLink="nouveau">Téléverser un examen</a>
+                  </app-empty-state>
+                }
+              </td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (resultat(); as r) {
+      @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Pagination des examens">
+          <span class="text-muted">{{ r.totalElements }} examens</span>
+          <div class="pagination__boutons">
+            <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() === 0 || chargement()"
+                    (click)="charger(page() - 1)" aria-label="Page précédente"><svg lucideChevronLeft aria-hidden="true"></svg></button>
+            <span>Page {{ page() + 1 }} / {{ totalPages() }}</span>
+            <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() + 1 >= totalPages() || chargement()"
+                    (click)="charger(page() + 1)" aria-label="Page suivante"><svg lucideChevronRight aria-hidden="true"></svg></button>
+          </div>
+        </nav>
+      }
+    }
+  </section>
+</div>

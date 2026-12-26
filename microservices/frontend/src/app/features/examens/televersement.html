@@ -1,0 +1,103 @@
+<div class="page page--etroite">
+  <app-page-header titre="Téléverser un examen" description="Une image d'échographie mammaire (BUSI) ou de coloscopie (Kvasir-SEG), au format PNG ou JPEG, 10 Mo maximum." />
+
+  @if (erreur(); as e) {
+    <app-alert type="erreur" [titre]="e.title">{{ e.detail }}</app-alert>
+  }
+
+  <form [formGroup]="formulaire" (ngSubmit)="televerser()" class="stack" novalidate>
+    <!-- 1. Image -->
+    <section class="card card__body stack">
+      <h2 class="card__title">Image</h2>
+      @if (apercu(); as url) {
+        <div class="fichier">
+          <img [src]="url" alt="Aperçu de l'image sélectionnée" class="fichier__apercu" />
+          <div class="fichier__infos">
+            <span class="fichier__nom">{{ fichier()?.name }}</span>
+            <span class="text-muted">{{ taille(fichier()?.size ?? 0) }} · {{ fichier()?.type === 'image/png' ? 'PNG' : 'JPEG' }}</span>
+            <div class="fichier__actions">
+              <label class="btn btn--secondary btn--sm" for="choix-image">Changer</label>
+              <button type="button" class="btn btn--ghost btn--sm" (click)="retirerFichier()"><svg lucideX aria-hidden="true"></svg> Retirer</button>
+            </div>
+          </div>
+        </div>
+      } @else {
+        <label for="choix-image" class="depot" [class.depot--survol]="survol()" [class.depot--erreur]="erreurFichier()"
+               (dragover)="survoler($event, true)" (dragleave)="survoler($event, false)" (drop)="deposer($event)">
+          <svg lucideUpload aria-hidden="true" class="depot__icone"></svg>
+          <span><strong>Glissez une image ici</strong> ou cliquez pour parcourir</span>
+          <span class="text-subtle">PNG ou JPEG · 10 Mo maximum</span>
+        </label>
+      }
+      <input id="choix-image" type="file" accept="image/png,image/jpeg" class="sr-only" (change)="choisir($event)" />
+      @if (erreurFichier(); as m) { <span class="field__error" role="alert">{{ m }}</span> }
+    </section>
+
+    <!-- 2. Informations -->
+    <section class="card card__body stack">
+      <h2 class="card__title">Informations</h2>
+
+      <fieldset class="field jeux">
+        <legend class="field__label">Jeu de données</legend>
+        <div class="jeux__options">
+          @for (j of jeux; track j.valeur) {
+            <label class="jeux__option">
+              <input type="radio" formControlName="jeuDonnees" [value]="j.valeur" />
+              <span><strong>{{ j.libelle }}</strong><br /><span class="text-muted">{{ j.description }}</span></span>
+            </label>
+          }
+        </div>
+        @if (invalide('jeuDonnees')) { <span class="field__error">Choisissez le jeu de données.</span> }
+        @if (modalite(); as m) { <span class="field__hint">Modalité : {{ libellesModalite[m] }} (déduite du jeu de données)</span> }
+      </fieldset>
+
+      <div class="champ-date">
+        <div class="field">
+          <label class="field__label" for="dateExamen">Date de l'examen <span class="text-subtle">(facultatif)</span></label>
+          <input id="dateExamen" type="date" class="input" formControlName="dateExamen" [max]="aujourdhui" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="commentaire">Commentaire <span class="text-subtle">(facultatif)</span></label>
+        <textarea id="commentaire" class="textarea" rows="3" formControlName="commentaire"
+                  [class.is-invalid]="invalide('commentaire')"></textarea>
+        @if (invalide('commentaire')) { <span class="field__error">500 caractères maximum.</span> }
+      </div>
+    </section>
+
+    <!-- 3. Métadonnées -->
+    <section class="card card__body stack">
+      <div class="entete-section">
+        <div>
+          <h2 class="card__title">Métadonnées <span class="text-subtle">(facultatif)</span></h2>
+          <p class="text-muted petit">Par exemple « site » = « sein gauche ». Aucune donnée identifiante (nom, CIN, téléphone…) : elles sont refusées.</p>
+        </div>
+        <button type="button" class="btn btn--secondary btn--sm" (click)="ajouterLigne()"><svg lucidePlus aria-hidden="true"></svg> Ajouter</button>
+      </div>
+
+      <div formArrayName="metadonnees" class="stack">
+        @for (l of lignes.controls; track l; let i = $index) {
+          <div class="meta" [formGroupName]="i">
+            <input class="input" formControlName="cle" placeholder="Clé" [attr.aria-label]="'Clé ' + (i + 1)"
+                   [class.is-invalid]="invalide('metadonnees.' + i + '.cle') || estRefusee(i)" />
+            <input class="input" formControlName="valeur" placeholder="Valeur" [attr.aria-label]="'Valeur ' + (i + 1)"
+                   [class.is-invalid]="invalide('metadonnees.' + i + '.valeur')" />
+            <button type="button" class="btn btn--ghost btn--icon" (click)="retirerLigne(i)" [attr.aria-label]="'Retirer la ligne ' + (i + 1)">
+              <svg lucideX aria-hidden="true"></svg>
+            </button>
+          </div>
+          @if (estRefusee(i)) { <span class="field__error">Cette clé est considérée comme identifiante : retirez-la.</span> }
+        }
+      </div>
+    </section>
+
+    <div class="actions-formulaire">
+      <a class="btn btn--secondary" routerLink="/examens">Annuler</a>
+      <button type="submit" class="btn btn--primary" [disabled]="envoiEnCours()">
+        @if (envoiEnCours()) { <app-spinner libelle="Téléversement en cours" /> Téléversement… }
+        @else { <svg lucideImagePlus aria-hidden="true"></svg> Téléverser }
+      </button>
+    </div>
+  </form>
+</div>

@@ -1,0 +1,65 @@
+<div class="page">
+  <a routerLink="/examens" class="retour"><svg lucideArrowLeft aria-hidden="true"></svg> Tous les examens</a>
+
+  @if (erreur(); as e) {
+    <app-alert type="erreur" [titre]="e.status === 404 ? 'Examen introuvable' : e.title">
+      {{ e.status === 404 ? "Cet examen n'existe pas ou a été supprimé." : e.detail }}
+    </app-alert>
+  } @else if (examen(); as e) {
+    <header class="entete">
+      <div>
+        <h1 class="entete__titre">{{ e.reference }}</h1>
+        <p class="text-muted">{{ libelleJeu(e.jeuDonnees) }} · {{ libellesModalite[e.modalite] }} · téléversé le {{ e.dateCreation | date: 'medium' }}</p>
+      </div>
+      <div class="entete__actions">
+        <app-badge [ton]="statut(e.statut).ton">{{ statut(e.statut).libelle }}</app-badge>
+        <button type="button" class="btn btn--secondary" disabled title="Disponible quand l'écran Segmentation sera intégré">
+          <svg lucideScanSearch aria-hidden="true"></svg> Lancer une segmentation
+        </button>
+        <button type="button" class="btn btn--ghost btn--icon" (click)="supprimer(e)" [disabled]="suppression()" aria-label="Supprimer l'examen">
+          <svg lucideTrash aria-hidden="true"></svg>
+        </button>
+      </div>
+    </header>
+
+    <div class="contenu">
+      <section class="card visionneuse" aria-label="Image de l'examen">
+        @if (imageUrl(); as url) {
+          <img [src]="url" [alt]="'Image de l\'examen ' + e.reference" />
+        } @else if (imageEnErreur()) {
+          <div class="visionneuse__vide"><svg lucideImageOff aria-hidden="true"></svg><span>Image indisponible</span></div>
+        } @else {
+          <div class="visionneuse__vide"><app-spinner [taille]="24" libelle="Chargement de l'image" /></div>
+        }
+      </section>
+
+      <aside class="stack">
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">Informations</h2></div>
+          <dl class="card__body infos">
+            <div><dt>Jeu de données</dt><dd>{{ libelleJeu(e.jeuDonnees) }}</dd></div>
+            <div><dt>Modalité</dt><dd>{{ libellesModalite[e.modalite] }}</dd></div>
+            <div><dt>Date de l'examen</dt><dd>{{ e.dateExamen ? (e.dateExamen | date: 'longDate') : '—' }}</dd></div>
+            <div><dt>Dimensions</dt><dd>{{ e.largeur }} × {{ e.hauteur }} px</dd></div>
+            <div><dt>Commentaire</dt><dd>{{ e.commentaire || '—' }}</dd></div>
+          </dl>
+        </section>
+
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">Métadonnées</h2></div>
+          <div class="card__body">
+            @if (e.metadonnees && (e.metadonnees | keyvalue).length) {
+              <dl class="infos">
+                @for (m of e.metadonnees | keyvalue; track m.key) { <div><dt>{{ m.key }}</dt><dd>{{ m.value }}</dd></div> }
+              </dl>
+            } @else {
+              <p class="text-muted">Aucune métadonnée.</p>
+            }
+          </div>
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <div class="skeleton chargement"></div>
+  }
+</div>
