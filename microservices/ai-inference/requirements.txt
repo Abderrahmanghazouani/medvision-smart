@@ -1,0 +1,11 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.5.1+cpu
+segmentation-models-pytorch==0.6.0
+fastapi==0.115.6
+uvicorn[standard]==0.34.0
+opencv-python-headless==4.10.0.84
+numpy==1.26.4
+python-multipart==0.0.20
+prometheus-fastapi-instrumentator==7.0.2
+httpx==0.28.1
+pytest==8.3.4

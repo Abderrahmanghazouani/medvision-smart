@@ -54,7 +54,30 @@ Règles communes :
 
 ## 2. segmentation-service
 
-*À compléter par Anas.*
+**Responsabilité** : orchestrer une tâche de segmentation, conserver le masque et calculer après revue le Dice IA / radiologue.
+
+**Fonctionnalités principales** : récupération d'image via `ImageService/GetImage` gRPC, appel REST synchrone à ai-inference, persistance PostgreSQL, stockage MinIO, publication `segmentation.terminee`, consommation idempotente de `masque.valide`.
+
+**Technologies** : Java 17, Spring Boot 3.3, Spring Data JPA, Flyway, gRPC client, Apache HttpClient 5 (REST multipart), Resilience4j, RabbitMQ, MinIO, Consul, Actuator/Micrometer Prometheus.
+
+**Persistance** : `segmentation_db`, table `segmentation_task`; masques dans le bucket MinIO `masks`.
+
+**API REST exposées**
+
+| Méthode | Endpoint | Rôle | Entrée | Sortie | Codes |
+|---|---|---|---|---|---|
+| POST | `/api/v1/segmentations` | Lancer une segmentation | `{examId, modele}` | `{segmentationId, statut, latenceMs, surfacePx}` | 201, 400, 503 |
+| GET | `/api/v1/segmentations/{id}` | Consulter une tâche | UUID | `{segmentationId, statut, latenceMs, surfacePx}` | 200, 404 |
+| GET | `/api/v1/segmentations?examId={id}` | Lister par examen | UUID examen | liste de DTO de segmentation | 200 |
+| GET | `/api/v1/segmentations/{id}/mask` | Récupérer le masque | UUID tâche | `image/png` | 200, 404 |
+
+**Appels vers d'autres services** : gRPC vers exam-image-service; POST REST vers ai-inference avec timeout de 10 s, retry (3 tentatives max) et circuit breaker.
+
+**Événements** : publie le JSON `segmentation.terminee` sur `medvision.events` avec `eventId`, `type`, `occurredAt`, `correlationId`, les identifiants, modèle, jeu de données, URL MinIO signée 24 h, dimensions et métriques; consomme `masque.valide` depuis `segmentation.masque-valide.q`.
+
+**Résilience et observabilité** : statuts `EN_COURS`, `TERMINEE`, `ECHEC`; Consul, `/actuator/health`, `/actuator/prometheus`; `X-Correlation-Id` propagé à ai-inference et dans `segmentation.terminee`; file de quarantaine RabbitMQ `segmentation.masque-valide.dlq`.
+
+**Besoins couverts** : BF-07 à BF-12, BF-17, BNF-04 à BNF-08.
 
 ## 3. ai-inference
 
@@ -80,7 +103,7 @@ renvoyer, pour une image donnée, un masque binaire de la lésion. Service purem
 | Rôle | Choix |
 |---|---|
 | Langage et API | Python 3.11, FastAPI, Uvicorn |
-| Deep learning | PyTorch, segmentation_models_pytorch (U-Net, U-Net++), transformers (SegFormer MiT-B2) |
+| Deep learning | PyTorch et segmentation_models_pytorch pour U-Net (ResNet-34), U-Net++ (ResNet-34) et SegFormer (MiT-B2) ; aucun usage de transformers |
 | Traitement d'image | OpenCV, NumPy |
 | Découverte de services | Enregistrement dans Consul au démarrage (API HTTP de Consul) |
 | Métriques | prometheus-fastapi-instrumentator (endpoint `/metrics`) |
@@ -91,12 +114,14 @@ renvoyer, pour une image donnée, un masque binaire de la lésion. Service purem
 publiés dans la Release GitHub `v2-modeles`) sont montés en lecture seule dans le conteneur
 (`/models`) et convertis en précision normale au chargement.
 
+Les architectures sont instanciees avec `creer_modele(nom, pretrained=False)` depuis `models.py`. Le PNG conserve les dimensions originales et contient des pixels `0` ou `255` ; `surface_px` compte les pixels positifs du masque binaire interne.
+
 **API REST exposées**
 
 | Méthode | Endpoint | Rôle | Entrée | Sortie | Codes |
 |---|---|---|---|---|---|
-| POST | `/api/v1/predict` | Segmenter une image | `multipart/form-data` : `image` (PNG/JPEG), `modele` (`unet`, `unetpp`, `segformer`), `dataset` (`busi`, `kvasir`) | JSON : `modele`, `dataset`, `masque_png` (base64), `largeur`, `hauteur`, `surface_px`, `latence_ms` | 200, 400 (image illisible), 404 (modèle inconnu), 413 (fichier trop volumineux), 503 (modèle non chargé) |
-| GET | `/api/v1/models` | Lister les modèles chargés | — | JSON : liste de `{modele, dataset, parametres, dice_test}` | 200 |
+| POST | `/api/v1/predict` | Segmenter une image | `multipart/form-data` : `image` (PNG/JPEG), `modele` (`unet`, `unetpp`, `segformer`), `dataset` (`busi`, `kvasir`) | JSON : `modele`, `dataset`, `masque_png` (base64), `largeur`, `hauteur`, `surface_px`, `latence_ms` | 200, 400 (parametres, format ou image invalide), 404 (modele inconnu), 413 (fichier trop volumineux), 503 (modele ou inference indisponible) |
+| GET | `/api/v1/models` | Lister les modeles charges | - | JSON : `{"modeles": [{"modele": "unet", "dataset": "busi"}, ...]}` | 200 |
 | GET | `/health` | Vérification de santé (Consul) | — | `{"status": "UP", "modeles_charges": 6}` | 200, 503 |
 | GET | `/metrics` | Métriques Prometheus | — | Format texte Prometheus | 200 |
 
