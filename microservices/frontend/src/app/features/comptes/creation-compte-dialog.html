@@ -1,0 +1,56 @@
+<div class="dialog" role="dialog" aria-labelledby="titre-creation">
+  <h2 id="titre-creation" class="dialog__titre">Nouveau compte</h2>
+
+  @if (erreur(); as e) {
+    <app-alert type="erreur" [titre]="e.title">{{ e.detail }}</app-alert>
+  }
+
+  <form [formGroup]="formulaire" (ngSubmit)="creer()" class="stack" novalidate>
+    <div class="field">
+      <label class="field__label" for="nomAffiche">Nom affiché</label>
+      <input id="nomAffiche" class="input" formControlName="nomAffiche" autocomplete="off"
+             [class.is-invalid]="invalide('nomAffiche')" [attr.aria-invalid]="invalide('nomAffiche')" placeholder="Dr Amina Bennani" />
+      @if (invalide('nomAffiche')) { <span class="field__error">Le nom est obligatoire (100 caractères max).</span> }
+      @if (erreurServeur('nomAffiche'); as m) { <span class="field__error">{{ m }}</span> }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="emailCompte">Adresse e-mail</label>
+      <input id="emailCompte" class="input" type="email" formControlName="email" autocomplete="off"
+             [class.is-invalid]="invalide('email')" [attr.aria-invalid]="invalide('email')" />
+      @if (formulaire.controls.email.hasError('dejaUtilise')) {
+        <span class="field__error">Cette adresse est déjà utilisée par un autre compte.</span>
+      } @else if (invalide('email')) {
+        <span class="field__error">Saisissez une adresse e-mail valide.</span>
+      }
+      @if (erreurServeur('email'); as m) { <span class="field__error">{{ m }}</span> }
+    </div>
+
+    <div class="field">
+      <label class="field__label" for="motDePasseCompte">Mot de passe initial</label>
+      <input id="motDePasseCompte" class="input" type="password" formControlName="motDePasse" autocomplete="new-password"
+             [class.is-invalid]="invalide('motDePasse')" [attr.aria-invalid]="invalide('motDePasse')" aria-describedby="aide-mdp" />
+      <span id="aide-mdp" class="field__hint">Entre 8 et 72 caractères. Transmettez-le à l'utilisateur par un canal sûr.</span>
+      @if (invalide('motDePasse')) { <span class="field__error">Le mot de passe doit faire entre 8 et 72 caractères.</span> }
+      @if (erreurServeur('motDePasse'); as m) { <span class="field__error">{{ m }}</span> }
+    </div>
+
+    <fieldset class="field choix-roles" formGroupName="roles">
+      <legend class="field__label">Rôles</legend>
+      @for (role of roles; track role.valeur) {
+        <label class="choix-roles__option">
+          <input type="checkbox" [formControlName]="role.valeur" />
+          <span><strong>{{ role.libelle }}</strong><br /><span class="text-muted">{{ role.description }}</span></span>
+        </label>
+      }
+      @if (formulaire.controls.roles.hasError('aucunRole')) { <span class="field__error">Choisissez au moins un rôle.</span> }
+    </fieldset>
+
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" (click)="ref.close()">Annuler</button>
+      <button type="submit" class="btn btn--primary" [disabled]="envoiEnCours()">
+        @if (envoiEnCours()) { <app-spinner libelle="Création en cours" /> } Créer le compte
+      </button>
+    </div>
+  </form>
+</div>
