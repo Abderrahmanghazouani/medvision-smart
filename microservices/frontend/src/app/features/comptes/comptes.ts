@@ -72,7 +72,7 @@ export class ComptesComponent implements OnInit {
   }
 
   protected nouveauCompte(): void {
-    this.dialog.open<Utilisateur>(CreationCompteDialogComponent, OPTIONS_DIALOG).closed.subscribe((cree) => {
+    this.dialog.open<Utilisateur>(CreationCompteDialogComponent, { ...OPTIONS_DIALOG, ariaLabelledBy: 'titre-creation' }).closed.subscribe((cree) => {
       if (!cree) return;
       this.notifications.succes('Compte créé', `${cree.nomAffiche} peut maintenant se connecter.`);
       this.charger(0);
@@ -80,7 +80,7 @@ export class ComptesComponent implements OnInit {
   }
 
   protected modifierRoles(u: Utilisateur): void {
-    this.dialog.open<Utilisateur>(RolesDialogComponent, { ...OPTIONS_DIALOG, data: u }).closed.subscribe((maj) => {
+    this.dialog.open<Utilisateur>(RolesDialogComponent, { ...OPTIONS_DIALOG, data: u, ariaLabelledBy: 'titre-roles' }).closed.subscribe((maj) => {
       if (!maj) return;
       this.remplacer(maj);
       this.notifications.succes('Rôles mis à jour', maj.nomAffiche);
@@ -94,7 +94,9 @@ export class ComptesComponent implements OnInit {
       : { titre: 'Réactiver ce compte ?', libelleConfirmer: 'Réactiver',
           message: `${u.nomAffiche} pourra de nouveau se connecter.` };
 
-    this.dialog.open<boolean>(ConfirmDialogComponent, { ...OPTIONS_DIALOG, data }).closed.subscribe((ok) => {
+    this.dialog.open<boolean>(ConfirmDialogComponent, {
+      ...OPTIONS_DIALOG, data, role: 'alertdialog', ariaLabelledBy: 'titre-confirmation', ariaDescribedBy: 'message-confirmation',
+    }).closed.subscribe((ok) => {
       if (!ok) return;
       this.enCours.set(u.id);
       this.comptes.changerStatut(u.id, !u.actif).subscribe({

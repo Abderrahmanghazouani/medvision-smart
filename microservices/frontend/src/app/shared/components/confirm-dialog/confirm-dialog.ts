@@ -13,7 +13,7 @@ export interface DonneesConfirmation {
   selector: 'app-confirm-dialog',
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="dialog" role="alertdialog" aria-labelledby="titre-confirmation" aria-describedby="message-confirmation">
+    <div class="dialog">
       <h2 id="titre-confirmation" class="dialog__titre">{{ data.titre }}</h2>
       <p id="message-confirmation" class="text-muted">{{ data.message }}</p>
       <div class="dialog__actions">

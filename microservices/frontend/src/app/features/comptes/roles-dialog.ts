@@ -12,7 +12,7 @@ import { ComptesService } from './comptes.service';
   imports: [AlertComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <div class="dialog" role="dialog" aria-labelledby="titre-roles">
+    <div class="dialog">
       <h2 id="titre-roles" class="dialog__titre">Rôles de {{ utilisateur.nomAffiche }}</h2>
       @if (erreur(); as e) { <app-alert type="erreur" [titre]="e.title">{{ e.detail }}</app-alert> }
       <fieldset class="choix-roles">
@@ -42,8 +42,8 @@ export class RolesDialogComponent {
   protected readonly envoiEnCours = signal(false);
   protected readonly erreur = signal<ApiError | null>(null);
   protected readonly valide = computed(() => {
-    const actuels = [...this.utilisateur.roles].sort().join();
-    return this.selection().length > 0 && [...this.selection()].sort().join() !== actuels;
+    const actuels = [...this.utilisateur.roles].sort((a, b) => a.localeCompare(b)).join();
+    return this.selection().length > 0 && [...this.selection()].sort((a, b) => a.localeCompare(b)).join() !== actuels;
   });
 
   protected basculer(role: Role): void {

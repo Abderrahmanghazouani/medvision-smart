@@ -69,7 +69,7 @@
             } @empty {
               <tr><td colspan="5">
                 <app-empty-state titre="Aucun compte" message="Créez le premier compte radiologue avec le bouton « Nouveau compte ».">
-                  <svg icon lucideUsers></svg>
+                  <svg icon lucideUsers aria-hidden="true"></svg>
                 </app-empty-state>
               </td></tr>
             }
@@ -84,10 +84,10 @@
           <span class="text-muted">{{ plage() }}</span>
           <div class="pagination__boutons">
             <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() === 0 || chargement()"
-                    (click)="charger(page() - 1)" aria-label="Page précédente"><svg lucideChevronLeft></svg></button>
+                    (click)="charger(page() - 1)" aria-label="Page précédente"><svg lucideChevronLeft aria-hidden="true"></svg></button>
             <span>Page {{ page() + 1 }} / {{ r.page.totalPages }}</span>
             <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() + 1 >= r.page.totalPages || chargement()"
-                    (click)="charger(page() + 1)" aria-label="Page suivante"><svg lucideChevronRight></svg></button>
+                    (click)="charger(page() + 1)" aria-label="Page suivante"><svg lucideChevronRight aria-hidden="true"></svg></button>
           </div>
         </nav>
       }
