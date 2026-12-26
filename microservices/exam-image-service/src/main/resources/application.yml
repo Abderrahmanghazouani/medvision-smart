@@ -1,0 +1,68 @@
+# exam-image-service : port 8082 (auth-service = 8081, Gateway = 8080)
+server:
+  port: 8082
+
+spring:
+  application:
+    name: exam-image-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/exam_db
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      # Le conteneur accepte un peu plus que 10 Mo : c'est NOTRE code qui renvoie 413 au-delà de 10 Mo,
+      # avec un message clair (voir ValidateurTeleversement)
+      max-file-size: 12MB
+      max-request-size: 13MB
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate      # Hibernate VÉRIFIE le schéma ; c'est Flyway qui le crée
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    listener:
+      simple:
+        # Accusé de réception APRÈS un traitement réussi (mode AUTO de Spring = ack si pas d'exception)
+        acknowledge-mode: auto
+        default-requeue-rejected: false   # après les essais : vers la DLQ, jamais remis en file (pas de boucle)
+        retry:
+          enabled: true
+          max-attempts: 4                 # 1 essai + 3 nouvelles tentatives (dossier de conception)
+          initial-interval: 1s
+          multiplier: 2                   # 1 s, 2 s, 4 s
+  cloud:
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        hostname: localhost
+        # Sur Windows, Consul (dans Docker) joint le service par host.docker.internal
+        health-check-url: http://host.docker.internal:8082/actuator/health
+        health-check-interval: 10s
+        metadata:
+          gRPC_port: ${grpc.server.port}  # segmentation-service trouve ainsi le port gRPC via Consul
+
+# Serveur gRPC (GetImage) pour segmentation-service
+grpc:
+  server:
+    port: 9090
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+# Réglages propres à MedVision
+medvision:
+  minio:
+    endpoint: http://localhost:9100       # docker-compose publie MinIO sur 9100
+    access-key: ${MINIO_USER}
+    secret-key: ${MINIO_PASSWORD}
+    bucket-images: images
+  televersement:
+    taille-max-octets: 10485760           # 10 Mo (UC-01, variante 2b)

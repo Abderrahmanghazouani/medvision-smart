@@ -29,6 +29,7 @@
         <module>api-gateway</module>
         <module>mask-review-service</module>
         <module>segmentation-service</module>
+        <module>exam-image-service</module>
     </modules>
 
     <!-- Les versions communes, à un seul endroit -->

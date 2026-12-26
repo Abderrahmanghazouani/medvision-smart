@@ -1,0 +1,37 @@
+package ma.medvision.exam;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.RabbitMQContainer;
+
+/**
+ * Pour les tests :
+ * - un vrai PostgreSQL 16 dans Docker (@ServiceConnection branche spring.datasource.* tout seul) ;
+ * - un vrai RabbitMQ 3.13 dans Docker (même image que docker-compose.yml) ;
+ * - un stockage en mémoire à la place de MinIO (@Primary : il passe avant StockageMinio).
+ * Le vrai MinIO est testé à part, dans StockageMinioTest.
+ */
+@TestConfiguration(proxyBeanMethods = false)
+public class TestcontainersConfig {
+
+    @Bean
+    @ServiceConnection
+    PostgreSQLContainer<?> postgres() {
+        return new PostgreSQLContainer<>("postgres:16");
+    }
+
+    @Bean
+    @ServiceConnection
+    RabbitMQContainer rabbitmq() {
+        return new RabbitMQContainer("rabbitmq:3.13-management");
+    }
+
+    @Bean
+    @Primary
+    StockageEnMemoire stockageEnMemoire() {
+        return new StockageEnMemoire();
+    }
+}
