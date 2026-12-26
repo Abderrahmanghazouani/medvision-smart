@@ -39,7 +39,7 @@ public class ExamenController {
      * Droits (dossier d'architecture, tableau « Droits par rôle ») :
      * - envoyer un examen : RADIOLOGUE ;
      * - consulter : RADIOLOGUE et ADMIN (l'administrateur est en lecture seule) ;
-     * - supprimer : le RADIOLOGUE qui a créé l'examen (BF-06).
+     * - supprimer : le RADIOLOGUE qui a créé l'examen (BF-06), ou un ADMIN (demande de l'équipe, 26 déc.).
      * L'utilisateur et ses rôles viennent des en-têtes X-User-Id et X-User-Roles posés par la Gateway.
      */
 
@@ -84,9 +84,9 @@ public class ExamenController {
     }
 
     @DeleteMapping("/{id}")
-    @RolesAutorises(Role.RADIOLOGUE)
+    @RolesAutorises({Role.RADIOLOGUE, Role.ADMIN})
     public ResponseEntity<Void> supprimer(@PathVariable UUID id, Utilisateur utilisateur) {
-        service.supprimer(id, utilisateur.id());   // 403 si ce n'est pas lui qui l'a créé
+        service.supprimer(id, utilisateur);   // 403 pour un radiologue qui n'a pas créé l'examen
         return ResponseEntity.noContent().build();
     }
 }

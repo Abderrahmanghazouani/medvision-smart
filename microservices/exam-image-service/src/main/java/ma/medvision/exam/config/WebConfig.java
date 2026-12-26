@@ -1,8 +1,10 @@
 package ma.medvision.exam.config;
 
+import ma.medvision.exam.entity.JeuDonnees;
 import ma.medvision.exam.security.ControleRolesInterceptor;
 import ma.medvision.exam.security.UtilisateurArgumentResolver;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.format.FormatterRegistry;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
@@ -29,5 +31,11 @@ public class WebConfig implements WebMvcConfigurer {
     @Override
     public void addArgumentResolvers(List<HandlerMethodArgumentResolver> resolvers) {
         resolvers.add(utilisateurResolver);
+    }
+
+    /** ?jeuDonnees=KVASIR_SEG dans une URL donne aussi KVASIR (même règle que pour le JSON). */
+    @Override
+    public void addFormatters(FormatterRegistry registre) {
+        registre.addConverter(String.class, JeuDonnees.class, JeuDonnees::depuis);
     }
 }

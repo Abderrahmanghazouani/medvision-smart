@@ -22,7 +22,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Droits par rôle (dossier d'architecture) : le RADIOLOGUE envoie et supprime SES examens,
- * l'ADMIN ne fait que consulter. Les en-têtes X-User-Id / X-User-Roles imitent ceux de la Gateway.
+ * l'ADMIN consulte et peut supprimer (demande de l'équipe, 26 déc.). Les en-têtes X-User-Id / X-User-Roles imitent ceux de la Gateway.
  */
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -85,7 +85,7 @@ class RolesTest {
     }
 
     @Test
-    void seulLAuteurPeutSupprimer() throws Exception {
+    void seulLAuteurParmiLesRadiologuesPeutSupprimer() throws Exception {
         String auteur = UUID.randomUUID().toString();
         String id = creerPar(auteur);
 
@@ -93,18 +93,42 @@ class RolesTest {
         mvc.perform(delete("/api/v1/exams/{id}", id)
                         .header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "RADIOLOGUE"))
                 .andExpect(status().isForbidden());
-        // un admin (lecture seule) : 403
-        mvc.perform(delete("/api/v1/exams/{id}", id)
-                        .header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "ADMIN"))
-                .andExpect(status().isForbidden());
         // l'auteur : 204
         mvc.perform(delete("/api/v1/exams/{id}", id).header("X-User-Id", auteur).header("X-User-Roles", "RADIOLOGUE"))
                 .andExpect(status().isNoContent());
     }
 
     @Test
+    void unAdminPeutSupprimerNImporteQuelExamen() throws Exception {
+        String id = creerPar(UUID.randomUUID().toString());
+
+        mvc.perform(delete("/api/v1/exams/{id}", id)
+                        .header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "ADMIN"))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/exams/{id}", id)
+                        .header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "ADMIN"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
     void plusieursRolesEtFormatRoleAcceptes() throws Exception {
         mvc.perform(envoi().header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "ADMIN, ROLE_RADIOLOGUE"))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    void kvasirSegEstAccepteCommeKvasir() throws Exception {
+        MockMultipartHttpServletRequestBuilder requete = multipart("/api/v1/exams");
+        requete.file(new MockMultipartFile("image", "p.png", "image/png", Images.png(8, 8)));
+        requete.file(new MockMultipartFile("metadonnees", "", MediaType.APPLICATION_JSON_VALUE,
+                "{\"jeuDonnees\":\"KVASIR_SEG\",\"modalite\":\"COLOSCOPIE\"}".getBytes(StandardCharsets.UTF_8)));
+        mvc.perform(requete.header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "RADIOLOGUE"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.jeuDonnees").value("KVASIR"));
+
+        mvc.perform(get("/api/v1/exams").param("jeuDonnees", "KVASIR_SEG")
+                        .header("X-User-Id", UUID.randomUUID().toString()).header("X-User-Roles", "ADMIN"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
     }
 }

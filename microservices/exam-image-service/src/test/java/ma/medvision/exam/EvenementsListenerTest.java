@@ -45,7 +45,11 @@ class EvenementsListenerTest {
     @Autowired AmqpAdmin admin;
 
     private Examen nouvelExamen() {
-        return examens.creer(new ExamenCreationDTO(JeuDonnees.BUSI, Modalite.ECHOGRAPHIE, null, null, Map.of()),
+        return nouvelExamen(JeuDonnees.BUSI, Modalite.ECHOGRAPHIE);
+    }
+
+    private Examen nouvelExamen(JeuDonnees jeu, Modalite modalite) {
+        return examens.creer(new ExamenCreationDTO(jeu, modalite, null, null, Map.of()),
                 Images.png(8, 8), "x.png", UUID.randomUUID());
     }
 
@@ -59,11 +63,15 @@ class EvenementsListenerTest {
     }
 
     private String segmentationTerminee(UUID eventId, UUID examId) {
+        return segmentationTerminee(eventId, examId, "BUSI");
+    }
+
+    private String segmentationTerminee(UUID eventId, UUID examId, String jeu) {
         return """
                 {"eventId":"%s","type":"segmentation.terminee","occurredAt":"2026-12-24T10:15:30Z",
-                 "correlationId":"c1","segmentationId":"%s","examId":"%s","modele":"SEGFORMER","jeuDonnees":"BUSI",
+                 "correlationId":"c1","segmentationId":"%s","examId":"%s","modele":"SEGFORMER","jeuDonnees":"%s",
                  "maskUrl":"http://minio/masks/x.png","largeur":8,"hauteur":8,"latenceMs":41.7,"surfacePx":12}
-                """.formatted(eventId, UUID.randomUUID(), examId);
+                """.formatted(eventId, UUID.randomUUID(), examId, jeu);
     }
 
     private StatutExamen statut(Examen examen) {
@@ -83,6 +91,15 @@ class EvenementsListenerTest {
                  "auteurId":"%s","masqueValideUrl":"http://minio/reviewed-masks/x.png"}
                 """.formatted(UUID.randomUUID(), UUID.randomUUID(), UUID.randomUUID(), examen.getId(), UUID.randomUUID()));
         await().atMost(Duration.ofSeconds(10)).until(() -> statut(examen) == StatutExamen.VALIDE);
+    }
+
+    @Test
+    void unExamenKvasirAvanceQueSegmentationEcriveKvasirOuKvasirSeg() {
+        Examen a = nouvelExamen(JeuDonnees.KVASIR, Modalite.COLOSCOPIE);
+        Examen b = nouvelExamen(JeuDonnees.KVASIR, Modalite.COLOSCOPIE);
+        publier("segmentation.terminee", segmentationTerminee(UUID.randomUUID(), a.getId(), "KVASIR_SEG"));
+        publier("segmentation.terminee", segmentationTerminee(UUID.randomUUID(), b.getId(), "KVASIR"));
+        await().atMost(Duration.ofSeconds(10)).until(() -> statut(a) == StatutExamen.SEGMENTE && statut(b) == StatutExamen.SEGMENTE);
     }
 
     @Test
