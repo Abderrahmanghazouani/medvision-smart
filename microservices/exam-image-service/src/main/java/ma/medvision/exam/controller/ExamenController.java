@@ -8,8 +8,10 @@ import ma.medvision.exam.dto.PageDTO;
 import ma.medvision.exam.entity.Examen;
 import ma.medvision.exam.entity.JeuDonnees;
 import ma.medvision.exam.entity.StatutExamen;
-import ma.medvision.exam.exception.NonAuthentifieException;
 import ma.medvision.exam.mapper.ExamenMapper;
+import ma.medvision.exam.security.Role;
+import ma.medvision.exam.security.RolesAutorises;
+import ma.medvision.exam.security.Utilisateur;
 import ma.medvision.exam.service.ExamenService;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
@@ -33,11 +35,13 @@ import java.util.UUID;
 @RequestMapping("/api/v1/exams")
 public class ExamenController {
 
-    /**
-     * Identité de l'utilisateur. Le jeton JWT est vérifié par la Gateway, qui transmet l'id dans cet en-tête.
-     * (À confirmer avec Abderrahman quand api-gateway et auth-service seront prêts.)
+    /*
+     * Droits (dossier d'architecture, tableau « Droits par rôle ») :
+     * - envoyer un examen : RADIOLOGUE ;
+     * - consulter : RADIOLOGUE et ADMIN (l'administrateur est en lecture seule) ;
+     * - supprimer : le RADIOLOGUE qui a créé l'examen (BF-06).
+     * L'utilisateur et ses rôles viennent des en-têtes X-User-Id et X-User-Roles posés par la Gateway.
      */
-    public static final String EN_TETE_UTILISATEUR = "X-User-Id";
 
     private final ExamenService service;
 
@@ -46,16 +50,18 @@ public class ExamenController {
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @RolesAutorises(Role.RADIOLOGUE)
     public ResponseEntity<ExamenDTO> creer(@RequestPart("image") MultipartFile image,
                                            @RequestPart("metadonnees") @Valid ExamenCreationDTO metadonnees,
-                                           @RequestHeader(value = EN_TETE_UTILISATEUR, required = false) String utilisateur)
+                                           Utilisateur utilisateur)
             throws IOException {
-        Examen examen = service.creer(metadonnees, image.getBytes(), image.getOriginalFilename(), utilisateur(utilisateur));
+        Examen examen = service.creer(metadonnees, image.getBytes(), image.getOriginalFilename(), utilisateur.id());
         return ResponseEntity.created(URI.create("/api/v1/exams/" + examen.getId()))   // en-tête Location
                 .body(ExamenMapper.versDto(examen));
     }
 
     @GetMapping
+    @RolesAutorises({Role.RADIOLOGUE, Role.ADMIN})
     public PageDTO<ExamenResumeDTO> lister(@RequestParam(required = false) JeuDonnees jeuDonnees,
                                            @RequestParam(required = false) StatutExamen statut,
                                            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate du,
@@ -65,31 +71,22 @@ public class ExamenController {
     }
 
     @GetMapping("/{id}")
+    @RolesAutorises({Role.RADIOLOGUE, Role.ADMIN})
     public ExamenDTO lire(@PathVariable UUID id) {
         return ExamenMapper.versDto(service.lire(id));
     }
 
     @GetMapping("/{id}/image")
+    @RolesAutorises({Role.RADIOLOGUE, Role.ADMIN})
     public ResponseEntity<byte[]> image(@PathVariable UUID id) {
         ExamenService.ImageLue image = service.lireImage(id);
         return ResponseEntity.ok().contentType(MediaType.parseMediaType(image.typeMime())).body(image.contenu());
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> supprimer(@PathVariable UUID id) {
-        // 403 (rôle insuffisant) viendra avec la sécurité, quand les rôles seront transmis par la Gateway
-        service.supprimer(id);
+    @RolesAutorises(Role.RADIOLOGUE)
+    public ResponseEntity<Void> supprimer(@PathVariable UUID id, Utilisateur utilisateur) {
+        service.supprimer(id, utilisateur.id());   // 403 si ce n'est pas lui qui l'a créé
         return ResponseEntity.noContent().build();
-    }
-
-    private static UUID utilisateur(String valeur) {
-        if (valeur == null || valeur.isBlank()) {
-            throw new NonAuthentifieException("En-tête " + EN_TETE_UTILISATEUR + " absent : utilisateur inconnu");
-        }
-        try {
-            return UUID.fromString(valeur);
-        } catch (IllegalArgumentException e) {
-            throw new NonAuthentifieException("En-tête " + EN_TETE_UTILISATEUR + " invalide");
-        }
     }
 }

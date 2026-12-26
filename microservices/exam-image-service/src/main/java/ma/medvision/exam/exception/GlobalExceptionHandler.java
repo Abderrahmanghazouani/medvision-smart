@@ -1,6 +1,7 @@
 package ma.medvision.exam.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
+import ma.medvision.exam.security.AccesRefuseException;
 import ma.medvision.exam.storage.ObjetIntrouvableException;
 import ma.medvision.exam.storage.StockageIndisponibleException;
 import org.springframework.http.HttpStatus;
@@ -66,6 +67,11 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(NonAuthentifieException.class)
     ProblemDetail nonAuthentifie(NonAuthentifieException e, HttpServletRequest r) {
         return probleme(HttpStatus.UNAUTHORIZED, "Non authentifié", e.getMessage(), r);
+    }
+
+    @ExceptionHandler(AccesRefuseException.class)
+    ProblemDetail accesRefuse(AccesRefuseException e, HttpServletRequest r) {
+        return probleme(HttpStatus.FORBIDDEN, "Rôle insuffisant", e.getMessage(), r);
     }
 
     @ExceptionHandler(StockageIndisponibleException.class)
