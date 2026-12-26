@@ -113,6 +113,42 @@ services:
       retries: 5
     networks: [medvision-net]
 
+  # ---------- mask-review-service (Hiba) ----------
+  # Même principe qu'exam-image-service : les variables d'environnement remplacent
+  # les adresses localhost d'application.yml (SPRING_DATASOURCE_URL = spring.datasource.url).
+  mask-review-service:
+    build:
+      context: .
+      dockerfile: mask-review-service/Dockerfile
+    image: medvision/mask-review-service:latest
+    container_name: medvision-mask-review
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/review_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      MEDVISION_MINIO_ENDPOINT: http://minio:9000
+      MINIO_USER: ${MINIO_USER}
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+      SPRING_CLOUD_CONSUL_HOST: consul
+      SPRING_CLOUD_CONSUL_DISCOVERY_HOSTNAME: mask-review-service
+      SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_URL: http://mask-review-service:8084/actuator/health
+    ports:
+      - "8084:8084"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      minio:
+        condition: service_started
+      consul:
+        condition: service_started
+    restart: on-failure
+    networks: [medvision-net]
+
 networks:
   medvision-net:
 

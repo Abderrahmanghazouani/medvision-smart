@@ -1,0 +1,7 @@
+# Ce que Docker n'envoie PAS au build (contexte = dossier microservices/)
+**/target/
+**/.idea/
+**/*.iml
+**/.vscode/
+docs/
+.env

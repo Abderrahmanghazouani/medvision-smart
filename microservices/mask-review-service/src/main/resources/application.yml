@@ -1,0 +1,57 @@
+# mask-review-service : port 8084 (Gateway 8080, auth 8081, exam-image 8082)
+server:
+  port: 8084
+
+spring:
+  application:
+    name: mask-review-service
+  datasource:
+    url: jdbc:postgresql://localhost:5432/review_db
+    username: ${DB_USER}
+    password: ${DB_PASSWORD}
+  servlet:
+    multipart:
+      max-file-size: 12MB
+      max-request-size: 13MB
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate      # Hibernate VÉRIFIE le schéma ; c'est Flyway qui le crée
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: ${RABBITMQ_USER}
+    password: ${RABBITMQ_PASSWORD}
+    publisher-confirm-type: simple      # on attend la confirmation de RabbitMQ (publisher confirms)
+    listener:
+      simple:
+        acknowledge-mode: auto          # ack après un traitement réussi
+        default-requeue-rejected: false # après les essais : vers la DLQ, jamais remis en file
+        retry:
+          enabled: true
+          max-attempts: 4               # 1 essai + 3 nouvelles tentatives
+          initial-interval: 1s
+          multiplier: 2
+  cloud:
+    consul:
+      host: localhost
+      port: 8500
+      discovery:
+        hostname: localhost
+        # Sur Windows, Consul (dans Docker) joint le service par host.docker.internal
+        health-check-url: http://host.docker.internal:8084/actuator/health
+        health-check-interval: 10s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+medvision:
+  minio:
+    endpoint: http://localhost:9100
+    access-key: ${MINIO_USER}
+    secret-key: ${MINIO_PASSWORD}
+    bucket-masques: reviewed-masks
+    duree-url-heures: 24                # URL signée envoyée dans masque.valide (patron claim check)

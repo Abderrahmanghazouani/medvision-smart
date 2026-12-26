@@ -1,0 +1,18 @@
+# Pendant les tests : pas de Consul ; PostgreSQL et RabbitMQ viennent de Testcontainers
+spring:
+  cloud:
+    consul:
+      enabled: false
+      discovery:
+        enabled: false
+  rabbitmq:
+    listener:
+      simple:
+        retry:
+          initial-interval: 100ms   # tests plus rapides
+
+medvision:
+  minio:
+    # Non utilisé par les tests (stockage en mémoire), mais les ${...} doivent avoir une valeur
+    access-key: test
+    secret-key: test-test

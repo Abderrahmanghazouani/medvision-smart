@@ -1,0 +1,34 @@
+package ma.medvision.review;
+
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.containers.RabbitMQContainer;
+
+/**
+ * Pour les tests : vrais PostgreSQL 16 et RabbitMQ 3.13 dans Docker,
+ * et des faux en mémoire à la place de MinIO et du téléchargement du masque d'origine.
+ */
+@TestConfiguration(proxyBeanMethods = false)
+public class TestcontainersConfig {
+
+    @Bean
+    @ServiceConnection
+    PostgreSQLContainer<?> postgres() {
+        return new PostgreSQLContainer<>("postgres:16");
+    }
+
+    @Bean
+    @ServiceConnection
+    RabbitMQContainer rabbitmq() {
+        return new RabbitMQContainer("rabbitmq:3.13-management");
+    }
+
+    @Bean
+    @Primary
+    FauxStockage fauxStockage() {
+        return new FauxStockage();
+    }
+}
