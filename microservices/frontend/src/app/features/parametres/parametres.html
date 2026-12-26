@@ -1,0 +1,38 @@
+<div class="page">
+  <app-page-header titre="Paramètres" description="Votre profil et vos préférences d'affichage." />
+
+  @if (auth.utilisateur(); as u) {
+    <section class="card" aria-labelledby="titre-profil">
+      <div class="card__header"><h2 id="titre-profil" class="card__title">Profil</h2></div>
+      <dl class="card__body infos">
+        <div><dt>Nom affiché</dt><dd>{{ u.nomAffiche }}</dd></div>
+        <div><dt>Adresse e-mail</dt><dd>{{ u.email }}</dd></div>
+        <div><dt>Rôles</dt>
+          <dd class="infos__roles">
+            @for (role of u.roles; track role) {
+              <app-badge [ton]="role === 'ADMIN' ? 'info' : 'accent'">{{ role === 'ADMIN' ? 'Administrateur' : 'Radiologue' }}</app-badge>
+            }
+          </dd>
+        </div>
+        <div><dt>Compte créé le</dt><dd>{{ u.dateCreation | date: 'longDate' : '' : 'fr' }}</dd></div>
+        <div><dt>Dernière connexion</dt><dd>{{ u.derniereConnexion ? (u.derniereConnexion | date: 'short' : '' : 'fr') : '—' }}</dd></div>
+      </dl>
+    </section>
+  }
+
+  <section class="card" aria-labelledby="titre-preferences">
+    <div class="card__header"><h2 id="titre-preferences" class="card__title">Préférences</h2></div>
+    <div class="card__body">
+      <fieldset class="choix-theme">
+        <legend class="field__label">Thème</legend>
+        <label><input type="radio" name="theme" [checked]="themeService.theme() === 'clair'" (change)="choisirTheme('clair')" /> Clair</label>
+        <label><input type="radio" name="theme" [checked]="themeService.theme() === 'sombre'" (change)="choisirTheme('sombre')" /> Sombre</label>
+      </fieldset>
+    </div>
+  </section>
+
+  <app-alert type="info" titre="Modification du compte">
+    Le changement de mot de passe et la modification du profil ne sont pas encore proposés par auth-service.
+    Contactez un administrateur en attendant.
+  </app-alert>
+</div>

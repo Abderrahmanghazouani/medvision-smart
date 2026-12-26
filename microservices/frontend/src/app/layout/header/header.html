@@ -1,0 +1,41 @@
+<header class="header">
+  <button class="btn btn--ghost btn--icon header__menu" type="button" (click)="layout.ouvrirTiroir()"
+          aria-label="Ouvrir le menu"><svg lucideMenu></svg></button>
+
+  <nav aria-label="Fil d'Ariane" class="header__ariane">
+    <ol>
+      @for (miette of miettes(); track miette.url; let dernier = $last) {
+        <li>
+          @if (dernier) { <span aria-current="page">{{ miette.libelle }}</span> }
+          @else { <a [routerLink]="miette.url">{{ miette.libelle }}</a><svg lucideChevronRight aria-hidden="true"></svg> }
+        </li>
+      }
+    </ol>
+  </nav>
+
+  <div class="header__actions">
+    <button class="btn btn--ghost btn--icon" type="button" (click)="themeService.basculer()"
+            [attr.aria-label]="themeService.theme() === 'clair' ? 'Passer au thème sombre' : 'Passer au thème clair'">
+      @if (themeService.theme() === 'clair') { <svg lucideMoon></svg> } @else { <svg lucideSun></svg> }
+    </button>
+
+    <button class="profil" type="button" [cdkMenuTriggerFor]="menuProfil" aria-label="Menu du profil">
+      <span class="profil__avatar" aria-hidden="true">{{ initiales() }}</span>
+      <span class="profil__nom">{{ auth.utilisateur()?.nomAffiche }}</span>
+      <svg lucideChevronDown aria-hidden="true"></svg>
+    </button>
+  </div>
+</header>
+
+<ng-template #menuProfil>
+  <div class="menu" cdkMenu>
+    <div class="menu__entete">
+      <p class="menu__nom">{{ auth.utilisateur()?.nomAffiche }}</p>
+      <p class="menu__email">{{ auth.utilisateur()?.email }}</p>
+    </div>
+    <a class="menu__item" cdkMenuItem routerLink="/parametres"><svg lucideUserRound aria-hidden="true"></svg>Mon profil</a>
+    <button class="menu__item menu__item--danger" cdkMenuItem type="button" (cdkMenuItemTriggered)="auth.logout()">
+      <svg lucideLogOut aria-hidden="true"></svg>Se déconnecter
+    </button>
+  </div>
+</ng-template>
