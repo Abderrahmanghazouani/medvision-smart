@@ -51,6 +51,31 @@ services:
       - miniodata:/data
     networks: [ medvision-net ]
 
+  ai-inference:
+    build:
+      context: ..
+      dockerfile: microservices/ai-inference/Dockerfile
+    container_name: medvision-ai-inference
+    environment:
+      MODEL_DIR: /models
+      MODEL_FACTORY_DIR: /workspace/deep-learning
+      CONSUL_URL: http://consul:8500
+      SERVICE_URL: http://ai-inference:8000
+      CONSUL_ADDRESS: ai-inference
+      DEVICE: cpu
+    volumes:
+      - ../poids_v2_fp16:/models:ro
+    ports:
+      - "8000:8000"
+    depends_on:
+      - consul
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
+      interval: 20s
+      timeout: 5s
+      retries: 5
+    networks: [medvision-net]
+
 networks:
   medvision-net:
 
