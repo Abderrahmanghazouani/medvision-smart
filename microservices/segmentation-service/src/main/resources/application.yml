@@ -5,7 +5,7 @@ spring:
   datasource:
     url: ${DB_URL:jdbc:postgresql://localhost:5432/segmentation_db}
     username: ${DB_USER:medvision}
-    password: ${DB_PASSWORD:change-moi}
+    password: ${DB_PASSWORD}
   jpa:
     open-in-view: false
     hibernate.ddl-auto: validate
@@ -14,7 +14,7 @@ spring:
     host: ${RABBITMQ_HOST:localhost}
     port: ${RABBITMQ_PORT:5672}
     username: ${RABBITMQ_USER:medvision}
-    password: ${RABBITMQ_PASSWORD:change-moi}
+    password: ${RABBITMQ_PASSWORD}
   cloud.consul:
     host: ${CONSUL_HOST:localhost}
     port: ${CONSUL_PORT:8500}
@@ -29,7 +29,7 @@ ai-inference.url: ${AI_INFERENCE_URL:http://localhost:8000}
 minio:
   url: ${MINIO_URL:http://localhost:9100}
   user: ${MINIO_USER:medvision}
-  password: ${MINIO_PASSWORD:change-moi-8car}
+  password: ${MINIO_PASSWORD}
   bucket: masks
 spring.rabbitmq.listener.simple:
   acknowledge-mode: auto

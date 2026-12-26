@@ -14,7 +14,7 @@ public class MaskStorage {
     public MaskStorage(org.springframework.core.env.Environment env) {
         bucket=env.getProperty("minio.bucket", "masks");
         client=MinioClient.builder().endpoint(env.getProperty("minio.url", "http://localhost:9100"))
-          .credentials(env.getProperty("minio.user", "medvision"), env.getProperty("minio.password", "change-moi-8car")).build();
+          .credentials(env.getRequiredProperty("minio.user"), env.getRequiredProperty("minio.password")).build();
     }
     public void put(String key,byte[] value) throws Exception {
         if(!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
