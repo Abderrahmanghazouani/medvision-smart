@@ -55,7 +55,18 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,prometheus   # prometheus : métriques lues par Prometheus (BNF-08)
+  metrics:
+    tags:
+      application: ${spring.application.name}   # pour filtrer par service dans Grafana
+
+# Contrat OpenAPI : /v3/api-docs (JSON) et /swagger-ui.html (page pour tester les routes)
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+  paths-to-match: /api/**
 
 # Réglages propres à MedVision
 medvision:
