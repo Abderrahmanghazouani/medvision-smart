@@ -53,6 +53,30 @@ def test_invalid_dataset_is_400(client):
     assert r.status_code == 400
 
 
+def test_missing_prediction_fields_are_400(client):
+    r = client.post("/api/v1/predict", files={"image": ("x.png", png_bytes(), "image/png")},
+                    data={"modele": "unet"})
+    assert r.status_code == 400
+    assert r.json()["detail"]["code"] == "PARAMETRES_INVALIDES"
+
+    r = client.post("/api/v1/predict", data={"modele": "unet", "dataset": "busi"})
+    assert r.status_code == 400
+
+    r = client.post("/api/v1/predict", files={"image": ("x.png", png_bytes(), "image/png")},
+                    data={"dataset": "busi"})
+    assert r.status_code == 400
+
+
+def test_unsupported_or_unreadable_image_is_400(client):
+    r = client.post("/api/v1/predict", files={"image": ("x.txt", b"text", "text/plain")},
+                    data={"modele": "unet", "dataset": "busi"})
+    assert r.status_code == 400
+
+    r = client.post("/api/v1/predict", files={"image": ("x.png", b"not a png", "image/png")},
+                    data={"modele": "unet", "dataset": "busi"})
+    assert r.status_code == 400
+
+
 def test_too_large_is_413(client, monkeypatch):
     monkeypatch.setattr(main, "MAX_BYTES", 10)
     r = client.post("/api/v1/predict", files={"image": ("x.png", png_bytes(), "image/png")},
@@ -70,7 +94,9 @@ def test_unavailable_is_503(client, monkeypatch):
 
 def test_health_and_list(client):
     assert client.get("/health").json()["modeles_charges"] == 1
-    assert client.get("/api/v1/models").status_code == 200
+    assert client.get("/api/v1/models").json() == {"modeles": [{"modele": "unet", "dataset": "busi"}]}
+    assert client.get("/metrics").status_code == 200
+    assert client.get("/docs").status_code == 200
 
 
 @pytest.mark.integration

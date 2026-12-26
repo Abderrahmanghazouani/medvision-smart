@@ -8,7 +8,9 @@ from pathlib import Path
 import cv2
 import numpy as np
 import torch
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from prometheus_fastapi_instrumentator import Instrumentator
 
 MAX_BYTES = int(os.getenv("MAX_IMAGE_BYTES", str(10 * 1024 * 1024)))
@@ -70,6 +72,11 @@ async def lifespan(_: FastAPI):
 
 app = FastAPI(title="MedVision AI Inference", version="1.0.0", lifespan=lifespan)
 Instrumentator().instrument(app).expose(app, endpoint="/metrics")
+
+
+@app.exception_handler(RequestValidationError)
+async def invalid_request(_: Request, __: RequestValidationError):
+    return JSONResponse(status_code=400, content={"detail": {"code": "PARAMETRES_INVALIDES"}})
 
 
 @app.get("/health")
