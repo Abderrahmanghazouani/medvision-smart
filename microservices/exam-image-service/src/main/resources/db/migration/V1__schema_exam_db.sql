@@ -26,7 +26,7 @@ CREATE TABLE image (
     taille_octets     bigint        NOT NULL,
     largeur           int           NOT NULL,
     hauteur           int           NOT NULL,
-    empreinte_sha256  char(64)      NOT NULL
+    empreinte_sha256  varchar(64)   NOT NULL
 );
 
 -- Métadonnées libres et fictives (0..* par examen)

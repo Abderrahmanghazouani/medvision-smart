@@ -1,8 +1,6 @@
 package ma.medvision.exam.entity;
 
 import jakarta.persistence.*;
-import org.hibernate.annotations.JdbcTypeCode;
-import org.hibernate.type.SqlTypes;
 
 import java.util.UUID;
 
@@ -36,7 +34,6 @@ public class Image {
     @Column(nullable = false)
     private int hauteur;
 
-    @JdbcTypeCode(SqlTypes.CHAR)       // colonne char(64) : une empreinte a toujours 64 caractères
     @Column(name = "empreinte_sha256", nullable = false, length = 64)
     private String empreinteSha256;
 
