@@ -54,7 +54,30 @@ Règles communes :
 
 ## 2. segmentation-service
 
-*À compléter par Anas.*
+**Responsabilité** : orchestrer une tâche de segmentation, conserver le masque et calculer après revue le Dice IA / radiologue.
+
+**Fonctionnalités principales** : récupération d'image via `ImageService/GetImage` gRPC, appel REST synchrone à ai-inference, persistance PostgreSQL, stockage MinIO, publication `segmentation.terminee`, consommation idempotente de `masque.valide`.
+
+**Technologies** : Java 17, Spring Boot 3.3, Spring Data JPA, Flyway, gRPC client, Apache HttpClient 5 (REST multipart), Resilience4j, RabbitMQ, MinIO, Consul, Actuator/Micrometer Prometheus.
+
+**Persistance** : `segmentation_db`, table `segmentation_task`; masques dans le bucket MinIO `masks`.
+
+**API REST exposées**
+
+| Méthode | Endpoint | Rôle | Entrée | Sortie | Codes |
+|---|---|---|---|---|---|
+| POST | `/api/v1/segmentations` | Lancer une segmentation | `{examId, modele}` | `{segmentationId, statut, latenceMs, surfacePx}` | 201, 400, 503 |
+| GET | `/api/v1/segmentations/{id}` | Consulter une tâche | UUID | `{segmentationId, statut, latenceMs, surfacePx}` | 200, 404 |
+| GET | `/api/v1/segmentations?examId={id}` | Lister par examen | UUID examen | liste de DTO de segmentation | 200 |
+| GET | `/api/v1/segmentations/{id}/mask` | Récupérer le masque | UUID tâche | `image/png` | 200, 404 |
+
+**Appels vers d'autres services** : gRPC vers exam-image-service; POST REST vers ai-inference avec timeout de 10 s, retry (3 tentatives max) et circuit breaker.
+
+**Événements** : publie le JSON `segmentation.terminee` sur `medvision.events` avec `eventId`, `type`, `occurredAt`, `correlationId`, les identifiants, modèle, jeu de données, URL MinIO signée 24 h, dimensions et métriques; consomme `masque.valide` depuis `segmentation.masque-valide.q`.
+
+**Résilience et observabilité** : statuts `EN_COURS`, `TERMINEE`, `ECHEC`; Consul, `/actuator/health`, `/actuator/prometheus`; `X-Correlation-Id` propagé à ai-inference et dans `segmentation.terminee`; file de quarantaine RabbitMQ `segmentation.masque-valide.dlq`.
+
+**Besoins couverts** : BF-07 à BF-12, BF-17, BNF-04 à BNF-08.
 
 ## 3. ai-inference
 
