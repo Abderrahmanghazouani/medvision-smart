@@ -1,0 +1,57 @@
+### Requêtes de test d'auth-service (client HTTP intégré à IntelliJ : cliquer sur ▶ à gauche)
+### Lancer auth-service avec ADMIN_EMAIL et ADMIN_PASSWORD, puis exécuter dans l'ordre.
+
+### 1. Connexion de l'administrateur (directement sur auth-service)
+POST http://localhost:8081/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "admin@medvision.ma", "motDePasse": "Admin2026!" }
+
+> {% client.global.set("access", response.body.accessToken); client.global.set("refresh", response.body.refreshToken); %}
+
+### 2. Qui suis-je ? (JWT exigé)
+GET http://localhost:8081/api/v1/auth/me
+Authorization: Bearer {{access}}
+
+### 3. Créer un radiologue (rôle ADMIN exigé)
+POST http://localhost:8081/api/v1/users
+Authorization: Bearer {{access}}
+Content-Type: application/json
+
+{ "email": "radio@medvision.ma", "motDePasse": "Radio2026!", "nomAffiche": "Dr Radio", "roles": ["RADIOLOGUE"] }
+
+### 4. Lister les comptes
+GET http://localhost:8081/api/v1/users?page=0&size=20
+Authorization: Bearer {{access}}
+
+### 5. Renouveler les jetons (usage unique : rejouer cette requête donne 401)
+POST http://localhost:8081/api/v1/auth/refresh
+Content-Type: application/json
+
+{ "refreshToken": "{{refresh}}" }
+
+### 6. Clé publique (JWKS), utilisée par la Gateway
+GET http://localhost:8081/api/v1/auth/jwks
+
+### 7. Connexion du radiologue en passant par la Gateway (port 8080)
+POST http://localhost:8080/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "radio@medvision.ma", "motDePasse": "Radio2026!" }
+
+### 8. Erreur attendue : mauvais mot de passe -> 401 (5 fois -> 423)
+POST http://localhost:8081/api/v1/auth/login
+Content-Type: application/json
+
+{ "email": "radio@medvision.ma", "motDePasse": "faux" }
+
+### 9. Appel protégé PAR LA GATEWAY : la Gateway vérifie le JWT puis transmet (avec X-User-Id)
+GET http://localhost:8080/api/v1/auth/me
+Authorization: Bearer {{access}}
+
+### 10. Sans jeton, la Gateway refuse : 401
+GET http://localhost:8080/api/v1/auth/me
+
+### 11. Jeton falsifié : 401
+GET http://localhost:8080/api/v1/auth/me
+Authorization: Bearer eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJwaXJhdGUifQ.signature-fausse

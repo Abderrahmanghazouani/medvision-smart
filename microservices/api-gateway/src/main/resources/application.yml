@@ -4,6 +4,12 @@ server:
 spring:
   application:
     name: api-gateway
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          # Clé publique d'auth-service (JWKS), téléchargée puis gardée en cache
+          jwk-set-uri: ${AUTH_JWKS_URI:http://localhost:8081/api/v1/auth/jwks}
   cloud:
     consul:
       host: localhost
@@ -18,12 +24,18 @@ spring:
           uri: lb://auth-service
           predicates:
             - Path=/api/v1/auth/**,/api/v1/users/**
-        - id: test-auth
-          uri: lb://auth-service
+        - id: exam-image-service
+          uri: lb://exam-image-service
           predicates:
-            - Path=/test/auth/**
-          filters:
-            - StripPrefix=2
+            - Path=/api/v1/exams/**
+        - id: segmentation-service
+          uri: lb://segmentation-service
+          predicates:
+            - Path=/api/v1/segmentations/**
+        - id: mask-review-service
+          uri: lb://mask-review-service
+          predicates:
+            - Path=/api/v1/reviews/**
 
 management:
   endpoint:
