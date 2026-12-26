@@ -20,7 +20,11 @@ public class SegmentationTask {
     @Column(nullable=false) private Instant updatedAt;
     protected SegmentationTask() {}
     public SegmentationTask(UUID id, UUID examId, String model, String dataset) {
-        this.id=id; this.examId=examId; this.model=model; this.dataset=dataset; this.status="EN_COURS"; this.createdAt=Instant.now(); this.updatedAt=createdAt;
+        this.id=id; this.examId=examId; this.model=model; this.dataset=dataset; this.status="EN_COURS"; this.createdAt=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS); this.updatedAt=createdAt;
+    }
+    public String publicDataset() {
+        if (dataset == null) return null;
+        return "KVASIR_SEG".equalsIgnoreCase(dataset) ? "KVASIR" : dataset.toUpperCase(java.util.Locale.ROOT);
     }
     public void complete(String key,double latency,long area) { status="TERMINEE"; maskKey=key; latencyMs=latency; maskArea=area; updatedAt=Instant.now(); }
     public void dataset(String value) { dataset=value; updatedAt=Instant.now(); }
