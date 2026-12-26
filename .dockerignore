@@ -1,0 +1,14 @@
+.git
+.env
+**/.env
+**/.env.*
+convertir_fp16.py
+**/.pytest_cache
+**/__pycache__
+**/target
+**/.mypy_cache
+data
+poids_v2_fp16
+runs
+runs_*
+*.pth
