@@ -3,14 +3,6 @@ import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { roleGuard } from './core/guards/role.guard';
 
-/** Page provisoire : chaque écran métier attend l'intégration de son microservice. */
-const aVenir = (chemin: string, titre: string, service: string, roles?: string[]) => ({
-  path: chemin,
-  loadComponent: () => import('./features/a-venir/a-venir').then((m) => m.AVenirComponent),
-  data: { breadcrumb: titre, titre, service, ...(roles ? { roles } : {}) },
-  ...(roles ? { canActivate: [roleGuard] } : {}),
-});
-
 export const routes: Routes = [
   {
     path: 'login',
@@ -53,10 +45,43 @@ export const routes: Routes = [
           },
         ],
       },
-      aVenir('segmentation', 'Segmentation', 'segmentation-service'),
-      aVenir('revue', 'Revue', 'mask-review-service'),
-      aVenir('historique', 'Historique', 'segmentation-service'),
-      aVenir('modeles', 'Modèles', 'ai-inference', ['ADMIN']),
+      {
+        path: 'segmentation',
+        title: 'Segmentation · MedVision Smart',
+        data: { breadcrumb: 'Segmentation' },
+        loadComponent: () => import('./features/segmentation/segmentation').then((m) => m.SegmentationComponent),
+      },
+      {
+        path: 'revue',
+        data: { breadcrumb: 'Revue' },
+        children: [
+          {
+            path: '',
+            title: 'Revue · MedVision Smart',
+            data: { mode: 'revue' },
+            loadComponent: () => import('./features/revue/revues').then((m) => m.RevuesComponent),
+          },
+          {
+            path: ':id',
+            title: 'Revue · MedVision Smart',
+            data: { breadcrumb: 'Détail' },
+            loadComponent: () => import('./features/revue/revue-detail').then((m) => m.RevueDetailComponent),
+          },
+        ],
+      },
+      {
+        path: 'historique',
+        title: 'Historique · MedVision Smart',
+        data: { breadcrumb: 'Historique', mode: 'historique' },
+        loadComponent: () => import('./features/revue/revues').then((m) => m.RevuesComponent),
+      },
+      {
+        path: 'modeles',
+        title: 'Modèles · MedVision Smart',
+        canActivate: [roleGuard],
+        data: { breadcrumb: 'Modèles', roles: ['ADMIN'] },
+        loadComponent: () => import('./features/modeles/modeles').then((m) => m.ModelesComponent),
+      },
       {
         path: 'comptes',
         title: 'Comptes · MedVision Smart',

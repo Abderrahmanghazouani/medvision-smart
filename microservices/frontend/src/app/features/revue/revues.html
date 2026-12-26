@@ -1,0 +1,91 @@
+<div class="page">
+  @if (mode === 'revue') {
+    <app-page-header titre="Revue" description="Masques proposés par l'IA en attente de votre décision : valider, corriger ou rejeter." />
+  } @else {
+    <app-page-header titre="Historique" description="Toutes les revues et leur dernière décision. Ouvrez-en une pour voir l'historique complet des versions." />
+    <div class="filtres">
+      <div class="field">
+        <label class="field__label" for="filtre-statut">Statut</label>
+        <select id="filtre-statut" class="select" [value]="filtre() ?? ''" (change)="filtrer($any($event.target).value)">
+          <option value="">Tous</option>
+          @for (s of options; track s) { <option [value]="s">{{ statuts[s].libelle }}</option> }
+        </select>
+      </div>
+    </div>
+  }
+
+  @if (erreur(); as e) {
+    <app-alert type="erreur" [titre]="e.title">
+      {{ e.detail }}
+      <button type="button" class="btn btn--secondary btn--sm reessayer" (click)="charger()">Réessayer</button>
+    </app-alert>
+  }
+
+  <section class="card">
+    <div class="table-wrapper">
+      <table class="table">
+        <caption class="sr-only">{{ mode === 'revue' ? 'Revues en attente' : 'Historique des revues' }}</caption>
+        <thead>
+          <tr>
+            <th scope="col">Examen</th>
+            <th scope="col">Modèle</th>
+            <th scope="col">Statut</th>
+            <th scope="col">{{ mode === 'revue' ? 'Proposé le' : 'Dernière décision' }}</th>
+            <th scope="col"><span class="sr-only">Action</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (chargement() && !resultat()) {
+            @for (i of squelette; track i) { <tr><td colspan="5"><div class="skeleton ligne-squelette"></div></td></tr> }
+          } @else {
+            @for (r of resultat()?.content ?? []; track r.revueId) {
+              <tr class="ligne">
+                <td class="reference">{{ references()[r.examId] ?? '…' }}</td>
+                <td>{{ libelleModele(r.modele) }}</td>
+                <td><app-badge [ton]="statuts[r.statut].ton">{{ statuts[r.statut].libelle }}</app-badge></td>
+                <td class="text-muted">
+                  @if (mode === 'historique' && r.derniereDecision; as d) {
+                    {{ libelleDecision(d.type) }} (v{{ d.version }}) · {{ d.date | date: 'short' }}
+                  } @else {
+                    {{ r.dateCreation | date: 'short' }}
+                  }
+                </td>
+                <td class="action">
+                  <a class="btn btn--sm" [class.btn--primary]="r.statut === 'EN_ATTENTE'" [class.btn--ghost]="r.statut !== 'EN_ATTENTE'"
+                     [routerLink]="['/revue', r.revueId]">{{ r.statut === 'EN_ATTENTE' ? 'Revoir' : 'Ouvrir' }}</a>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5">
+                @if (mode === 'revue') {
+                  <app-empty-state titre="Aucun masque à revoir" message="Les nouvelles segmentations terminées apparaîtront ici automatiquement.">
+                    <svg icon lucideClipboardCheck aria-hidden="true"></svg>
+                  </app-empty-state>
+                } @else {
+                  <app-empty-state titre="Aucune revue" message="L'historique se remplira au fil des décisions.">
+                    <svg icon lucideRotateCcwClock aria-hidden="true"></svg>
+                  </app-empty-state>
+                }
+              </td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (resultat(); as r) {
+      @if (totalPages() > 1) {
+        <nav class="pagination" aria-label="Pagination des revues">
+          <span class="text-muted">{{ r.totalElements }} revues</span>
+          <div class="pagination__boutons">
+            <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() === 0 || chargement()"
+                    (click)="charger(page() - 1)" aria-label="Page précédente"><svg lucideChevronLeft aria-hidden="true"></svg></button>
+            <span>Page {{ page() + 1 }} / {{ totalPages() }}</span>
+            <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() + 1 >= totalPages() || chargement()"
+                    (click)="charger(page() + 1)" aria-label="Page suivante"><svg lucideChevronRight aria-hidden="true"></svg></button>
+          </div>
+        </nav>
+      }
+    }
+  </section>
+</div>

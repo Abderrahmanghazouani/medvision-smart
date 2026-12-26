@@ -1,0 +1,36 @@
+.retour { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--text-sm); color: var(--color-text-muted);
+  svg { width: 16px; height: 16px; } }
+.entete { display: flex; justify-content: space-between; align-items: flex-start; gap: var(--space-4); }
+.entete__titre { font-family: var(--font-mono); font-size: var(--text-2xl); font-weight: var(--weight-semibold); }
+.contenu { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--space-6); align-items: start; }
+.petit { font-size: var(--text-sm); }
+.recharger { margin-left: var(--space-3); }
+
+.visionneuse-carte { overflow: hidden; }
+.calques-choix { display: flex; gap: var(--space-1); padding: var(--space-2); border-bottom: 1px solid var(--color-border); }
+.calques-choix__bouton {
+  height: 32px; padding: 0 var(--space-3); font: inherit; font-size: var(--text-sm); cursor: pointer;
+  color: var(--color-text-muted); background: transparent; border: 1px solid transparent; border-radius: var(--radius-md);
+  &:hover:not(:disabled) { background: var(--color-surface-muted); }
+  &[aria-checked='true'] { color: var(--color-accent); background: var(--color-accent-soft); font-weight: var(--weight-medium); }
+  &:disabled { opacity: 0.45; cursor: not-allowed; }
+}
+.visionneuse { display: grid; place-items: center; min-height: 420px; padding: var(--space-4); background: #0b0d10;
+  img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: var(--radius-sm); } }
+.visionneuse__vide { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); color: #9aa3ad;
+  svg { width: 32px; height: 32px; } }
+/* Image et masque empilés dans la même cellule : le masque prend la taille exacte de l'image. */
+.calques { display: inline-grid; > * { grid-area: 1 / 1; } }
+.calques__masque {
+  background: rgba(45, 212, 191, 0.5);
+  mask-size: 100% 100%; -webkit-mask-size: 100% 100%; mask-mode: luminance; pointer-events: none;
+}
+.calques__masque--valide { background: rgba(74, 222, 128, 0.5); }   /* vert : masque validé par le radiologue */
+
+.historique { margin: 0; padding: 0; list-style: none; }
+.historique__ligne { display: flex; flex-direction: column; gap: 2px; padding: var(--space-3) var(--space-5);
+  border-bottom: 1px solid var(--color-border); font-size: var(--text-sm); &:last-child { border-bottom: 0; } }
+.historique__entete { display: flex; justify-content: space-between; gap: var(--space-2); }
+.historique__commentaire { margin-top: var(--space-1); color: var(--color-text); font-style: italic; }
+.chargement { height: 420px; border-radius: var(--radius-lg); }
+@media (max-width: 1023px) { .contenu { grid-template-columns: 1fr; } }

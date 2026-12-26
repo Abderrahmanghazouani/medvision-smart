@@ -6,8 +6,22 @@
 .contenu { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: var(--space-6); align-items: start; }
 .visionneuse {
   display: grid; place-items: center; min-height: 420px; padding: var(--space-4); background: #0b0d10; overflow: hidden;
-  img { max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: var(--radius-sm); }
+  img { display: block; max-width: 100%; max-height: 70vh; object-fit: contain; border-radius: var(--radius-sm); }
 }
+/* Image et masque empilés dans la même cellule de grille : le masque prend exactement la taille de l'image. */
+.calques { display: inline-grid; > * { grid-area: 1 / 1; } }
+.calques__masque {
+  background: rgba(45, 212, 191, 0.5);          /* turquoise translucide sur la lésion */
+  mask-size: 100% 100%; -webkit-mask-size: 100% 100%;
+  mask-mode: luminance;                          /* blanc du masque = visible, noir = transparent */
+  pointer-events: none;
+}
+.segmentations { margin: 0; padding: 0; list-style: none; }
+.segmentations__ligne { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-5); border-bottom: 1px solid var(--color-border); font-size: var(--text-sm);
+  &:last-child { border-bottom: 0; } }
+.segmentations__infos { display: flex; flex-direction: column; gap: 2px; }
+.segmentations__titre { display: flex; align-items: center; gap: var(--space-2); font-weight: var(--weight-medium); }
 .visionneuse__vide { display: flex; flex-direction: column; align-items: center; gap: var(--space-2); color: #9aa3ad;
   svg { width: 32px; height: 32px; } }
 .infos { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-sm);

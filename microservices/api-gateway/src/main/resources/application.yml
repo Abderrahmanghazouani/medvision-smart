@@ -36,6 +36,13 @@ spring:
           uri: lb://mask-review-service
           predicates:
             - Path=/api/v1/reviews/**
+        # ai-inference : seule la LISTE des modèles est exposée (lecture).
+        # /api/v1/predict reste interne : seul segmentation-service l'appelle.
+        - id: ai-inference-modeles
+          uri: lb://ai-inference
+          predicates:
+            - Path=/api/v1/models
+            - Method=GET
 
 management:
   endpoint:
