@@ -106,6 +106,34 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
+            <!--
+                JaCoCo : mesure quelles lignes du code sont passées par les tests.
+                - prepare-agent : branche un « espion » sur la JVM des tests (mvn test) ;
+                - report : après les tests, écrit le rapport dans target/site/jacoco/
+                  (index.html à ouvrir dans le navigateur, jacoco.xml pour SonarQube).
+                Les classes générées ou sans logique (main, DTO, config) restent comptées :
+                le chiffre est donc honnête, pas gonflé.
+            -->
+            <plugin>
+                <groupId>org.jacoco</groupId>
+                <artifactId>jacoco-maven-plugin</artifactId>
+                <version>0.8.12</version>
+                <executions>
+                    <execution>
+                        <id>preparer-agent</id>
+                        <goals>
+                            <goal>prepare-agent</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>rapport</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>report</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
         </plugins>
     </build>
 </project>

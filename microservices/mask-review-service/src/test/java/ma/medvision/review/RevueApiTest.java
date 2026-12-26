@@ -71,7 +71,7 @@ class RevueApiTest {
     private MockMultipartHttpServletRequestBuilder decision(Revue revue, TypeDecision type) {
         MockMultipartHttpServletRequestBuilder requete = multipart("/api/v1/reviews/{id}/decision", revue.getId());
         requete.param("type", type.name()).param("commentaire", "contour vérifié");
-        requete.header("X-User-Id", RADIOLOGUE);
+        requete.header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE");
         return requete;
     }
 
@@ -99,7 +99,7 @@ class RevueApiTest {
         assertThat(evt.get("version").asInt()).isEqualTo(1);
         assertThat(evt.get("masqueValideUrl").asText()).isEqualTo(revue.getMasqueSourceUrl());   // masque de l'IA
 
-        mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revue.getId()))
+        mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revue.getId()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE"))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG));
     }
@@ -118,7 +118,7 @@ class RevueApiTest {
         assertThat(stockage.contient(cle)).isTrue();
         assertThat(evenementPublie().get("masqueValideUrl").asText()).contains("reviewed-masks/" + cle);
 
-        byte[] relu = mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revue.getId()))
+        byte[] relu = mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revue.getId()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE"))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(relu).isEqualTo(masque);
@@ -140,7 +140,7 @@ class RevueApiTest {
                 .andExpect(jsonPath("$.statut").value("REJETEE"));
 
         assertThat(rabbit.receive(FILE_ESPION, 1_000)).isNull();
-        mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revue.getId())).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revue.getId()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE")).andExpect(status().isConflict());
     }
 
     @Test
@@ -149,13 +149,13 @@ class RevueApiTest {
         mvc.perform(decision(revue, TypeDecision.REJETER)).andExpect(status().isCreated());
         mvc.perform(decision(revue, TypeDecision.VALIDER)).andExpect(jsonPath("$.version").value(2));
 
-        mvc.perform(get("/api/v1/reviews/{id}/historique", revue.getId()))
+        mvc.perform(get("/api/v1/reviews/{id}/historique", revue.getId()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2))
                 .andExpect(jsonPath("$[0].type").value("REJETER"))
                 .andExpect(jsonPath("$[1].type").value("VALIDER"));
 
-        mvc.perform(get("/api/v1/reviews/{id}", revue.getId()))
+        mvc.perform(get("/api/v1/reviews/{id}", revue.getId()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE"))
                 .andExpect(jsonPath("$.statut").value("VALIDEE"))
                 .andExpect(jsonPath("$.derniereDecision.version").value(2))
                 .andExpect(jsonPath("$.verrou").value(2));
@@ -172,7 +172,7 @@ class RevueApiTest {
         // A envoie sa décision avec le verrou qu'il avait lu (0) : refusé
         mvc.perform(decision(revue, TypeDecision.REJETER).param("verrou", "0"))
                 .andExpect(status().isConflict());
-        mvc.perform(get("/api/v1/reviews/{id}/historique", revue.getId())).andExpect(jsonPath("$.length()").value(1));
+        mvc.perform(get("/api/v1/reviews/{id}/historique", revue.getId()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE")).andExpect(jsonPath("$.length()").value(1));
     }
 
     @Test
@@ -200,21 +200,21 @@ class RevueApiTest {
         revueEnAttente();
         mvc.perform(decision(a, TypeDecision.REJETER)).andExpect(status().isCreated());
 
-        mvc.perform(get("/api/v1/reviews").param("statut", "EN_ATTENTE"))
+        mvc.perform(get("/api/v1/reviews").header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE").param("statut", "EN_ATTENTE"))
                 .andExpect(jsonPath("$.totalElements").value(1));
-        mvc.perform(get("/api/v1/reviews").param("examId", a.getExamId().toString()))
+        mvc.perform(get("/api/v1/reviews").header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE").param("examId", a.getExamId().toString()))
                 .andExpect(jsonPath("$.totalElements").value(1))
                 .andExpect(jsonPath("$.content[0].statut").value("REJETEE"));
     }
 
     @Test
     void masqueValideEnAttenteDonne409() throws Exception {
-        mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revueEnAttente().getId())).andExpect(status().isConflict());
+        mvc.perform(get("/api/v1/reviews/{id}/masque-valide", revueEnAttente().getId()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE")).andExpect(status().isConflict());
     }
 
     @Test
     void revueInconnueDonne404() throws Exception {
-        mvc.perform(get("/api/v1/reviews/{id}", UUID.randomUUID())).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/reviews/{id}", UUID.randomUUID()).header("X-User-Id", RADIOLOGUE).header("X-User-Roles", "RADIOLOGUE")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -222,5 +222,30 @@ class RevueApiTest {
         Revue revue = revueEnAttente();
         mvc.perform(multipart("/api/v1/reviews/{id}/decision", revue.getId()).param("type", "VALIDER"))
                 .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void unAdminPeutConsulterMaisPasDecider() throws Exception {
+        Revue revue = revueEnAttente();
+        String admin = UUID.randomUUID().toString();
+
+        mvc.perform(get("/api/v1/reviews/{id}", revue.getId()).header("X-User-Id", admin).header("X-User-Roles", "ADMIN"))
+                .andExpect(status().isOk());
+        mvc.perform(get("/api/v1/reviews/{id}/historique", revue.getId()).header("X-User-Id", admin).header("X-User-Roles", "ADMIN"))
+                .andExpect(status().isOk());
+        mvc.perform(multipart("/api/v1/reviews/{id}/decision", revue.getId()).param("type", "VALIDER")
+                        .header("X-User-Id", admin).header("X-User-Roles", "ADMIN"))
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.title").value("Rôle insuffisant"));
+        // rien n'a changé : la revue attend toujours le radiologue
+        mvc.perform(get("/api/v1/reviews/{id}/historique", revue.getId()).header("X-User-Id", admin).header("X-User-Roles", "ADMIN"))
+                .andExpect(jsonPath("$.length()").value(0));
+    }
+
+    @Test
+    void sansRoleDonne403EtSansIdentiteDonne401SurLesLectures() throws Exception {
+        mvc.perform(get("/api/v1/reviews").header("X-User-Id", UUID.randomUUID().toString()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/reviews")).andExpect(status().isUnauthorized());
     }
 }
