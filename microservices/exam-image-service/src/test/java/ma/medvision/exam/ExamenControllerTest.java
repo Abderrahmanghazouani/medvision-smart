@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.context.ActiveProfiles;
@@ -35,6 +36,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ExamenControllerTest {
 
     private static final String UTILISATEUR = UUID.randomUUID().toString();
+    /** Les en-têtes que la Gateway pose pour un radiologue connecté. */
+    private static final HttpHeaders RADIOLOGUE = new HttpHeaders();
+
+    static {
+        RADIOLOGUE.add("X-User-Id", UTILISATEUR);
+        RADIOLOGUE.add("X-User-Roles", "RADIOLOGUE");
+    }
     private static final String META_BUSI = """
             {"jeuDonnees":"BUSI","modalite":"ECHOGRAPHIE","dateExamen":"2026-12-01",
              "commentaire":"examen fictif","metadonnees":{"site":"sein gauche","appareil":"echographe A"}}""";
@@ -62,7 +70,7 @@ class ExamenControllerTest {
 
     private JsonNode creerExamen(String meta) throws Exception {
         String corps = mvc.perform(envoi(Images.png(40, 30), "benign (1).png", "image/png", meta)
-                        .header("X-User-Id", UTILISATEUR))
+                        .headers(RADIOLOGUE))
                 .andExpect(status().isCreated())
                 .andReturn().getResponse().getContentAsString();
         return json.readTree(corps);
@@ -78,7 +86,7 @@ class ExamenControllerTest {
     void creeUnExamenAuStatutCree() throws Exception {
         long objetsAvant = nombreObjetsMinio();
 
-        mvc.perform(envoi(Images.png(40, 30), "benign (1).png", "image/png", META_BUSI).header("X-User-Id", UTILISATEUR))
+        mvc.perform(envoi(Images.png(40, 30), "benign (1).png", "image/png", META_BUSI).headers(RADIOLOGUE))
                 .andExpect(status().isCreated())
                 .andExpect(header().string("Location", startsWith("/api/v1/exams/")))
                 .andExpect(jsonPath("$.statut").value("CREE"))
@@ -95,7 +103,7 @@ class ExamenControllerTest {
     @Test
     void accepteAussiLeJpeg() throws Exception {
         mvc.perform(envoi(Images.jpeg(20, 20), "polype.jpg", "image/jpeg",
-                        "{\"jeuDonnees\":\"KVASIR\",\"modalite\":\"COLOSCOPIE\"}").header("X-User-Id", UTILISATEUR))
+                        "{\"jeuDonnees\":\"KVASIR\",\"modalite\":\"COLOSCOPIE\"}").headers(RADIOLOGUE))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.jeuDonnees").value("KVASIR"));
     }
@@ -103,7 +111,7 @@ class ExamenControllerTest {
     @Test
     void refuseUnFormatNonImage415() throws Exception {
         mvc.perform(envoi("ceci n'est pas une image".getBytes(), "notes.txt", "text/plain", META_BUSI)
-                        .header("X-User-Id", UTILISATEUR))
+                        .headers(RADIOLOGUE))
                 .andExpect(status().isUnsupportedMediaType())
                 .andExpect(jsonPath("$.title").value("Format non pris en charge"))
                 .andExpect(jsonPath("$.correlationId").exists());
@@ -112,7 +120,7 @@ class ExamenControllerTest {
 
     @Test
     void refuseUnFauxPngMemeSiLeClientDitImagePng() throws Exception {
-        mvc.perform(envoi("GIF89a...".getBytes(), "faux.png", "image/png", META_BUSI).header("X-User-Id", UTILISATEUR))
+        mvc.perform(envoi("GIF89a...".getBytes(), "faux.png", "image/png", META_BUSI).headers(RADIOLOGUE))
                 .andExpect(status().isUnsupportedMediaType());
     }
 
@@ -121,7 +129,7 @@ class ExamenControllerTest {
         byte[] lourd = Images.pngLourd(300);          // ~270 Ko, la limite de test est 50 Ko
         assertThat(lourd.length).isGreaterThan(50_000);
 
-        mvc.perform(envoi(lourd, "gros.png", "image/png", META_BUSI).header("X-User-Id", UTILISATEUR))
+        mvc.perform(envoi(lourd, "gros.png", "image/png", META_BUSI).headers(RADIOLOGUE))
                 .andExpect(status().isPayloadTooLarge());
         assertThat(repository.count()).isZero();
     }
@@ -132,7 +140,7 @@ class ExamenControllerTest {
         String meta = """
                 {"jeuDonnees":"BUSI","modalite":"ECHOGRAPHIE","metadonnees":{"site":"sein droit","Prénom":"Fatima"}}""";
 
-        mvc.perform(envoi(Images.png(10, 10), "x.png", "image/png", meta).header("X-User-Id", UTILISATEUR))
+        mvc.perform(envoi(Images.png(10, 10), "x.png", "image/png", meta).headers(RADIOLOGUE))
                 .andExpect(status().isUnprocessableEntity())
                 .andExpect(jsonPath("$.champ").value("Prénom"));
 
@@ -149,7 +157,7 @@ class ExamenControllerTest {
     @Test
     void refuseSansJeuDeDonnees400() throws Exception {
         mvc.perform(envoi(Images.png(10, 10), "x.png", "image/png", "{\"modalite\":\"ECHOGRAPHIE\"}")
-                        .header("X-User-Id", UTILISATEUR))
+                        .headers(RADIOLOGUE))
                 .andExpect(status().isBadRequest());
     }
 
@@ -161,7 +169,7 @@ class ExamenControllerTest {
         creerExamen(META_BUSI);
         creerExamen("{\"jeuDonnees\":\"KVASIR\",\"modalite\":\"COLOSCOPIE\"}");
 
-        mvc.perform(get("/api/v1/exams").param("jeuDonnees", "BUSI").param("size", "1"))
+        mvc.perform(get("/api/v1/exams").headers(RADIOLOGUE).param("jeuDonnees", "BUSI").param("size", "1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalElements").value(2))
                 .andExpect(jsonPath("$.size").value(1))
@@ -175,12 +183,12 @@ class ExamenControllerTest {
         JsonNode cree = creerExamen(META_BUSI);
         String id = cree.get("examId").asText();
 
-        mvc.perform(get("/api/v1/exams/{id}", id))
+        mvc.perform(get("/api/v1/exams/{id}", id).headers(RADIOLOGUE))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.reference").value(cree.get("reference").asText()))
                 .andExpect(jsonPath("$.metadonnees.appareil").value("echographe A"));
 
-        byte[] image = mvc.perform(get("/api/v1/exams/{id}/image", id))
+        byte[] image = mvc.perform(get("/api/v1/exams/{id}/image", id).headers(RADIOLOGUE))
                 .andExpect(status().isOk())
                 .andExpect(content().contentType(MediaType.IMAGE_PNG))
                 .andReturn().getResponse().getContentAsByteArray();
@@ -189,7 +197,7 @@ class ExamenControllerTest {
 
     @Test
     void examenInconnu404() throws Exception {
-        mvc.perform(get("/api/v1/exams/{id}", UUID.randomUUID()))
+        mvc.perform(get("/api/v1/exams/{id}", UUID.randomUUID()).headers(RADIOLOGUE))
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.status").value(404));
     }
@@ -201,9 +209,9 @@ class ExamenControllerTest {
         String id = creerExamen(META_BUSI).get("examId").asText();
         long objetsAvant = nombreObjetsMinio();
 
-        mvc.perform(delete("/api/v1/exams/{id}", id)).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/v1/exams/{id}", id).headers(RADIOLOGUE)).andExpect(status().isNoContent());
 
-        mvc.perform(get("/api/v1/exams/{id}", id)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/v1/exams/{id}", id).headers(RADIOLOGUE)).andExpect(status().isNotFound());
         assertThat(nombreObjetsMinio()).isEqualTo(objetsAvant - 1);
     }
 }

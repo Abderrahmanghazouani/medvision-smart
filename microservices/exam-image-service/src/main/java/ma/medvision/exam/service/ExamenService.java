@@ -8,6 +8,7 @@ import ma.medvision.exam.entity.StatutExamen;
 import ma.medvision.exam.exception.ExamenIntrouvableException;
 import ma.medvision.exam.repository.ExamenRepository;
 import ma.medvision.exam.repository.ExamenSpecifications;
+import ma.medvision.exam.security.AccesRefuseException;
 import ma.medvision.exam.storage.StockageImages;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -88,10 +89,16 @@ public class ExamenService {
     public record ImageLue(Examen examen, String typeMime, byte[] contenu) {
     }
 
-    /** BF-06 : supprime l'examen, puis son image dans MinIO une fois la suppression validée en base. */
+    /**
+     * BF-06 : le radiologue supprime un examen QU'IL a créé, puis son image dans MinIO
+     * une fois la suppression validée en base.
+     */
     @Transactional
-    public void supprimer(UUID id) {
+    public void supprimer(UUID id, UUID demandeur) {
         Examen examen = repository.findById(id).orElseThrow(() -> new ExamenIntrouvableException(id));
+        if (!examen.getCreePar().equals(demandeur)) {
+            throw new AccesRefuseException("Seul le radiologue qui a créé l'examen peut le supprimer");
+        }
         String objectKey = examen.getImage().getObjectKey();
         repository.delete(examen);
         apresValidation(() -> stockage.supprimer(objectKey));
