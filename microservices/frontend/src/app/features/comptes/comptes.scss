@@ -1,0 +1,17 @@
+.utilisateur { display: flex; flex-direction: column; gap: 2px; font-size: var(--text-sm); }
+.utilisateur__nom { font-weight: var(--weight-medium); color: var(--color-text); font-size: var(--text-md); }
+.roles { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.actions { display: flex; justify-content: flex-end; gap: var(--space-1); }
+.actions-note { display: block; text-align: right; font-size: var(--text-xs); }
+tr.inactif .utilisateur__nom { color: var(--color-text-muted); }
+.ligne-squelette { height: 36px; }
+.reessayer { margin-left: var(--space-3); }
+.btn--danger-ghost {
+  background: transparent; color: var(--color-danger); border-color: transparent;
+  &:hover:not(:disabled) { background: var(--color-danger-soft); }
+}
+.pagination {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); font-size: var(--text-sm);
+}
+.pagination__boutons { display: flex; align-items: center; gap: var(--space-2); }

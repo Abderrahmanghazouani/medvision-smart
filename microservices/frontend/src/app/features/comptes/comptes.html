@@ -1,0 +1,96 @@
+<div class="page">
+  <app-page-header titre="Comptes" description="Créez les comptes des radiologues et administrateurs, gérez leurs rôles et leur accès.">
+    <button type="button" class="btn btn--primary" (click)="nouveauCompte()">
+      <svg lucideUserPlus aria-hidden="true"></svg> Nouveau compte
+    </button>
+  </app-page-header>
+
+  @if (erreur(); as e) {
+    <app-alert type="erreur" [titre]="e.title">
+      {{ e.detail }}
+      <button type="button" class="btn btn--secondary btn--sm reessayer" (click)="charger()">Réessayer</button>
+    </app-alert>
+  }
+
+  <section class="card">
+    <div class="table-wrapper">
+      <table class="table">
+        <caption class="sr-only">Liste des comptes</caption>
+        <thead>
+          <tr>
+            <th scope="col">Utilisateur</th>
+            <th scope="col">Rôles</th>
+            <th scope="col">Statut</th>
+            <th scope="col">Dernière connexion</th>
+            <th scope="col"><span class="sr-only">Actions</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (chargement() && !resultat()) {
+            @for (i of squelette; track i) {
+              <tr><td colspan="5"><div class="skeleton ligne-squelette"></div></td></tr>
+            }
+          } @else {
+            @for (u of resultat()?.content ?? []; track u.id) {
+              <tr [class.inactif]="!u.actif">
+                <td>
+                  <div class="utilisateur">
+                    <span class="utilisateur__nom">{{ u.nomAffiche }}
+                      @if (u.id === monId()) { <span class="text-subtle">(vous)</span> }
+                    </span>
+                    <span class="text-muted">{{ u.email }}</span>
+                  </div>
+                </td>
+                <td>
+                  <div class="roles">
+                    @for (r of u.roles; track r) {
+                      <app-badge [ton]="r === 'ADMIN' ? 'info' : 'accent'">{{ libelleRole(r) }}</app-badge>
+                    }
+                  </div>
+                </td>
+                <td>
+                  @if (u.actif) { <app-badge ton="succes">Actif</app-badge> } @else { <app-badge ton="neutre">Désactivé</app-badge> }
+                </td>
+                <td class="text-muted">{{ u.derniereConnexion ? (u.derniereConnexion | date: 'short') : 'Jamais' }}</td>
+                <td>
+                  @if (u.id === monId()) {
+                    <span class="text-subtle actions-note">Votre compte</span>
+                  } @else {
+                    <div class="actions">
+                      <button type="button" class="btn btn--ghost btn--sm" (click)="modifierRoles(u)" [disabled]="enCours() === u.id">Rôles</button>
+                      <button type="button" class="btn btn--sm" [class.btn--ghost]="!u.actif" [class.btn--danger-ghost]="u.actif"
+                              (click)="basculerStatut(u)" [disabled]="enCours() === u.id">
+                        {{ u.actif ? 'Désactiver' : 'Réactiver' }}
+                      </button>
+                    </div>
+                  }
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="5">
+                <app-empty-state titre="Aucun compte" message="Créez le premier compte radiologue avec le bouton « Nouveau compte ».">
+                  <svg icon lucideUsers aria-hidden="true"></svg>
+                </app-empty-state>
+              </td></tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    @if (resultat(); as r) {
+      @if (r.page.totalPages > 1) {
+        <nav class="pagination" aria-label="Pagination des comptes">
+          <span class="text-muted">{{ plage() }}</span>
+          <div class="pagination__boutons">
+            <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() === 0 || chargement()"
+                    (click)="charger(page() - 1)" aria-label="Page précédente"><svg lucideChevronLeft aria-hidden="true"></svg></button>
+            <span>Page {{ page() + 1 }} / {{ r.page.totalPages }}</span>
+            <button type="button" class="btn btn--ghost btn--icon btn--sm" [disabled]="page() + 1 >= r.page.totalPages || chargement()"
+                    (click)="charger(page() + 1)" aria-label="Page suivante"><svg lucideChevronRight aria-hidden="true"></svg></button>
+          </div>
+        </nav>
+      }
+    }
+  </section>
+</div>

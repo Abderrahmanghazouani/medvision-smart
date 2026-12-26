@@ -2,7 +2,6 @@ import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { guestGuard } from './core/guards/guest.guard';
 import { roleGuard } from './core/guards/role.guard';
-import { ShellComponent } from './layout/shell/shell';
 
 /** Page provisoire : chaque écran métier attend l'intégration de son microservice. */
 const aVenir = (chemin: string, titre: string, service: string, roles?: string[]) => ({
@@ -21,7 +20,7 @@ export const routes: Routes = [
   },
   {
     path: '',
-    component: ShellComponent,
+    loadComponent: () => import('./layout/shell/shell').then((m) => m.ShellComponent),
     canActivate: [authGuard],
     children: [
       { path: '', pathMatch: 'full', redirectTo: 'tableau-de-bord' },
@@ -36,7 +35,13 @@ export const routes: Routes = [
       aVenir('revue', 'Revue', 'mask-review-service'),
       aVenir('historique', 'Historique', 'segmentation-service'),
       aVenir('modeles', 'Modèles', 'ai-inference', ['ADMIN']),
-      aVenir('comptes', 'Comptes', 'auth-service (gestion des comptes)', ['ADMIN']),
+      {
+        path: 'comptes',
+        title: 'Comptes · MedVision Smart',
+        canActivate: [roleGuard],
+        data: { breadcrumb: 'Comptes', roles: ['ADMIN'] },
+        loadComponent: () => import('./features/comptes/comptes').then((m) => m.ComptesComponent),
+      },
       {
         path: 'parametres',
         title: 'Paramètres · MedVision Smart',
