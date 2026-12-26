@@ -23,7 +23,7 @@ export class DashboardComponent {
   protected readonly prenom = computed(() => (this.auth.utilisateur()?.nomAffiche ?? '').split(' ')[0] ?? '');
 
   protected readonly raccourcis = [
-    { titre: 'Téléverser un examen', texte: "Ajouter une échographie ou une coloscopie.", lien: '/examens', icone: 'examens' },
+    { titre: 'Téléverser un examen', texte: "Ajouter une échographie ou une coloscopie.", lien: '/examens/nouveau', icone: 'examens' },
     { titre: 'Lancer une segmentation', texte: "Choisir un modèle et obtenir le masque de la lésion.", lien: '/segmentation', icone: 'segmentation' },
     { titre: 'Revoir les masques', texte: 'Valider, corriger ou rejeter les propositions de l\'IA.', lien: '/revue', icone: 'revue' },
   ] as const;
