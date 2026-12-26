@@ -1,0 +1,43 @@
+<nav class="sidebar" [class.sidebar--reduite]="layout.sidebarReduite()" [class.sidebar--ouverte]="layout.tiroirOuvert()"
+     aria-label="Navigation principale">
+  <div class="sidebar__marque">
+    <span class="sidebar__logo" aria-hidden="true">M</span>
+    <span class="sidebar__nom">MedVision <strong>Smart</strong></span>
+    <button class="btn btn--ghost btn--icon sidebar__fermer" type="button" (click)="layout.fermerTiroir()"
+            aria-label="Fermer le menu"><svg lucideX></svg></button>
+  </div>
+
+  <div class="sidebar__groupes">
+    @for (groupe of groupes(); track $index) {
+      <div class="sidebar__groupe">
+        @if (groupe.titre) { <p class="sidebar__titre-groupe">{{ groupe.titre }}</p> }
+        <ul role="list">
+          @for (entree of groupe.entrees; track entree.chemin) {
+            <li>
+              <a class="sidebar__lien" [routerLink]="entree.chemin" routerLinkActive="is-actif"
+                 [attr.title]="layout.sidebarReduite() ? entree.libelle : null" (click)="layout.fermerTiroir()">
+                @switch (entree.icone) {
+                  @case ('dashboard') { <svg lucideLayoutDashboard aria-hidden="true"></svg> }
+                  @case ('examens') { <svg lucideImages aria-hidden="true"></svg> }
+                  @case ('segmentation') { <svg lucideScanSearch aria-hidden="true"></svg> }
+                  @case ('revue') { <svg lucideClipboardCheck aria-hidden="true"></svg> }
+                  @case ('historique') { <svg lucideRotateCcwClock aria-hidden="true"></svg> }
+                  @case ('modeles') { <svg lucideCpu aria-hidden="true"></svg> }
+                  @case ('comptes') { <svg lucideUsers aria-hidden="true"></svg> }
+                  @case ('parametres') { <svg lucideSettings aria-hidden="true"></svg> }
+                }
+                <span class="sidebar__libelle">{{ entree.libelle }}</span>
+              </a>
+            </li>
+          }
+        </ul>
+      </div>
+    }
+  </div>
+
+  <button class="btn btn--ghost sidebar__reduire" type="button" (click)="layout.basculerReduction()"
+          [attr.aria-label]="layout.sidebarReduite() ? 'Déplier le menu' : 'Réduire le menu'">
+    @if (layout.sidebarReduite()) { <svg lucidePanelLeftOpen aria-hidden="true"></svg> }
+    @else { <svg lucidePanelLeftClose aria-hidden="true"></svg><span>Réduire</span> }
+  </button>
+</nav>
