@@ -51,6 +51,43 @@ services:
       - miniodata:/data
     networks: [ medvision-net ]
 
+  segmentation-service:
+    build:
+      context: ..
+      dockerfile: microservices/segmentation-service/Dockerfile
+    container_name: medvision-segmentation-service
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/segmentation_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      RABBITMQ_HOST: rabbitmq
+      RABBITMQ_USER: ${RABBITMQ_USER}
+      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      CONSUL_HOST: consul
+      MINIO_URL: http://minio:9000
+      MINIO_USER: ${MINIO_USER}
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+      AI_INFERENCE_URL: http://medvision-ai-inference:8000
+      EXAM_GRPC_ADDRESS: static://exam-image-service:9090
+    ports:
+      - "8083:8083"
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:8083/actuator/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_started
+      minio:
+        condition: service_started
+      consul:
+        condition: service_started
+    networks: [medvision-net]
+
   ai-inference:
     build:
       context: ..
