@@ -103,7 +103,7 @@ renvoyer, pour une image donnée, un masque binaire de la lésion. Service purem
 | Rôle | Choix |
 |---|---|
 | Langage et API | Python 3.11, FastAPI, Uvicorn |
-| Deep learning | PyTorch, segmentation_models_pytorch (U-Net, U-Net++), transformers (SegFormer MiT-B2) |
+| Deep learning | PyTorch et segmentation_models_pytorch pour U-Net (ResNet-34), U-Net++ (ResNet-34) et SegFormer (MiT-B2) ; aucun usage de transformers |
 | Traitement d'image | OpenCV, NumPy |
 | Découverte de services | Enregistrement dans Consul au démarrage (API HTTP de Consul) |
 | Métriques | prometheus-fastapi-instrumentator (endpoint `/metrics`) |
@@ -114,12 +114,14 @@ renvoyer, pour une image donnée, un masque binaire de la lésion. Service purem
 publiés dans la Release GitHub `v2-modeles`) sont montés en lecture seule dans le conteneur
 (`/models`) et convertis en précision normale au chargement.
 
+Les architectures sont instanciees avec `creer_modele(nom, pretrained=False)` depuis `models.py`. Le PNG conserve les dimensions originales et contient des pixels `0` ou `255` ; `surface_px` compte les pixels positifs du masque binaire interne.
+
 **API REST exposées**
 
 | Méthode | Endpoint | Rôle | Entrée | Sortie | Codes |
 |---|---|---|---|---|---|
-| POST | `/api/v1/predict` | Segmenter une image | `multipart/form-data` : `image` (PNG/JPEG), `modele` (`unet`, `unetpp`, `segformer`), `dataset` (`busi`, `kvasir`) | JSON : `modele`, `dataset`, `masque_png` (base64), `largeur`, `hauteur`, `surface_px`, `latence_ms` | 200, 400 (image illisible), 404 (modèle inconnu), 413 (fichier trop volumineux), 503 (modèle non chargé) |
-| GET | `/api/v1/models` | Lister les modèles chargés | — | JSON : liste de `{modele, dataset, parametres, dice_test}` | 200 |
+| POST | `/api/v1/predict` | Segmenter une image | `multipart/form-data` : `image` (PNG/JPEG), `modele` (`unet`, `unetpp`, `segformer`), `dataset` (`busi`, `kvasir`) | JSON : `modele`, `dataset`, `masque_png` (base64), `largeur`, `hauteur`, `surface_px`, `latence_ms` | 200, 400 (parametres, format ou image invalide), 404 (modele inconnu), 413 (fichier trop volumineux), 503 (modele ou inference indisponible) |
+| GET | `/api/v1/models` | Lister les modeles charges | - | JSON : `{"modeles": [{"modele": "unet", "dataset": "busi"}, ...]}` | 200 |
 | GET | `/health` | Vérification de santé (Consul) | — | `{"status": "UP", "modeles_charges": 6}` | 200, 503 |
 | GET | `/metrics` | Métriques Prometheus | — | Format texte Prometheus | 200 |
 
