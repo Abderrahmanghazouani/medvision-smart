@@ -1,0 +1,115 @@
+<div class="page">
+  <a routerLink="/revue" class="retour"><svg lucideArrowLeft aria-hidden="true"></svg> Revues</a>
+
+  @if (erreur(); as e) {
+    <app-alert type="erreur" [titre]="e.status === 404 ? 'Revue introuvable' : e.title">{{ e.status === 404 ? "Cette revue n'existe pas." : e.detail }}</app-alert>
+  } @else if (revue(); as r) {
+    <header class="entete">
+      <div>
+        <h1 class="entete__titre">{{ examen()?.reference ?? 'Revue' }}</h1>
+        <p class="text-muted">
+          Masque proposé par {{ libelleModele(r.modele) }}
+          @if (examen(); as e) { · {{ libelleJeu(e.jeuDonnees) }} } · le {{ r.dateCreation | date: 'medium' }}
+        </p>
+      </div>
+      <app-badge [ton]="statuts[r.statut].ton">{{ statuts[r.statut].libelle }}</app-badge>
+    </header>
+
+    <div class="contenu">
+      <!-- Image + masque -->
+      <section class="card visionneuse-carte" aria-label="Image et masque">
+        <div class="calques-choix" role="radiogroup" aria-label="Calque affiché">
+          <button type="button" role="radio" class="calques-choix__bouton" [attr.aria-checked]="calque() === 'ia'" (click)="calque.set('ia')" [disabled]="!masqueIaUrl()">Masque IA</button>
+          <button type="button" role="radio" class="calques-choix__bouton" [attr.aria-checked]="calque() === 'valide'" (click)="calque.set('valide')" [disabled]="!masqueValideUrl()">Masque validé</button>
+          <button type="button" role="radio" class="calques-choix__bouton" [attr.aria-checked]="calque() === 'aucun'" (click)="calque.set('aucun')">Image seule</button>
+        </div>
+        <div class="visionneuse">
+          @if (imageUrl(); as url) {
+            <div class="calques">
+              <img [src]="url" [alt]="'Examen ' + (examen()?.reference ?? '')" />
+              @if (masqueAffiche(); as m) {
+                <div class="calques__masque" [class.calques__masque--valide]="calque() === 'valide'"
+                     [style.mask-image]="'url(' + m + ')'" [style.-webkit-mask-image]="'url(' + m + ')'" aria-hidden="true"></div>
+              }
+            </div>
+          } @else if (imageEnErreur()) {
+            <div class="visionneuse__vide"><svg lucideImageOff aria-hidden="true"></svg><span>Image indisponible</span></div>
+          } @else {
+            <div class="visionneuse__vide"><app-spinner [taille]="24" libelle="Chargement de l'image" /></div>
+          }
+        </div>
+      </section>
+
+      <aside class="stack">
+        <!-- Décision -->
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">{{ r.statut === 'EN_ATTENTE' ? 'Votre décision' : 'Nouvelle décision' }}</h2></div>
+          <div class="card__body stack">
+            @if (r.statut !== 'EN_ATTENTE') {
+              <p class="text-muted petit">Chaque décision crée une nouvelle version ; les précédentes restent dans l'historique.</p>
+            }
+            @if (erreurDecision(); as e) {
+              <app-alert type="erreur" [titre]="e.title">
+                {{ e.detail }}
+                @if (e.status === 409) { <button type="button" class="btn btn--secondary btn--sm recharger" (click)="recharger()">Recharger</button> }
+              </app-alert>
+            }
+
+            <fieldset class="choix-roles">
+              <legend class="sr-only">Décision</legend>
+              @for (d of decisions; track d.valeur) {
+                <label class="choix-roles__option">
+                  <input type="radio" name="decision" [value]="d.valeur" [(ngModel)]="type" />
+                  <span><strong>{{ d.libelle }}</strong><br /><span class="text-muted">{{ d.description }}</span></span>
+                </label>
+              }
+            </fieldset>
+            @if (tentative() && !type) { <span class="field__error">Choisissez une décision.</span> }
+
+            @if (type === 'CORRIGER') {
+              <div class="field">
+                <label class="field__label" for="masque-corrige">Masque corrigé (PNG)</label>
+                <input id="masque-corrige" type="file" accept="image/png" class="input" (change)="choisirMasque($event)" />
+                @if (tentative() && !masqueCorrige()) { <span class="field__error">Joignez le masque corrigé.</span> }
+              </div>
+            }
+
+            <div class="field">
+              <label class="field__label" for="commentaire-revue">Commentaire <span class="text-subtle">(facultatif)</span></label>
+              <textarea id="commentaire-revue" class="textarea" rows="3" [(ngModel)]="commentaire" maxlength="1000"
+                        placeholder="Ex. : contour inférieur sous-estimé"></textarea>
+              <span class="field__hint">{{ commentaire.length }} / 1000</span>
+            </div>
+
+            <button type="button" class="btn btn--primary btn--block" (click)="decider(r)" [disabled]="envoi()">
+              @if (envoi()) { <app-spinner libelle="Enregistrement" /> } Enregistrer la décision
+            </button>
+          </div>
+        </section>
+
+        <!-- Historique -->
+        <section class="card">
+          <div class="card__header"><h2 class="card__title">Historique</h2></div>
+          @if (historique().length === 0) {
+            <p class="card__body text-muted">Aucune décision pour l'instant.</p>
+          } @else {
+            <ol class="historique">
+              @for (d of historique(); track d.decisionId) {
+                <li class="historique__ligne">
+                  <div class="historique__entete">
+                    <strong>v{{ d.version }} · {{ libelleDecision(d.type) }}</strong>
+                    <span class="text-muted">{{ d.date | date: 'short' }}</span>
+                  </div>
+                  <span class="text-muted">par {{ auteur(d.auteurId) }}@if (d.masqueCorrige) { · masque corrigé joint }</span>
+                  @if (d.commentaire) { <p class="historique__commentaire">« {{ d.commentaire }} »</p> }
+                </li>
+              }
+            </ol>
+          }
+        </section>
+      </aside>
+    </div>
+  } @else {
+    <div class="skeleton chargement"></div>
+  }
+</div>

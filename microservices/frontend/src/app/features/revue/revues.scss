@@ -1,0 +1,11 @@
+.filtres .field { max-width: 240px; }
+.reessayer { margin-left: var(--space-3); }
+.ligne-squelette { height: 28px; }
+.ligne:hover td { background: var(--color-surface-muted); }
+.reference { font-family: var(--font-mono); font-weight: var(--weight-medium); }
+.action { text-align: right; }
+.pagination {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  padding: var(--space-3) var(--space-4); border-top: 1px solid var(--color-border); font-size: var(--text-sm);
+}
+.pagination__boutons { display: flex; align-items: center; gap: var(--space-2); }
