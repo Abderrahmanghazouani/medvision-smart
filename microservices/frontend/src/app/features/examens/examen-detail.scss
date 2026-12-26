@@ -13,6 +13,6 @@
 .infos { display: grid; gap: var(--space-3); margin: 0; font-size: var(--text-sm);
   div { display: grid; grid-template-columns: 130px 1fr; gap: var(--space-3); }
   dt { color: var(--color-text-muted); }
-  dd { margin: 0; word-break: break-word; } }
+  dd { margin: 0; overflow-wrap: anywhere; } }
 .chargement { height: 420px; border-radius: var(--radius-lg); }
 @media (max-width: 1023px) { .contenu { grid-template-columns: 1fr; } }

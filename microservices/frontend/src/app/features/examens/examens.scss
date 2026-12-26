@@ -3,7 +3,7 @@
 .filtres__reset { margin-bottom: 2px; }
 .reessayer { margin-left: var(--space-3); }
 .ligne-squelette { height: 28px; }
-.ligne-cliquable { cursor: pointer; &:hover td { background: var(--color-surface-muted); } }
+.ligne:hover td { background: var(--color-surface-muted); }
 .reference { font-family: var(--font-mono); font-weight: var(--weight-medium); color: var(--color-text); }
 .pagination {
   display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);

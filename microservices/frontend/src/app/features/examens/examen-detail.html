@@ -25,7 +25,7 @@
     <div class="contenu">
       <section class="card visionneuse" aria-label="Image de l'examen">
         @if (imageUrl(); as url) {
-          <img [src]="url" [alt]="'Image de l\'examen ' + e.reference" />
+          <img [src]="url" [alt]="'Examen ' + e.reference" />
         } @else if (imageEnErreur()) {
           <div class="visionneuse__vide"><svg lucideImageOff aria-hidden="true"></svg><span>Image indisponible</span></div>
         } @else {

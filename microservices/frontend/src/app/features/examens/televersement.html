@@ -11,7 +11,7 @@
       <h2 class="card__title">Image</h2>
       @if (apercu(); as url) {
         <div class="fichier">
-          <img [src]="url" alt="Aperçu de l'image sélectionnée" class="fichier__apercu" />
+          <img [src]="url" alt="Aperçu du fichier sélectionné" class="fichier__apercu" />
           <div class="fichier__infos">
             <span class="fichier__nom">{{ fichier()?.name }}</span>
             <span class="text-muted">{{ taille(fichier()?.size ?? 0) }} · {{ fichier()?.type === 'image/png' ? 'PNG' : 'JPEG' }}</span>

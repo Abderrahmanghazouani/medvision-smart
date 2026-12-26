@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, OnInit, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { LucideChevronLeft, LucideChevronRight, LucideImagePlus, LucideImages } from '@lucide/angular';
 import { ApiError, isApiError } from '../../core/models/api-error';
 import { AlertComponent } from '../../shared/components/alert/alert';
@@ -25,7 +25,6 @@ const TAILLE_PAGE = 10;
 })
 export class ExamensComponent implements OnInit {
   private readonly examens = inject(ExamensService);
-  protected readonly router = inject(Router);
 
   protected readonly resultat = signal<PageExamens | null>(null);
   protected readonly chargement = signal(true);

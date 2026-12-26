@@ -50,8 +50,8 @@
             }
           } @else {
             @for (e of resultat()?.content ?? []; track e.examId) {
-              <tr class="ligne-cliquable" (click)="router.navigate(['/examens', e.examId])">
-                <td><a [routerLink]="['/examens', e.examId]" class="reference" (click)="$event.stopPropagation()">{{ e.reference }}</a></td>
+              <tr class="ligne">
+                <td><a [routerLink]="['/examens', e.examId]" class="reference">{{ e.reference }}</a></td>
                 <td>{{ libelleJeu(e.jeuDonnees) }}</td>
                 <td class="text-muted">{{ libellesModalite[e.modalite] }}</td>
                 <td><app-badge [ton]="statut(e.statut).ton">{{ statut(e.statut).libelle }}</app-badge></td>
