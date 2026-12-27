@@ -45,8 +45,13 @@ export class RevueDetailComponent implements OnInit {
   protected readonly masqueValideUrl = signal<string | null>(null);
   protected readonly imageEnErreur = signal(false);
   protected readonly calque = signal<Calque>('ia');
-  protected readonly masqueAffiche = computed(() =>
-    this.calque() === 'ia' ? this.masqueIaUrl() : this.calque() === 'valide' ? this.masqueValideUrl() : null);
+  protected readonly masqueAffiche = computed(() => {
+    switch (this.calque()) {
+      case 'ia': return this.masqueIaUrl();
+      case 'valide': return this.masqueValideUrl();
+      default: return null;
+    }
+  });
 
   // Formulaire de décision
   protected type: TypeDecision | null = null;

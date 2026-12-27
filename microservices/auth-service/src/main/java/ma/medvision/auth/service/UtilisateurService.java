@@ -5,6 +5,7 @@ import ma.medvision.auth.dto.UtilisateurDto;
 import ma.medvision.auth.entity.NomRole;
 import ma.medvision.auth.entity.Role;
 import ma.medvision.auth.entity.Utilisateur;
+import ma.medvision.auth.exception.ActionSurSoiInterditeException;
 import ma.medvision.auth.exception.EmailDejaUtiliseException;
 import ma.medvision.auth.exception.UtilisateurIntrouvableException;
 import ma.medvision.auth.repository.RoleRepository;
@@ -52,7 +53,10 @@ public class UtilisateurService {
     }
 
     @Transactional
-    public UtilisateurDto changerStatut(UUID id, boolean actif) {
+    public UtilisateurDto changerStatut(UUID id, boolean actif, UUID demandeur) {
+        if (!actif && id.equals(demandeur)) {
+            throw new ActionSurSoiInterditeException("Vous ne pouvez pas désactiver votre propre compte.");
+        }
         Utilisateur utilisateur = trouver(id);
         utilisateur.setActif(actif);
         if (!actif) {
@@ -62,7 +66,10 @@ public class UtilisateurService {
     }
 
     @Transactional
-    public UtilisateurDto changerRoles(UUID id, Set<NomRole> nouveauxRoles) {
+    public UtilisateurDto changerRoles(UUID id, Set<NomRole> nouveauxRoles, UUID demandeur) {
+        if (id.equals(demandeur) && !nouveauxRoles.contains(NomRole.ADMIN)) {
+            throw new ActionSurSoiInterditeException("Vous ne pouvez pas retirer votre propre rôle ADMIN.");
+        }
         Utilisateur utilisateur = trouver(id);
         utilisateur.setRoles(chargerRoles(nouveauxRoles));
         return UtilisateurDto.depuis(utilisateur);

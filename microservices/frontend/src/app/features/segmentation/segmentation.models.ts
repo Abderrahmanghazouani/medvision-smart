@@ -9,6 +9,21 @@ export interface Segmentation {
   statut: StatutSegmentation;
   latenceMs: number | null;
   surfacePx: number | null;
+  /** Champs ajoutés par segmentation-service (PR #14) : absents des anciennes réponses. */
+  modele?: string | null;
+  jeuDonnees?: string | null;
+  /** Dice entre le masque IA et le masque validé par le radiologue (rempli après la revue). */
+  diceScore?: number | null;
+  dateCreation?: string | null;
+}
+
+/** Réponse de GET /segmentations/stats (tableau de bord). */
+export interface StatsSegmentation {
+  nb: number;
+  /** Clé = modèle (unet, unetpp, segformer), valeur = latence moyenne en ms. */
+  latenceMoyenneParModeleMs: Record<string, number>;
+  /** null tant qu'aucune revue n'a été validée. */
+  diceIaHumainMoyen: number | null;
 }
 
 /** Les trois architectures entraînées dans la partie Deep Learning (une version par jeu de données). */
@@ -23,3 +38,10 @@ export const STATUTS_SEGMENTATION: Record<StatutSegmentation, { libelle: string;
   TERMINEE: { libelle: 'Terminée', ton: 'succes' },
   ECHEC: { libelle: 'Échec', ton: 'danger' },
 };
+
+/** Libellé lisible d'un modèle, quelle que soit la casse renvoyée par le serveur (SEGFORMER, segformer…). */
+export function libelleModele(modele: string | null | undefined): string {
+  if (!modele) return '';
+  const m = MODELES.find((x) => x.valeur === modele.toLowerCase());
+  return m ? m.libelle : modele;
+}

@@ -10,7 +10,7 @@ import { BadgeComponent } from '../../shared/components/badge/badge';
 import { ConfirmDialogComponent, DonneesConfirmation } from '../../shared/components/confirm-dialog/confirm-dialog';
 import { SpinnerComponent } from '../../shared/components/spinner/spinner';
 import { LancementDialogComponent } from '../segmentation/lancement-dialog';
-import { Segmentation, STATUTS_SEGMENTATION } from '../segmentation/segmentation.models';
+import { libelleModele, Segmentation, STATUTS_SEGMENTATION } from '../segmentation/segmentation.models';
 import { SegmentationService } from '../segmentation/segmentation.service';
 import { Examen, libelleJeu, LIBELLES_MODALITE, statut } from './examens.models';
 import { ExamensService } from './examens.service';
@@ -45,6 +45,7 @@ export class ExamenDetailComponent implements OnInit {
   protected readonly masqueAffiche = signal<string | null>(null);   // id de la segmentation affichée
   protected readonly masqueUrl = signal<string | null>(null);
   protected readonly statutsSegmentation = STATUTS_SEGMENTATION;
+  protected readonly libelleModele = libelleModele;
 
   protected readonly statut = statut;
   protected readonly libelleJeu = libelleJeu;

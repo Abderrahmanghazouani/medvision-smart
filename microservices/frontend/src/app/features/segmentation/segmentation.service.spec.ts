@@ -36,4 +36,22 @@ describe('SegmentationService', () => {
     expect(req.request.responseType).toBe('blob');
     req.flush(new Blob(['png']));
   });
+
+  it('récupère les statistiques du tableau de bord', () => {
+    let nb = -1;
+    service.stats().subscribe((s) => (nb = s.nb));
+    const req = http.expectOne('/api/v1/segmentations/stats');
+    expect(req.request.method).toBe('GET');
+    req.flush({ nb: 3, latenceMoyenneParModeleMs: { segformer: 2400 }, diceIaHumainMoyen: null });
+    expect(nb).toBe(3);
+  });
+});
+
+describe('libelleModele', () => {
+  it('donne le libellé quelle que soit la casse', async () => {
+    const { libelleModele } = await import('./segmentation.models');
+    expect(libelleModele('SEGFORMER')).toBe('SegFormer');
+    expect(libelleModele('unetpp')).toBe('U-Net++');
+    expect(libelleModele(null)).toBe('');
+  });
 });
