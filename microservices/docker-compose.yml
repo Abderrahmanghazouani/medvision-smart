@@ -205,7 +205,7 @@ services:
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
       SPRING_CLOUD_CONSUL_HOST: consul
       SPRING_CLOUD_CONSUL_DISCOVERY_HOSTNAME: auth-service
-      SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_URL: http://auth-service:8081/actuator/health
+      SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_URL: http://auth-service:8081/actuator/health   # gitleaks:allow (URL de santé, pas un secret)
     ports:
       - "8081:8081"
     depends_on:
