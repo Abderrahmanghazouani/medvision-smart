@@ -1,0 +1,49 @@
+# Supervision MedVision : Prometheus + Grafana, à lancer EN PLUS du docker-compose principal :
+#
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d prometheus grafana
+#
+# Prometheus : http://localhost:9092 (9090 est déjà pris par le gRPC d'exam-image-service)
+# Grafana    : http://localhost:3000 (compte admin, mot de passe GRAFANA_PASSWORD du .env)
+services:
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    container_name: medvision-prometheus
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - promdata:/prometheus
+    ports:
+      - "9092:9090"
+    networks: [medvision-net]
+
+  grafana:
+    image: grafana/grafana:11.3.1
+    container_name: medvision-grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?ajoutez GRAFANA_PASSWORD dans le fichier .env}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/medvision.json
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafanadata:/var/lib/grafana
+    ports:
+      - "3000:3000"
+    depends_on:
+      - prometheus
+    networks: [medvision-net]
+
+  # Latence p95 : il faut des « histogrammes » de durée des requêtes. exam-image-service et
+  # mask-review-service les activent dans leur application.yml ; pour segmentation-service,
+  # on l'active ici par une variable d'environnement, sans toucher à son code.
+  segmentation-service:
+    environment:
+      MANAGEMENT_METRICS_DISTRIBUTION_PERCENTILES_HISTOGRAM_HTTP_SERVER_REQUESTS: "true"
+
+volumes:
+  promdata:
+  grafanadata:
