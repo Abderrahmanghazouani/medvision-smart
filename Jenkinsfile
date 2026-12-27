@@ -173,7 +173,7 @@ pipeline {
                     steps {
                         withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
                             // sonar.qualitygate.wait=true : échoue si le Quality Gate est rouge.
-                            bat 'docker run --rm -e SONAR_TOKEN -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'
+                            bat 'docker run --rm --user root -e SONAR_TOKEN -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'   // root : lit les dossiers crees par Windows (.pytest_cache)
                         }
                     }
                 }
