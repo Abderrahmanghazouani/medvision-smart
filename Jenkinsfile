@@ -1,16 +1,24 @@
 // =====================================================================================
 // MedVision Smart : pipeline CI/CD (Jenkins sur Windows, agent local)
 //
-// Idée générale : tout ce qui est indépendant tourne EN PARALLÈLE.
-//   1. Tests et analyses   : Java (JaCoCo) | Angular | Python (ai-inference) | Gitleaks
-//   2. SonarCloud          : analyse + attente du Quality Gate (bloque si rouge)
-//   3. Sécurité et images  : OWASP Dependency-Check | 1 branche par image (build -> Trivy)
+// Même forme que l'exemple du cours (EduPath-MS) : une branche PARALLÈLE par microservice,
+// chacune construit, teste, emballe (image Docker + scan Trivy) puis déploie son service.
 //
-// Prérequis sur la machine Jenkins : Git, JDK 21, Maven, Node 22+, Python 3.12, Docker Desktop.
-// Identifiants Jenkins (Administrer Jenkins > Credentials, type « Secret text ») :
-//   - sonarcloud-token : jeton SonarCloud (My Account > Security)
-//   - nvd-api-key      : clé API NVD pour Dependency-Check (gratuite, nvd.nist.gov)
+//   Checkout -> Préparation -> Gitleaks -> Start Infrastructure
+//     -> Backend Microservices (6 branches parallèles : Build & Tests -> Image + Trivy -> Deploy)
+//     -> Qualité et sécurité (SonarCloud ‖ OWASP Dependency-Check)
+//     -> Client Application (Build Angular -> Image + Trivy -> Deploy)
+//     -> Final Verification (santé des services via Consul et la Gateway)
+//
+// Prérequis machine : Git, JDK 21, Maven, Node 22+, Python 3.12, Docker Desktop.
+// Identifiants Jenkins (Administrer Jenkins > Credentials) :
+//   - medvision-env    (Secret file) : le fichier microservices/.env (mots de passe Postgres, RabbitMQ, MinIO, admin)
+//   - sonarcloud-token (Secret text) : jeton SonarCloud
+//   - nvd-api-key      (Secret text) : clé API NVD pour Dependency-Check
 // Aucun secret n'est écrit dans ce fichier.
+//
+// ⚠️ Le déploiement utilise les ports 8080-8084 et 8000 : arrêter les services lancés
+//    depuis IntelliJ / demarrer-dev.ps1 avant un build complet (ou décocher DEPLOYER).
 // =====================================================================================
 
 pipeline {
@@ -18,53 +26,176 @@ pipeline {
 
     options {
         timestamps()
-        disableConcurrentBuilds()                 // deux builds en même temps se gêneraient (ports, Docker)
+        disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '15'))
-        timeout(time: 90, unit: 'MINUTES')        // le 1er Dependency-Check télécharge toute la base NVD
+        timeout(time: 120, unit: 'MINUTES')       // 1er build : images Docker + base NVD à télécharger
     }
 
     parameters {
+        booleanParam(name: 'DEPLOYER', defaultValue: true,
+                description: 'Déployer les services avec Docker Compose (arrêter d\'abord les services lancés depuis l\'IDE)')
         booleanParam(name: 'ANALYSE_SONAR', defaultValue: true,
                 description: 'Analyse SonarCloud + Quality Gate (désactiver l\'« Automatic Analysis » dans SonarCloud)')
-        booleanParam(name: 'SECURITE_ET_IMAGES', defaultValue: true,
-                description: 'Dependency-Check, construction des images Docker et scan Trivy')
+        booleanParam(name: 'DEPENDENCY_CHECK', defaultValue: true,
+                description: 'OWASP Dependency-Check (long au 1er lancement : téléchargement de la base NVD)')
+        booleanParam(name: 'GITLEAKS_HISTORIQUE_COMPLET', defaultValue: false,
+                description: 'Gitleaks sur tout l\'historique Git (sinon : les 30 derniers commits, plus rapide)')
         string(name: 'SEUIL_CVSS', defaultValue: '9',
-                description: 'Dependency-Check échoue si une dépendance a une faille de score CVSS >= ce seuil')
+                description: 'Dependency-Check échoue si une faille a un score CVSS >= ce seuil')
     }
 
     environment {
-        // Outils (chemins de ce PC : à adapter si besoin)
         JAVA_HOME  = 'C:\\Program Files\\Java\\jdk-21'
         MAVEN_BIN  = 'C:\\Maven\\apache-maven-3.9.16\\bin'
         PATH       = "${JAVA_HOME}\\bin;${MAVEN_BIN};${env.PATH}"
-        PYTHON     = 'py -3.12'
-        // Les dépendances Python (torch…) sont lourdes : environnement virtuel gardé entre les builds
+        // Chemin complet : le lanceur « py » est installé pour l'utilisateur, le service Jenkins (LocalSystem) ne le voit pas
+        PYTHON     = 'C:\\Users\\HP\\AppData\\Local\\Programs\\Python\\Python312\\python.exe'
         VENV_IA    = 'C:\\ProgramData\\Jenkins\\cache\\venv-ai-inference'
-        TAG        = "${env.BUILD_NUMBER}"
+        // Poids des modèles (hors Git) montés dans le conteneur ai-inference
+        MODEL_WEIGHTS_DIR = 'C:\\Users\\HP\\Desktop\\medvision-smart\\poids_v2_fp16'
         DOCKER_BUILDKIT = '1'
+        MVN        = 'mvn -B -f microservices\\pom.xml'
+        JACOCO     = 'org.jacoco:jacoco-maven-plugin:0.8.12'
     }
 
     stages {
 
         // ---------------------------------------------------------------------------
-        stage('1. Tests et analyses') {
-            parallel {
+        stage('Préparation') {
+            steps {
+                // Le .env (secrets) n'est pas dans Git : Jenkins le fournit le temps du build.
+                withCredentials([file(credentialsId: 'medvision-env', variable: 'ENV_FILE')]) {
+                    bat 'copy /Y "%ENV_FILE%" microservices\\.env > nul'
+                }
+                // Pom parent + contrat gRPC installés UNE fois : les branches parallèles s'en servent
+                // sans recompiler medvision-proto en même temps (sinon conflits dans target/).
+                bat '%MVN% -q -N install'
+                bat '%MVN% -q -pl medvision-proto install -DskipTests'
+            }
+        }
 
-                stage('Backend Java') {
-                    steps {
-                        // prepare-agent / report passés en ligne de commande : couverture JaCoCo
-                        // pour TOUS les modules, même ceux qui n'ont pas le plugin dans leur pom.
-                        bat 'mvn -B -f microservices\\pom.xml org.jacoco:jacoco-maven-plugin:0.8.12:prepare-agent verify org.jacoco:jacoco-maven-plugin:0.8.12:report'
-                    }
-                    post {
-                        always {
-                            junit allowEmptyResults: true, testResults: 'microservices/**/target/surefire-reports/*.xml'
-                            archiveArtifacts allowEmptyArchive: true, artifacts: 'microservices/**/target/site/jacoco/jacoco.xml'
+        stage('Gitleaks (secrets)') {
+            steps {
+                script {
+                    String historique = params.GITLEAKS_HISTORIQUE_COMPLET ? '' : '--log-opts="--max-count=30"'
+                    // --redact : le rapport ne recopie jamais la valeur trouvée.
+                    bat "docker run --rm -v \"%WORKSPACE%:/repo\" zricethezav/gitleaks:latest detect --source /repo ${historique} --no-banner --redact --report-format json --report-path /repo/gitleaks-report.json"
+                }
+            }
+        }
+
+        stage('Start Infrastructure') {
+            steps {
+                dir('microservices') {
+                    bat 'docker compose up -d --wait postgres rabbitmq minio consul'
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------------------
+        stage('Backend Microservices') {
+            parallel {
+                stage('auth-service') {
+                    stages {
+                        stage('Build Auth')  { steps { script { buildJava('auth-service') } } }
+                        stage('Image Auth')  { steps { script { imageEtTrivy('auth-service') } } }
+                        stage('Deploy Auth') {
+                            when { expression { params.DEPLOYER } }
+                            steps { script { deployer('auth-service') } }
                         }
                     }
                 }
+                stage('api-gateway') {
+                    stages {
+                        stage('Build Gateway')  { steps { script { buildJava('api-gateway') } } }
+                        stage('Image Gateway')  { steps { script { imageEtTrivy('api-gateway') } } }
+                        stage('Deploy Gateway') {
+                            when { expression { params.DEPLOYER } }
+                            steps { script { deployer('api-gateway') } }
+                        }
+                    }
+                }
+                stage('exam-image-service') {
+                    stages {
+                        stage('Build Exam')  { steps { script { buildJava('exam-image-service') } } }
+                        stage('Image Exam')  { steps { script { imageEtTrivy('exam-image-service') } } }
+                        stage('Deploy Exam') {
+                            when { expression { params.DEPLOYER } }
+                            steps { script { deployer('exam-image-service') } }
+                        }
+                    }
+                }
+                stage('segmentation-service') {
+                    stages {
+                        stage('Build Segmentation')  { steps { script { buildJava('segmentation-service') } } }
+                        stage('Image Segmentation')  { steps { script { imageEtTrivy('segmentation-service') } } }
+                        stage('Deploy Segmentation') {
+                            when { expression { params.DEPLOYER } }
+                            steps { script { deployer('segmentation-service') } }
+                        }
+                    }
+                }
+                stage('mask-review-service') {
+                    stages {
+                        stage('Build Review')  { steps { script { buildJava('mask-review-service') } } }
+                        stage('Image Review')  { steps { script { imageEtTrivy('mask-review-service') } } }
+                        stage('Deploy Review') {
+                            when { expression { params.DEPLOYER } }
+                            steps { script { deployer('mask-review-service') } }
+                        }
+                    }
+                }
+                stage('ai-inference') {
+                    stages {
+                        stage('Tests IA') {
+                            steps {
+                                dir('microservices/ai-inference') {
+                                    bat """
+                                        if not exist "%VENV_IA%\\Scripts\\python.exe" "%PYTHON%" -m venv "%VENV_IA%" || exit /b 1
+                                        "%VENV_IA%\\Scripts\\python.exe" -m pip install -q -r requirements.txt pytest || exit /b 1
+                                        "%VENV_IA%\\Scripts\\python.exe" -m pytest -m "not integration" --junitxml=pytest-report.xml
+                                    """
+                                }
+                            }
+                        }
+                        stage('Image IA')  { steps { script { imageEtTrivy('ai-inference') } } }
+                        stage('Deploy IA') {
+                            when { expression { params.DEPLOYER } }
+                            steps { script { deployer('ai-inference') } }
+                        }
+                    }
+                }
+            }
+        }
 
-                stage('Frontend Angular') {
+        // ---------------------------------------------------------------------------
+        stage('Qualité et sécurité') {
+            parallel {
+                stage('SonarCloud (Quality Gate)') {
+                    when { expression { params.ANALYSE_SONAR } }
+                    steps {
+                        withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
+                            // sonar.qualitygate.wait=true : échoue si le Quality Gate est rouge.
+                            bat 'docker run --rm -e SONAR_TOKEN -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'
+                        }
+                    }
+                }
+                stage('OWASP Dependency-Check') {
+                    when { expression { params.DEPENDENCY_CHECK } }
+                    steps {
+                        withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
+                            // Le volume dc-data garde la base NVD : seul le 1er lancement est long.
+                            bat 'docker run --rm -e NVD_API_KEY -v dc-data:/usr/share/dependency-check/data -v "%WORKSPACE%:/src" owasp/dependency-check:latest --scan /src/microservices --exclude "**/node_modules/**" --exclude "**/.venv/**" --project medvision-smart --disableAssembly --disableNodeAudit --disableYarnAudit --disablePnpmAudit --format HTML --format JSON --out /src/dependency-check-report --nvdApiKey %NVD_API_KEY% --failOnCVSS %SEUIL_CVSS%'
+                        }
+                    }
+                }
+            }
+        }
+
+        // ---------------------------------------------------------------------------
+        stage('Client Application') {
+            stages {
+                stage('Build Frontend') {
                     steps {
                         dir('microservices/frontend') {
                             bat 'npm ci --no-audit --no-fund'
@@ -73,107 +204,60 @@ pipeline {
                         }
                     }
                 }
-
-                stage('IA Python') {
-                    steps {
-                        dir('microservices/ai-inference') {
-                            bat """
-                                if not exist "%VENV_IA%\\Scripts\\python.exe" %PYTHON% -m venv "%VENV_IA%"
-                                "%VENV_IA%\\Scripts\\python.exe" -m pip install -q -r requirements.txt pytest
-                                "%VENV_IA%\\Scripts\\python.exe" -m pytest -m "not integration" --junitxml=pytest-report.xml
-                            """
-                        }
-                    }
-                    post {
-                        always {
-                            junit allowEmptyResults: true, testResults: 'microservices/ai-inference/pytest-report.xml'
-                        }
-                    }
-                }
-
-                stage('Gitleaks (secrets)') {
-                    steps {
-                        // Cherche des mots de passe, clés ou jetons dans le code ET l'historique Git.
-                        // --redact : le rapport ne recopie jamais la valeur trouvée.
-                        bat 'docker run --rm -v "%WORKSPACE%:/repo" zricethezav/gitleaks:latest detect --source /repo --no-banner --redact --report-format json --report-path /repo/gitleaks-report.json'
-                    }
-                    post {
-                        always {
-                            archiveArtifacts allowEmptyArchive: true, artifacts: 'gitleaks-report.json'
-                        }
-                    }
+                stage('Image Frontend')  { steps { script { imageEtTrivy('frontend') } } }
+                stage('Deploy Frontend') {
+                    when { expression { params.DEPLOYER } }
+                    steps { script { deployer('frontend') } }
                 }
             }
         }
 
         // ---------------------------------------------------------------------------
-        stage('2. SonarCloud (Quality Gate)') {
-            when { expression { params.ANALYSE_SONAR } }
+        stage('Final Verification') {
+            when { expression { params.DEPLOYER } }
             steps {
-                withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
-                    // sonar.qualitygate.wait=true : le scanner attend le verdict et échoue si le Quality Gate est rouge.
-                    bat 'docker run --rm -e SONAR_TOKEN -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'
-                }
-            }
-        }
-
-        // ---------------------------------------------------------------------------
-        stage('3. Sécurité et images') {
-            when { expression { params.SECURITE_ET_IMAGES } }
-            parallel {
-
-                stage('OWASP Dependency-Check') {
-                    steps {
-                        withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-                            // Le volume dc-data garde la base NVD : seul le 1er lancement est long.
-                            bat 'docker run --rm -e NVD_API_KEY -v dc-data:/usr/share/dependency-check/data -v "%WORKSPACE%:/src" owasp/dependency-check:latest --scan /src/microservices --exclude "**/node_modules/**" --exclude "**/.venv/**" --project medvision-smart --disableAssembly --disableNodeAudit --disableYarnAudit --disablePnpmAudit --format HTML --format JSON --out /src/dependency-check-report --nvdApiKey %NVD_API_KEY% --failOnCVSS %SEUIL_CVSS%'
-                        }
-                    }
-                    post {
-                        always {
-                            archiveArtifacts allowEmptyArchive: true, artifacts: 'dependency-check-report/**'
-                        }
-                    }
-                }
-
-                stage('Image auth-service')         { steps { script { imageEtTrivy('auth-service') } } }
-                stage('Image api-gateway')          { steps { script { imageEtTrivy('api-gateway') } } }
-                stage('Image exam-image-service')   { steps { script { imageEtTrivy('exam-image-service') } } }
-                stage('Image segmentation-service') { steps { script { imageEtTrivy('segmentation-service') } } }
-                stage('Image mask-review-service')  { steps { script { imageEtTrivy('mask-review-service') } } }
-                stage('Image ai-inference') {
-                    steps {
-                        script {
-                            // Contexte = racine du dépôt (le Dockerfile copie aussi deep-learning/models.py)
-                            imageEtTrivy('ai-inference', '-f microservices\\ai-inference\\Dockerfile .')
-                        }
-                    }
-                }
-                stage('Image frontend') {
-                    steps { script { imageEtTrivy('frontend', 'microservices\\frontend') } }
-                }
+                // Attend que chaque service soit « passing » dans Consul, puis teste la Gateway et le front.
+                bat 'powershell -NoProfile -ExecutionPolicy Bypass -File microservices\\scripts\\verifier-deploiement.ps1'
             }
         }
     }
 
     post {
         always {
-            archiveArtifacts allowEmptyArchive: true, artifacts: 'trivy-*.txt'
+            junit allowEmptyResults: true, testResults: 'microservices/**/target/surefire-reports/*.xml, microservices/ai-inference/pytest-report.xml'
+            archiveArtifacts allowEmptyArchive: true,
+                    artifacts: 'gitleaks-report.json, trivy-*.txt, dependency-check-report/**, microservices/**/target/site/jacoco/jacoco.xml'
+            bat 'if exist microservices\\.env del /Q microservices\\.env'   // le fichier de secrets ne reste pas sur le disque
         }
-        success { echo 'Pipeline vert : tests, Quality Gate et contrôles de sécurité OK.' }
+        success { echo 'Pipeline vert : tests, sécurité, déploiement et vérification OK.' }
         failure { echo 'Pipeline rouge : ouvrez l\'étape en échec dans « Pipeline Graph View ».' }
     }
 }
 
+// ----------------------------------- fonctions -----------------------------------
+
+/** Tests + couverture JaCoCo d'un module Java (le parent et medvision-proto sont déjà installés). */
+def buildJava(String module) {
+    bat "%MVN% -pl ${module} %JACOCO%:prepare-agent verify %JACOCO%:report"
+}
+
 /**
- * Construit l'image medvision/<nom>:<n° de build> puis la scanne avec Trivy.
- * Trivy échoue seulement sur une faille CRITICAL qui a déjà un correctif (--ignore-unfixed) ;
- * les HIGH sont listées dans le rapport archivé.
- * @param contexte arguments de « docker build » après -t (par défaut : Dockerfile du service, contexte microservices/)
+ * Construit l'image avec Docker Compose (même définition que pour le déploiement), puis la scanne avec Trivy.
+ * Trivy échoue seulement sur une faille CRITICAL déjà corrigée en amont (--ignore-unfixed) ;
+ * les HIGH sont listées dans le rapport archivé trivy-<service>.txt.
  */
-def imageEtTrivy(String nom, String contexte = null) {
-    String args = contexte ?: "-f microservices\\${nom}\\Dockerfile microservices"
-    bat "docker build -t medvision/${nom}:%TAG% -t medvision/${nom}:latest ${args}"
-    bat "docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed --no-progress medvision/${nom}:%TAG% > trivy-${nom}.txt"
-    bat "docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --severity CRITICAL --ignore-unfixed --exit-code 1 --quiet medvision/${nom}:%TAG%"
+def imageEtTrivy(String service) {
+    dir('microservices') {
+        bat "docker compose build ${service}"
+    }
+    String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --ignore-unfixed'
+    bat "${trivy} --severity HIGH,CRITICAL --no-progress medvision/${service}:latest > trivy-${service}.txt"
+    bat "${trivy} --severity CRITICAL --exit-code 1 --quiet medvision/${service}:latest"
+}
+
+/** (Re)démarre un seul service, sans toucher aux autres (--no-deps). */
+def deployer(String service) {
+    dir('microservices') {
+        bat "docker compose up -d --no-deps ${service}"
+    }
 }

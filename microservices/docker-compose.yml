@@ -94,6 +94,7 @@ services:
     build:
       context: ..
       dockerfile: microservices/segmentation-service/Dockerfile
+    image: medvision/segmentation-service:latest
     container_name: medvision-segmentation-service
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/segmentation_db
@@ -131,6 +132,7 @@ services:
     build:
       context: ..
       dockerfile: microservices/ai-inference/Dockerfile
+    image: medvision/ai-inference:latest
     container_name: medvision-ai-inference
     environment:
       MODEL_DIR: /models
@@ -140,7 +142,7 @@ services:
       CONSUL_ADDRESS: ai-inference
       DEVICE: cpu
     volumes:
-      - ../poids_v2_fp16:/models:ro
+      - ${MODEL_WEIGHTS_DIR:-../poids_v2_fp16}:/models:ro
     ports:
       - "8000:8000"
     depends_on:
@@ -186,6 +188,64 @@ services:
       consul:
         condition: service_started
     restart: on-failure
+    networks: [medvision-net]
+
+  # ---------- auth-service (Abderrahman) ----------
+  auth-service:
+    build:
+      context: .
+      dockerfile: auth-service/Dockerfile
+    image: medvision/auth-service:latest
+    container_name: medvision-auth
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/auth_db
+      DB_USER: ${POSTGRES_USER}
+      DB_PASSWORD: ${POSTGRES_PASSWORD}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      SPRING_CLOUD_CONSUL_HOST: consul
+      SPRING_CLOUD_CONSUL_DISCOVERY_HOSTNAME: auth-service
+      SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_URL: http://auth-service:8081/actuator/health
+    ports:
+      - "8081:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      consul:
+        condition: service_started
+    restart: on-failure
+    networks: [medvision-net]
+
+  # ---------- api-gateway (Abderrahman) : seul point d'entrée de l'API ----------
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    image: medvision/api-gateway:latest
+    container_name: medvision-gateway
+    environment:
+      AUTH_JWKS_URI: http://auth-service:8081/api/v1/auth/jwks
+      SPRING_CLOUD_CONSUL_HOST: consul
+      SPRING_CLOUD_CONSUL_DISCOVERY_HOSTNAME: api-gateway
+      SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_URL: http://api-gateway:8080/actuator/health
+    ports:
+      - "8080:8080"
+    depends_on:
+      consul:
+        condition: service_started
+    restart: on-failure
+    networks: [medvision-net]
+
+  # ---------- frontend (Abderrahman) : Nginx sert Angular et relaie /api vers la Gateway ----------
+  frontend:
+    build:
+      context: frontend
+    image: medvision/frontend:latest
+    container_name: medvision-frontend
+    ports:
+      - "4300:80"       # 4300 : pour ne pas gêner « ng serve » (4200) en développement
+    depends_on:
+      - api-gateway
     networks: [medvision-net]
 
 networks:
