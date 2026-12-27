@@ -59,6 +59,9 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}   # pour filtrer par service dans Grafana
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true   # histogrammes de durée : Grafana en tire la latence p95
 
 # Contrat OpenAPI : /v3/api-docs (JSON) et /swagger-ui.html (page pour tester les routes)
 springdoc:
