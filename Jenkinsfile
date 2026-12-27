@@ -173,6 +173,7 @@ pipeline {
                     steps {
                         withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
                             // sonar.qualitygate.wait=true : échoue si le Quality Gate est rouge.
+                            bat 'if exist microservices\\ai-inference\\.pytest_cache rmdir /s /q microservices\\ai-inference\\.pytest_cache'   // cache pytest illisible pour le scanner
                             bat 'docker run --rm --user root -e SONAR_TOKEN -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'   // root : lit les dossiers crees par Windows (.pytest_cache)
                         }
                     }
@@ -226,7 +227,7 @@ pipeline {
 
 /** Tests + couverture JaCoCo d'un module Java (le parent et medvision-proto sont déjà installés). */
 def buildJava(String module) {
-    bat "%MVN% -pl ${module} %JACOCO%:prepare-agent verify %JACOCO%:report"
+    bat "%MVN% -pl ${module} clean %JACOCO%:prepare-agent verify %JACOCO%:report"   // clean : jamais de vieux .jar dans target/
 }
 
 /**
