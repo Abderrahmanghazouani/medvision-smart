@@ -3,7 +3,7 @@
 Campagne locale du 27 décembre 2026 sur la branche feature/jmeter-tests, base 303f999.
 Le plan reprend le groupe de lecture, le contrôleur de connexion unique et l'extracteur du JMX initial.
 
-## Résultats mesurés
+## Tests courts et résultats initiaux
 
 Valeurs globales des tableaux de bord JMeter 5.6.3, connexion comprise. Temps en millisecondes.
 Le pic est le maximum de allThreads observé dans le JTL. Le débit couvre la fenêtre des échantillons du scénario.
@@ -95,3 +95,48 @@ Garder les réglages CSV JMeter par défaut, sans corps ni en-têtes, sans journ
 Limiter l'archivage aux résultats vérifiés. Les journaux, propriétés et rapports générés sont ignorés par Git.
 
 Compatibilité vérifiée localement sur les artefacts et le code retour strict. Aucun Jenkinsfile ni sonar-project.properties suivi trouvé. Pas de build Jenkins ou d'analyse SonarQube exécutés. Pour une analyse du dépôt entier, garder les sorties reports et local hors des sources analysées. Le JTL mesure les performances et ne fournit pas de couverture de code. Aucun changement du pipeline.
+
+## Tests prolongés de lecture
+
+Les mesures portent sur les GET démarrés pendant le plateau, hors connexion, montée en charge et stabilisation. Les trois scénarios se succèdent, sans POST de segmentation. Chaque fil se connecte une fois avec le compte RADIOLOGUE de test partagé puis enchaîne les trois GET en boucle, sans pause. Chaque requête passe par la Gateway. Le même environnement Docker que pour les essais courts a été utilisé avec un tas maximal de 768 Mio pour JMeter et 384 Mio pour Auth et la Gateway.
+
+| Fils actifs vérifiés | Rampe | Plateau | GET | GET/s | Moyenne (ms) | P95 (ms) | P99 (ms) | Erreurs |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 10 | 10 s | 120 s | 261 300 | 2 177,50 | 4,92 | 7 | 9 | 0 % |
+| 50 | 25 s | 180 s | 517 567 | 2 875,37 | 18,59 | 47 | 65 | 0 % |
+| 100 | 50 s | 180 s | 495 687 | 2 753,82 | 39,25 | 115 | 208 | 0 % |
+
+Les 1 274 554 lectures ont toutes renvoyé HTTP 200 en 357 ms ou moins. Les 480 secondes mesurées satisfont les contrôles de présence de chaque fil.
+
+Entre 50 et 100 utilisateurs, le débit recule de 4,2 % et le P99 global passe de 65 à 208 ms. La hausse se concentre sur GET /api/v1/models, dont le temps moyen passe de 40,94 à 102,35 ms. À 100 utilisateurs, son P99 atteint 232 ms, contre 48 ms pour les examens et 46 ms pour les statistiques. Cette route mérite un profilage en priorité. Une seule exécution par niveau sur une machine partagée ne suffit pas à établir la cause du plafonnement.
+
+Les débits des essais courts incluent les connexions et la montée en charge. Leur comparaison directe avec ces plateaux de lecture serait trompeuse.
+
+### Vérification de la charge
+
+Le minuteur JMeter couvre la rampe, 10 s de stabilisation, le plateau demandé et 5 s de marge finale. La fenêtre mesurée commence à l'horodatage du premier échantillon augmenté de la rampe et des 10 s. La borne de fin est exclue. Le contrôle impose une connexion réussie par fil avant la fenêtre. Pour chaque seconde, le minimum et le maximum de grpThreads doivent correspondre à la cible et tous les fils authentifiés doivent avoir démarré au moins un GET. Il s'agit d'utilisateurs virtuels actifs, sans garantie que leurs requêtes soient simultanément en vol.
+
+Le débit est le nombre de GET divisé par la durée exacte du plateau. Moyenne et percentiles utilisent tous les temps elapsed du plateau, y compris les éventuels échecs. Les percentiles correspondent au rang supérieur dans les mesures triées, sans interpolation. Le taux d'erreur compte les échecs JMeter, y compris les dépassements de 1 000 ms. Les rapports HTML englobent aussi les connexions et les phases hors plateau. Leurs statistiques peuvent donc différer du tableau. Les essais préparatoires interrompus sont exclus.
+
+- [Mesures par endpoint](preuves/plateaux/mesures.csv)
+- [Utilisateurs actifs et nombre de GET par seconde](preuves/plateaux/activite.csv)
+- [Distribution des temps en millisecondes](preuves/plateaux/distribution.csv)
+
+### Rejouer les plateaux
+
+Depuis le dossier JMeter avec la Gateway et les services opérationnels, définir $jm et JMETER_PROPERTIES comme pour les essais courts. Utiliser un nouveau répertoire pour chaque campagne. Le paramètre timed est désactivé par défaut afin de conserver le fonctionnement des tests courts.
+
+~~~powershell
+$out = "reports/plateaux-$(Get-Date -Format yyyyMMdd-HHmmss)"
+New-Item -ItemType Directory -Path $out -ErrorAction Stop
+foreach ($cas in @(@(10,10,120), @(50,25,180), @(100,50,180))) {
+    $n, $rampe, $plateau = $cas
+    $duree = $rampe + 10 + $plateau + 5
+    $src = "$out/u$n"
+    & $jm -n -t medvision.jmx -q $env:JMETER_PROPERTIES "-Jusers=$n" "-JrampUp=$rampe" -Jloops=-1 -Jtimed=true "-Jduration=$duree" -JsegUsers=0 -l "$src.jtl" -j "$src.log" -e -o $src
+    if ($LASTEXITCODE -ne 0 -or !(Test-Path "$src/index.html")) { throw "Rapport incomplet pour $n" }
+}
+py plateaux.py $out
+~~~
+
+Les rapports locaux de référence sont dans reports/plateaux/u10, u50 et u100 (ouvrir index.html). Les JTL volumineux restent locaux. Pour recalculer les trois CSV à partir de ces JTL, lancer `py plateaux.py` sans argument.
