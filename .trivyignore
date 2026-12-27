@@ -5,6 +5,7 @@
 CVE-2026-22732
 # spring-webmvc : corrige seulement en 7.0.9 (Spring Boot 4)
 CVE-2026-47884
+CVE-2026-59313
 # spring-webflux (api-gateway) : corrige seulement en 7.0.9 (Spring Boot 4)
 CVE-2026-47892
 # torch < 2.6 (ai-inference) : torch.load sur un fichier non fiable.
