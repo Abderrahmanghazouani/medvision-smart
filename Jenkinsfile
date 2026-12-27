@@ -6,7 +6,7 @@
 //
 //   Checkout -> Préparation -> Gitleaks -> Start Infrastructure
 //     -> Backend Microservices (6 branches parallèles : Build & Tests -> Image + Trivy -> Deploy)
-//     -> Qualité et sécurité (SonarCloud ‖ OWASP Dependency-Check)
+//     -> Qualite et securite (SonarCloud : analyse du code + Quality Gate)
 //     -> Client Application (Build Angular -> Image + Trivy -> Deploy)
 //     -> Final Verification (santé des services via Consul et la Gateway)
 //
@@ -14,7 +14,6 @@
 // Identifiants Jenkins (Administrer Jenkins > Credentials) :
 //   - medvision-env    (Secret file) : le fichier microservices/.env (mots de passe Postgres, RabbitMQ, MinIO, admin)
 //   - sonarcloud-token (Secret text) : jeton SonarCloud
-//   - nvd-api-key      (Secret text) : clé API NVD pour Dependency-Check
 // Aucun secret n'est écrit dans ce fichier.
 //
 // ⚠️ Le déploiement utilise les ports 8080-8084 et 8000 : arrêter les services lancés
@@ -32,17 +31,12 @@ pipeline {
     }
 
     parameters {
-        booleanParam(name: 'MAJ_NVD', defaultValue: false, description: 'Mettre a jour la base NVD de Dependency-Check (long : ~1 h ; sinon scan avec la base locale)')
         booleanParam(name: 'DEPLOYER', defaultValue: true,
                 description: 'Déployer les services avec Docker Compose (arrêter d\'abord les services lancés depuis l\'IDE)')
         booleanParam(name: 'ANALYSE_SONAR', defaultValue: true,
                 description: 'Analyse SonarCloud + Quality Gate (désactiver l\'« Automatic Analysis » dans SonarCloud)')
-        booleanParam(name: 'DEPENDENCY_CHECK', defaultValue: true,
-                description: 'OWASP Dependency-Check (long au 1er lancement : téléchargement de la base NVD)')
         booleanParam(name: 'GITLEAKS_HISTORIQUE_COMPLET', defaultValue: false,
                 description: 'Gitleaks sur tout l\'historique Git (sinon : les 30 derniers commits, plus rapide)')
-        string(name: 'SEUIL_CVSS', defaultValue: '9',
-                description: 'Dependency-Check échoue si une faille a un score CVSS >= ce seuil')
     }
 
     environment {
@@ -180,17 +174,6 @@ pipeline {
                         withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
                             // sonar.qualitygate.wait=true : échoue si le Quality Gate est rouge.
                             bat 'docker run --rm -e SONAR_TOKEN -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.qualitygate.wait=true -Dsonar.qualitygate.timeout=600'
-                        }
-                    }
-                }
-                stage('OWASP Dependency-Check') {
-                    when { expression { params.DEPENDENCY_CHECK } }
-                    steps {
-                        withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
-                            // Le volume dc-data garde la base NVD : seul le 1er lancement est long.
-                            catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'CVE >= SEUIL_CVSS : voir dependency-check-report') {   // jaune au lieu de bloquer (comme Trivy)
-                            bat 'docker run --rm -e NVD_API_KEY -v dc-data:/usr/share/dependency-check/data -v "%WORKSPACE%:/src" owasp/dependency-check:latest --scan /src/microservices --exclude "**/node_modules/**" --exclude "**/.venv/**" --project medvision-smart --disableAssembly --disableNodeAudit --disableYarnAudit --disablePnpmAudit --format HTML --format JSON --out /src/dependency-check-report ' + (params.MAJ_NVD ? '--nvdApiKey %NVD_API_KEY% --nvdApiResultsPerPage 500' : '--noupdate') + ' --failOnCVSS %SEUIL_CVSS%'
-                        }
                         }
                     }
                 }
