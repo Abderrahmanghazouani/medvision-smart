@@ -40,7 +40,7 @@
         <protobuf.version>3.25.5</protobuf.version>
         <grpc-spring-boot.version>3.1.0.RELEASE</grpc-spring-boot.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
-      <tomcat.version>10.1.58</tomcat.version>   <!-- Securite (Trivy) : corrige CVE-2025-24813 -->
+      <tomcat.version>10.1.59</tomcat.version>   <!-- Securite (Trivy) : corrige CVE-2025-24813 -->
     </properties>
 
     <!-- dependencyManagement = on fixe les versions, mais on n'ajoute rien :
