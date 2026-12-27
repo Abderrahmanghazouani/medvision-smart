@@ -9,6 +9,8 @@ import ma.medvision.exam.exception.ExamenIntrouvableException;
 import ma.medvision.exam.repository.ExamenRepository;
 import ma.medvision.exam.repository.ExamenSpecifications;
 import ma.medvision.exam.security.AccesRefuseException;
+import ma.medvision.exam.security.Role;
+import ma.medvision.exam.security.Utilisateur;
 import ma.medvision.exam.storage.StockageImages;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -90,14 +92,14 @@ public class ExamenService {
     }
 
     /**
-     * BF-06 : le radiologue supprime un examen QU'IL a créé, puis son image dans MinIO
-     * une fois la suppression validée en base.
+     * BF-06 : le radiologue supprime un examen QU'IL a créé ; un ADMIN peut supprimer n'importe lequel.
+     * L'image est effacée de MinIO une fois la suppression validée en base.
      */
     @Transactional
-    public void supprimer(UUID id, UUID demandeur) {
+    public void supprimer(UUID id, Utilisateur demandeur) {
         Examen examen = repository.findById(id).orElseThrow(() -> new ExamenIntrouvableException(id));
-        if (!examen.getCreePar().equals(demandeur)) {
-            throw new AccesRefuseException("Seul le radiologue qui a créé l'examen peut le supprimer");
+        if (!demandeur.a(Role.ADMIN) && !examen.getCreePar().equals(demandeur.id())) {
+            throw new AccesRefuseException("Seul le radiologue qui a créé l'examen, ou un administrateur, peut le supprimer");
         }
         String objectKey = examen.getImage().getObjectKey();
         repository.delete(examen);
