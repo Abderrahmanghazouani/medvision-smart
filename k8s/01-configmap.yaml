@@ -1,0 +1,47 @@
+# Configuration non secrète, partagée par les services (équivalent des variables du docker-compose).
+# Les mots de passe ne sont PAS ici : ils sont dans le Secret « medvision-secrets »,
+# créé à la main depuis microservices/.env (voir k8s/README.md) et jamais versionné.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: medvision-config
+  namespace: medvision
+  labels:
+    app.kubernetes.io/part-of: medvision
+data:
+  # Adresses de l'infrastructure : dans Kubernetes, on joint un Service par son nom
+  SPRING_RABBITMQ_HOST: rabbitmq
+  RABBITMQ_HOST: rabbitmq
+  SPRING_CLOUD_CONSUL_HOST: consul
+  CONSUL_HOST: consul
+  CONSUL_URL: http://consul:8500
+  MEDVISION_MINIO_ENDPOINT: http://minio:9000
+  MINIO_URL: http://minio:9000
+  # Appels entre services
+  AUTH_JWKS_URI: http://auth-service:8081/api/v1/auth/jwks
+  AI_INFERENCE_URL: http://ai-inference:8000
+  EXAM_GRPC_ADDRESS: static://exam-image-service:9090
+  # Consul : la Gateway ne garde que les instances en bonne santé, et une instance
+  # disparue (pod supprimé) est retirée au bout d'une minute
+  SPRING_CLOUD_CONSUL_DISCOVERY_QUERY_PASSING: "true"
+  SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_CRITICAL_TIMEOUT: 1m
+  # Une base par service (Database per Service)
+  AUTH_DB_URL: jdbc:postgresql://postgres:5432/auth_db
+  EXAM_DB_URL: jdbc:postgresql://postgres:5432/exam_db
+  SEGMENTATION_DB_URL: jdbc:postgresql://postgres:5432/segmentation_db
+  REVIEW_DB_URL: jdbc:postgresql://postgres:5432/review_db
+---
+# Script de création des 4 bases, lu par PostgreSQL au premier démarrage (même contenu que infra/postgres/init.sql)
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: postgres-init
+  namespace: medvision
+  labels:
+    app.kubernetes.io/part-of: medvision
+data:
+  init.sql: |
+    CREATE DATABASE auth_db;
+    CREATE DATABASE exam_db;
+    CREATE DATABASE segmentation_db;
+    CREATE DATABASE review_db;
