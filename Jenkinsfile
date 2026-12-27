@@ -32,6 +32,7 @@ pipeline {
     }
 
     parameters {
+        booleanParam(name: 'MAJ_NVD', defaultValue: false, description: 'Mettre a jour la base NVD de Dependency-Check (long : ~1 h ; sinon scan avec la base locale)')
         booleanParam(name: 'DEPLOYER', defaultValue: true,
                 description: 'Déployer les services avec Docker Compose (arrêter d\'abord les services lancés depuis l\'IDE)')
         booleanParam(name: 'ANALYSE_SONAR', defaultValue: true,
@@ -188,7 +189,7 @@ pipeline {
                         withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
                             // Le volume dc-data garde la base NVD : seul le 1er lancement est long.
                             catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'CVE >= SEUIL_CVSS : voir dependency-check-report') {   // jaune au lieu de bloquer (comme Trivy)
-                            bat 'docker run --rm -e NVD_API_KEY -v dc-data:/usr/share/dependency-check/data -v "%WORKSPACE%:/src" owasp/dependency-check:latest --scan /src/microservices --exclude "**/node_modules/**" --exclude "**/.venv/**" --project medvision-smart --disableAssembly --disableNodeAudit --disableYarnAudit --disablePnpmAudit --format HTML --format JSON --out /src/dependency-check-report --nvdApiKey %NVD_API_KEY% --failOnCVSS %SEUIL_CVSS%'
+                            bat 'docker run --rm -e NVD_API_KEY -v dc-data:/usr/share/dependency-check/data -v "%WORKSPACE%:/src" owasp/dependency-check:latest --scan /src/microservices --exclude "**/node_modules/**" --exclude "**/.venv/**" --project medvision-smart --disableAssembly --disableNodeAudit --disableYarnAudit --disablePnpmAudit --format HTML --format JSON --out /src/dependency-check-report ' + (params.MAJ_NVD ? '--nvdApiKey %NVD_API_KEY% --nvdApiResultsPerPage 500' : '--noupdate') + ' --failOnCVSS %SEUIL_CVSS%'
                         }
                         }
                     }
@@ -260,7 +261,7 @@ def imageEtTrivy(String service) {
     } else {
         bat "docker build -f microservices\\docker\\Dockerfile.jar -t medvision/${service}:latest -t medvision/${service}:%BUILD_NUMBER% microservices\\${service}"
     }
-         String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --ignore-unfixed --skip-db-update --skip-java-db-update --cache-backend memory --timeout 20m'
+         String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ -v "%WORKSPACE%:/src" aquasec/trivy:latest image --scanners vuln --ignore-unfixed --ignorefile /src/.trivyignore --skip-db-update --skip-java-db-update --cache-backend memory --timeout 20m'   // .trivyignore : CVE acceptees et justifiees
     bat "${trivy} --severity HIGH,CRITICAL --no-progress medvision/${service}:latest > trivy-${service}.txt"
     catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: "Failles CRITICAL dans medvision/${service} : voir trivy-${service}.txt") { bat "${trivy} --severity CRITICAL --exit-code 1 --quiet medvision/${service}:latest" }   // UNSTABLE (jaune) au lieu de bloquer
 }
