@@ -1,5 +1,6 @@
 package ma.medvision.exam;
 
+import java.time.Duration;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.context.annotation.Bean;
@@ -20,13 +21,16 @@ public class TestcontainersConfig {
     @Bean
     @ServiceConnection
     PostgreSQLContainer<?> postgres() {
-        return new PostgreSQLContainer<>("postgres:16");
+        return new PostgreSQLContainer<>("postgres:16")
+                .withStartupTimeout(Duration.ofMinutes(3));
     }
 
     @Bean
     @ServiceConnection
     RabbitMQContainer rabbitmq() {
-        return new RabbitMQContainer("rabbitmq:3.13-management");
+        return new RabbitMQContainer("rabbitmq:3.13-management")
+                // CI chargée (builds en parallèle) : RabbitMQ peut dépasser les 60 s par défaut
+                .withStartupTimeout(Duration.ofMinutes(3));
     }
 
     @Bean

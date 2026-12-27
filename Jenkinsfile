@@ -54,7 +54,7 @@ pipeline {
         // Poids des modèles (hors Git) montés dans le conteneur ai-inference
         MODEL_WEIGHTS_DIR = 'C:\\Users\\HP\\Desktop\\medvision-smart\\poids_v2_fp16'
         DOCKER_BUILDKIT = '1'
-        MVN        = 'mvn -B -f microservices\\pom.xml'
+        MVN        = 'mvn -B -f microservices\\pom.xml -Daether.transport.http.retryHandler.count=5'
         JACOCO     = 'org.jacoco:jacoco-maven-plugin:0.8.12'
     }
 
@@ -152,7 +152,7 @@ pipeline {
                                 dir('microservices/ai-inference') {
                                     bat """
                                         if not exist "%VENV_IA%\\Scripts\\python.exe" "%PYTHON%" -m venv "%VENV_IA%" || exit /b 1
-                                        "%VENV_IA%\\Scripts\\python.exe" -m pip install -q -r requirements.txt pytest || exit /b 1
+                                        "%VENV_IA%\\Scripts\\python.exe" -m pip install -q --timeout 120 --retries 5 -r requirements.txt pytest || exit /b 1
                                         "%VENV_IA%\\Scripts\\python.exe" -m pytest -m "not integration" --junitxml=pytest-report.xml
                                     """
                                 }
@@ -242,13 +242,19 @@ def buildJava(String module) {
 }
 
 /**
- * Construit l'image avec Docker Compose (même définition que pour le déploiement), puis la scanne avec Trivy.
+ * Emballe le service dans son image puis la scanne avec Trivy.
+ * Services Java : le .jar vient de l'étape Build (pas de recompilation Maven dans Docker).
+ * ai-inference et frontend : leur propre Dockerfile, via Docker Compose.
  * Trivy échoue seulement sur une faille CRITICAL déjà corrigée en amont (--ignore-unfixed) ;
  * les HIGH sont listées dans le rapport archivé trivy-<service>.txt.
  */
 def imageEtTrivy(String service) {
-    dir('microservices') {
-        bat "docker compose build ${service}"
+    if (service in ['ai-inference', 'frontend']) {
+        dir('microservices') {
+            bat "docker compose build ${service}"
+        }
+    } else {
+        bat "docker build -f microservices\\docker\\Dockerfile.jar -t medvision/${service}:latest -t medvision/${service}:%BUILD_NUMBER% microservices\\${service}"
     }
     String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --ignore-unfixed'
     bat "${trivy} --severity HIGH,CRITICAL --no-progress medvision/${service}:latest > trivy-${service}.txt"
