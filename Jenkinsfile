@@ -28,7 +28,7 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '15'))
-        timeout(time: 120, unit: 'MINUTES')       // 1er build : images Docker + base NVD à télécharger
+        timeout(time: 180, unit: 'MINUTES')       // Dependency-Check seul peut durer ~1 h (mise a jour NVD)
     }
 
     parameters {
