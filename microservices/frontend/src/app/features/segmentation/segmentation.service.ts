@@ -2,7 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
 import { API_BASE_URL } from '../../core/config/api.config';
-import { Modele, Segmentation } from './segmentation.models';
+import { Modele, Segmentation, StatsSegmentation } from './segmentation.models';
 
 /** Appels à /api/v1/segmentations (segmentation-service, via la Gateway). */
 @Injectable({ providedIn: 'root' })
@@ -20,6 +20,11 @@ export class SegmentationService {
 
   parExamen(examId: string): Observable<Segmentation[]> {
     return this.http.get<Segmentation[]>(this.url, { params: new HttpParams().set('examId', examId) });
+  }
+
+  /** Statistiques globales pour le tableau de bord (nombre, latence moyenne par modèle, Dice moyen). */
+  stats(): Observable<StatsSegmentation> {
+    return this.http.get<StatsSegmentation>(`${this.url}/stats`);
   }
 
   /** Masque PNG (blanc = lésion), récupéré en Blob pour envoyer le JWT. */

@@ -55,15 +55,21 @@
           @if (segmentations().length === 0) {
             <p class="card__body text-muted">Aucune segmentation pour l'instant. Utilisez « Lancer une segmentation ».</p>
           } @else {
-            <ul class="segmentations" role="list">
+            <ul class="segmentations">
               @for (s of segmentations(); track s.segmentationId; let i = $index) {
                 <li class="segmentations__ligne">
                   <div class="segmentations__infos">
                     <span class="segmentations__titre">Segmentation {{ segmentations().length - i }}
                       <app-badge [ton]="statutsSegmentation[s.statut].ton">{{ statutsSegmentation[s.statut].libelle }}</app-badge>
                     </span>
+                    @if (s.modele) {
+                      <span class="text-muted">{{ libelleModele(s.modele) }}@if (s.dateCreation) { · {{ s.dateCreation | date: 'short' }} }</span>
+                    }
                     @if (s.statut === 'TERMINEE') {
                       <span class="text-muted">{{ s.latenceMs | number: '1.0-0' }} ms · {{ s.surfacePx | number }} px de lésion</span>
+                    }
+                    @if (s.diceScore != null) {
+                      <span class="text-muted">Dice IA / radiologue : <strong>{{ s.diceScore | number: '1.2-2' }}</strong></span>
                     }
                   </div>
                   @if (s.statut === 'TERMINEE') {

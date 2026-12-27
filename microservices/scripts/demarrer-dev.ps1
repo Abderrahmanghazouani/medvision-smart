@@ -15,6 +15,8 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Avec -File, "a,b" arrive comme un seul texte : on découpe sur les virgules.
+$Services = $Services | ForEach-Object { $_ -split ',' } | ForEach-Object { $_.Trim() } | Where-Object { $_ }
 $racine = Split-Path -Parent $PSScriptRoot          # dossier microservices
 Set-Location $racine
 

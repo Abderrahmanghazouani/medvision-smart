@@ -32,7 +32,7 @@ import { ExamensService } from '../examens/examens.service';
             <a class="btn btn--secondary" routerLink="/examens/nouveau">Téléverser un examen</a>
           </app-empty-state>
         } @else {
-          <ul class="file" role="list">
+          <ul class="file">
             @for (e of examens(); track e.examId) {
               <li class="file__ligne">
                 <div class="file__infos">

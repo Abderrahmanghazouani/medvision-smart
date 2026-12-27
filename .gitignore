@@ -231,3 +231,5 @@ runs_*/
 .idea/
 
 Claude outputs/
+# La page Modeles du front n'est PAS un dossier de poids : on la garde dans Git
+!microservices/frontend/src/app/features/modeles/

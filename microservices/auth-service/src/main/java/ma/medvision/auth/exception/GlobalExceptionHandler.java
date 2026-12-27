@@ -38,6 +38,11 @@ public class GlobalExceptionHandler {
         return probleme(HttpStatus.CONFLICT, "E-mail déjà utilisé", e.getMessage());
     }
 
+    @ExceptionHandler(ActionSurSoiInterditeException.class)
+    public ProblemDetail actionSurSoi(ActionSurSoiInterditeException e) {
+        return probleme(HttpStatus.CONFLICT, "Action interdite sur votre propre compte", e.getMessage());
+    }
+
     @ExceptionHandler(UtilisateurIntrouvableException.class)
     public ProblemDetail introuvable(UtilisateurIntrouvableException e) {
         return probleme(HttpStatus.NOT_FOUND, "Utilisateur introuvable", e.getMessage());

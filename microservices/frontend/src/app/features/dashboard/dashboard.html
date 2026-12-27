@@ -29,9 +29,54 @@
 
   <section class="card" aria-labelledby="titre-stats">
     <div class="card__header"><h2 id="titre-stats" class="card__title">Statistiques de segmentation</h2></div>
-    <app-empty-state titre="Statistiques bientôt disponibles"
-                     message="Elles s'afficheront ici dès que segmentation-service sera intégré : nombre de segmentations, taux de validation, Dice IA/humain et latence par modèle.">
-      <svg icon lucideChartColumn></svg>
-    </app-empty-state>
+    @switch (etat()) {
+      @case ('chargement') {
+        <div class="card__body stats__centre"><app-spinner [taille]="24" libelle="Chargement des statistiques" /></div>
+      }
+      @case ('erreur') {
+        <div class="card__body stats__centre">
+          <p class="text-muted">Statistiques indisponibles : segmentation-service ne répond pas.</p>
+          <button type="button" class="btn btn--ghost btn--sm" (click)="charger()">Réessayer</button>
+        </div>
+      }
+      @default {
+        @if (stats(); as s) {
+          @if (s.nb === 0) {
+            <app-empty-state titre="Aucune segmentation pour l'instant"
+                             message="Lancez une première segmentation : le nombre, la latence par modèle et le Dice IA/radiologue s'afficheront ici.">
+              <svg icon lucideChartColumn></svg>
+            </app-empty-state>
+          } @else {
+            <div class="card__body">
+              <div class="stats__chiffres">
+                <div class="stat">
+                  <span class="stat__valeur">{{ s.nb | number }}</span>
+                  <span class="stat__libelle">segmentation{{ s.nb > 1 ? 's' : '' }} lancée{{ s.nb > 1 ? 's' : '' }}</span>
+                </div>
+                <div class="stat">
+                  <span class="stat__valeur">{{ s.diceIaHumainMoyen != null ? (s.diceIaHumainMoyen | number: '1.2-2') : '—' }}</span>
+                  <span class="stat__libelle">Dice moyen IA / radiologue
+                    @if (s.diceIaHumainMoyen == null) { <br>(après la première revue validée) }
+                  </span>
+                </div>
+              </div>
+
+              <h3 class="stats__sous-titre">Latence moyenne par modèle</h3>
+              <ul class="latences">
+                @for (l of latences(); track l.modele) {
+                  <li class="latences__ligne">
+                    <span class="latences__modele">{{ l.modele }}</span>
+                    <span class="latences__barre" aria-hidden="true"><span [style.width.%]="l.pourcent"></span></span>
+                    <span class="latences__valeur">{{ l.ms | number: '1.0-0' }} ms</span>
+                  </li>
+                } @empty {
+                  <li class="text-muted">Aucune segmentation terminée.</li>
+                }
+              </ul>
+            </div>
+          }
+        }
+      }
+    }
   </section>
 </div>

@@ -18,10 +18,10 @@
     <div class="contenu">
       <!-- Image + masque -->
       <section class="card visionneuse-carte" aria-label="Image et masque">
-        <div class="calques-choix" role="radiogroup" aria-label="Calque affiché">
-          <button type="button" role="radio" class="calques-choix__bouton" [attr.aria-checked]="calque() === 'ia'" (click)="calque.set('ia')" [disabled]="!masqueIaUrl()">Masque IA</button>
-          <button type="button" role="radio" class="calques-choix__bouton" [attr.aria-checked]="calque() === 'valide'" (click)="calque.set('valide')" [disabled]="!masqueValideUrl()">Masque validé</button>
-          <button type="button" role="radio" class="calques-choix__bouton" [attr.aria-checked]="calque() === 'aucun'" (click)="calque.set('aucun')">Image seule</button>
+        <div class="calques-choix" role="group" aria-label="Calque affiché">
+          <button type="button" class="calques-choix__bouton" [attr.aria-pressed]="calque() === 'ia'" (click)="calque.set('ia')" [disabled]="!masqueIaUrl()">Masque IA</button>
+          <button type="button" class="calques-choix__bouton" [attr.aria-pressed]="calque() === 'valide'" (click)="calque.set('valide')" [disabled]="!masqueValideUrl()">Masque validé</button>
+          <button type="button" class="calques-choix__bouton" [attr.aria-pressed]="calque() === 'aucun'" (click)="calque.set('aucun')">Image seule</button>
         </div>
         <div class="visionneuse">
           @if (imageUrl(); as url) {

@@ -9,6 +9,8 @@ import ma.medvision.auth.service.UtilisateurService;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
@@ -40,12 +42,19 @@ public class UtilisateurController {
     }
 
     @PatchMapping("/{id}/statut")
-    public UtilisateurDto changerStatut(@PathVariable UUID id, @Valid @RequestBody ChangementStatutDto dto) {
-        return service.changerStatut(id, dto.actif());
+    public UtilisateurDto changerStatut(@PathVariable UUID id, @Valid @RequestBody ChangementStatutDto dto,
+                                        @AuthenticationPrincipal Jwt jwt) {
+        return service.changerStatut(id, dto.actif(), demandeur(jwt));
     }
 
     @PutMapping("/{id}/roles")
-    public UtilisateurDto changerRoles(@PathVariable UUID id, @Valid @RequestBody ChangementRolesDto dto) {
-        return service.changerRoles(id, dto.roles());
+    public UtilisateurDto changerRoles(@PathVariable UUID id, @Valid @RequestBody ChangementRolesDto dto,
+                                       @AuthenticationPrincipal Jwt jwt) {
+        return service.changerRoles(id, dto.roles(), demandeur(jwt));
+    }
+
+    /** L'administrateur qui fait la demande : le "sub" du JWT est l'UUID de l'utilisateur. */
+    private static UUID demandeur(Jwt jwt) {
+        return UUID.fromString(jwt.getSubject());
     }
 }
