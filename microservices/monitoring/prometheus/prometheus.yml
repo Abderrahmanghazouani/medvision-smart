@@ -1,0 +1,34 @@
+# Prometheus : lit les métriques de chaque service toutes les 15 s (BNF-08).
+# Les noms (exam-image-service, ...) sont ceux du docker-compose : Prometheus tourne dans le même réseau.
+# Un service lancé depuis l'IDE (hors Docker) se joint par host.docker.internal:<port> à la place.
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  # Services Spring Boot : Actuator + Micrometer
+  - job_name: spring
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: ["api-gateway:8080"]
+        labels: {service: api-gateway}
+      - targets: ["auth-service:8081"]
+        labels: {service: auth-service}
+      - targets: ["exam-image-service:8082"]
+        labels: {service: exam-image-service}
+      - targets: ["segmentation-service:8083"]
+        labels: {service: segmentation-service}
+      - targets: ["mask-review-service:8084"]
+        labels: {service: mask-review-service}
+
+  # ai-inference (FastAPI) : prometheus-fastapi-instrumentator sur /metrics
+  - job_name: ai-inference
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["ai-inference:8000"]
+        labels: {service: ai-inference}
+
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]
+        labels: {service: prometheus}
