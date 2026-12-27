@@ -187,7 +187,9 @@ pipeline {
                     steps {
                         withCredentials([string(credentialsId: 'nvd-api-key', variable: 'NVD_API_KEY')]) {
                             // Le volume dc-data garde la base NVD : seul le 1er lancement est long.
+                            catchError(buildResult: 'UNSTABLE', stageResult: 'UNSTABLE', message: 'CVE >= SEUIL_CVSS : voir dependency-check-report') {   // jaune au lieu de bloquer (comme Trivy)
                             bat 'docker run --rm -e NVD_API_KEY -v dc-data:/usr/share/dependency-check/data -v "%WORKSPACE%:/src" owasp/dependency-check:latest --scan /src/microservices --exclude "**/node_modules/**" --exclude "**/.venv/**" --project medvision-smart --disableAssembly --disableNodeAudit --disableYarnAudit --disablePnpmAudit --format HTML --format JSON --out /src/dependency-check-report --nvdApiKey %NVD_API_KEY% --failOnCVSS %SEUIL_CVSS%'
+                        }
                         }
                     }
                 }
