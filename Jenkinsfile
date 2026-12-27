@@ -71,6 +71,8 @@ pipeline {
                 // sans recompiler medvision-proto en même temps (sinon conflits dans target/).
                 bat '%MVN% -q -N install'
                 bat '%MVN% -q -pl medvision-proto install -DskipTests'
+                                bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-db-only --no-progress'
+                                bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-java-db-only --no-progress'
             }
         }
 
@@ -256,7 +258,7 @@ def imageEtTrivy(String service) {
     } else {
         bat "docker build -f microservices\\docker\\Dockerfile.jar -t medvision/${service}:latest -t medvision/${service}:%BUILD_NUMBER% microservices\\${service}"
     }
-    String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --ignore-unfixed'
+       String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --ignore-unfixed --skip-db-update --skip-java-db-update --cache-backend memory'
     bat "${trivy} --severity HIGH,CRITICAL --no-progress medvision/${service}:latest > trivy-${service}.txt"
     bat "${trivy} --severity CRITICAL --exit-code 1 --quiet medvision/${service}:latest"
 }
