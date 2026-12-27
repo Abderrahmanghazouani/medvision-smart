@@ -14,20 +14,25 @@ import org.testcontainers.containers.RabbitMQContainer;
  */
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfig {
+    // Conteneurs partagés par toutes les classes de tests (créés une seule fois par JVM)
+    private static PostgreSQLContainer<?> pg;
+    private static RabbitMQContainer rabbit;
 
     @Bean
     @ServiceConnection
     PostgreSQLContainer<?> postgres() {
-        return new PostgreSQLContainer<>("postgres:16")
-                .withStartupTimeout(Duration.ofMinutes(3));
+        if (pg == null) pg = new PostgreSQLContainer<>("postgres:16")
+                .withStartupTimeout(Duration.ofMinutes(5));
+        return pg;
     }
 
     @Bean
     @ServiceConnection
     RabbitMQContainer rabbitmq() {
-        return new RabbitMQContainer("rabbitmq:3.13-management")
+        if (rabbit == null) rabbit = new RabbitMQContainer("rabbitmq:3.13-management")
                 // CI chargée (builds en parallèle) : RabbitMQ peut dépasser les 60 s par défaut
-                .withStartupTimeout(Duration.ofMinutes(3));
+                .withStartupTimeout(Duration.ofMinutes(5));
+        return rabbit;
     }
 
     @Bean
