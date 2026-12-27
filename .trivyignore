@@ -1,0 +1,12 @@
+# Failles CRITICAL acceptees (Trivy) : aucun correctif compatible avec Spring Boot 3.3 / risque maitrise.
+# Revue : 27/12/2026. A retirer lors du passage a Spring Boot 3.5.x puis 4.x.
+#
+# spring-security-web : corrige seulement en 6.5.9 (exige Spring Framework 6.2 / Spring Boot 3.5)
+CVE-2026-22732
+# spring-webmvc : corrige seulement en 7.0.9 (Spring Boot 4)
+CVE-2026-47884
+# spring-webflux (api-gateway) : corrige seulement en 7.0.9 (Spring Boot 4)
+CVE-2026-47892
+# torch < 2.6 (ai-inference) : torch.load sur un fichier non fiable.
+# Nos poids sont nos propres fichiers, montes en lecture seule : pas de fichier externe charge.
+CVE-2025-32434
