@@ -258,7 +258,7 @@ def imageEtTrivy(String service) {
     } else {
         bat "docker build -f microservices\\docker\\Dockerfile.jar -t medvision/${service}:latest -t medvision/${service}:%BUILD_NUMBER% microservices\\${service}"
     }
-       String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --ignore-unfixed --skip-db-update --skip-java-db-update --cache-backend memory'
+         String trivy = 'docker run --rm -v //var/run/docker.sock:/var/run/docker.sock -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --scanners vuln --ignore-unfixed --skip-db-update --skip-java-db-update --cache-backend memory --timeout 20m'
     bat "${trivy} --severity HIGH,CRITICAL --no-progress medvision/${service}:latest > trivy-${service}.txt"
     bat "${trivy} --severity CRITICAL --exit-code 1 --quiet medvision/${service}:latest"
 }
