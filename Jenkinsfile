@@ -119,7 +119,7 @@ pipeline {
                 }
                 stage('exam-image-service') {
                     stages {
-                        stage('Build Exam')  { steps { script { buildJava('exam-image-service') } } }
+                        stage('Build Exam')  { steps { lock('testcontainers') { script { buildJava('exam-image-service') } } } }   // un seul module Testcontainers a la fois
                         stage('Image Exam')  { steps { script { imageEtTrivy('exam-image-service') } } }
                         stage('Deploy Exam') {
                             when { expression { params.DEPLOYER } }
@@ -139,7 +139,7 @@ pipeline {
                 }
                 stage('mask-review-service') {
                     stages {
-                        stage('Build Review')  { steps { script { buildJava('mask-review-service') } } }
+                        stage('Build Review')  { steps { lock('testcontainers') { script { buildJava('mask-review-service') } } } }   // un seul module Testcontainers a la fois
                         stage('Image Review')  { steps { script { imageEtTrivy('mask-review-service') } } }
                         stage('Deploy Review') {
                             when { expression { params.DEPLOYER } }
