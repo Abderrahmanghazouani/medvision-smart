@@ -1,9 +1,10 @@
 # Supervision MedVision : Prometheus + Grafana, à lancer EN PLUS du docker-compose principal :
 #
-#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d prometheus grafana
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 #
 # Prometheus : http://localhost:9092 (9090 est déjà pris par le gRPC d'exam-image-service)
 # Grafana    : http://localhost:3000 (compte admin, mot de passe GRAFANA_PASSWORD du .env)
+# Zipkin     : http://localhost:9411 (traces des requêtes, bonus)
 services:
 
   prometheus:
@@ -35,7 +36,26 @@ services:
       - "3000:3000"
     depends_on:
       - prometheus
+      - zipkin
     networks: [medvision-net]
+
+  zipkin:
+    image: openzipkin/zipkin:3.4
+    container_name: medvision-zipkin
+    ports:
+      - "9411:9411"
+    networks: [medvision-net]
+
+  # Traçage : exam-image-service et mask-review-service envoient leurs traces à Zipkin
+  exam-image-service:
+    environment:
+      TRACING_ENABLED: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
+
+  mask-review-service:
+    environment:
+      TRACING_ENABLED: "true"
+      ZIPKIN_URL: http://zipkin:9411/api/v2/spans
 
   # Latence p95 : il faut des « histogrammes » de durée des requêtes. exam-image-service et
   # mask-review-service les activent dans leur application.yml ; pour segmentation-service,
