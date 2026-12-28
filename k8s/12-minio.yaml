@@ -1,0 +1,71 @@
+# MinIO : stockage des images (exam-image-service) et des masques (segmentation, mask-review).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: minio-data
+  namespace: medvision
+  labels: {app: minio, app.kubernetes.io/part-of: medvision}
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 5Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: minio
+  namespace: medvision
+  labels: {app: minio, app.kubernetes.io/part-of: medvision}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels: {app: minio}
+  template:
+    metadata:
+      labels: {app: minio, app.kubernetes.io/part-of: medvision}
+    spec:
+      automountServiceAccountToken: false   # les pods n'appellent pas l'API Kubernetes
+      securityContext:
+        runAsUser: 0          # comme « user: 0:0 » dans le docker-compose
+      containers:
+        - name: minio
+          image: cgr.dev/chainguard/minio:latest
+          args: ["server", "/data", "--console-address", ":9001"]
+          ports:
+            - {name: api, containerPort: 9000}
+            - {name: console, containerPort: 9001}
+          env:
+            - name: MINIO_ROOT_USER
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: MINIO_USER}}
+            - name: MINIO_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: MINIO_PASSWORD}}
+          readinessProbe:
+            httpGet: {path: /minio/health/ready, port: 9000}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 100m, memory: 256Mi, ephemeral-storage: 100Mi}
+            limits: {cpu: "500m", memory: 512Mi, ephemeral-storage: 1Gi}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: minio-data}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: minio
+  namespace: medvision
+  labels: {app: minio, app.kubernetes.io/part-of: medvision}
+spec:
+  selector: {app: minio}
+  ports:
+    - {name: api, port: 9000, targetPort: 9000}
+    - {name: console, port: 9001, targetPort: 9001}

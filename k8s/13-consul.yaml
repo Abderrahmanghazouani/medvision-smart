@@ -1,0 +1,42 @@
+# Consul : annuaire des services. Chaque service Spring s'y enregistre, la Gateway y trouve les adresses.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: consul
+  namespace: medvision
+  labels: {app: consul, app.kubernetes.io/part-of: medvision}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: consul}
+  template:
+    metadata:
+      labels: {app: consul, app.kubernetes.io/part-of: medvision}
+    spec:
+      automountServiceAccountToken: false   # les pods n'appellent pas l'API Kubernetes
+      containers:
+        - name: consul
+          image: hashicorp/consul:1.18
+          args: ["agent", "-dev", "-client=0.0.0.0"]
+          ports:
+            - {name: http, containerPort: 8500}
+          readinessProbe:
+            httpGet: {path: /v1/status/leader, port: 8500}
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 50m, memory: 128Mi, ephemeral-storage: 100Mi}
+            limits: {cpu: "250m", memory: 256Mi, ephemeral-storage: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: consul
+  namespace: medvision
+  labels: {app: consul, app.kubernetes.io/part-of: medvision}
+spec:
+  selector: {app: consul}
+  ports:
+    - {name: http, port: 8500, targetPort: 8500}

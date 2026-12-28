@@ -1,0 +1,7 @@
+# Espace de noms : tous les objets MedVision sont rangés ici (kubectl ... -n medvision).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: medvision
+  labels:
+    app.kubernetes.io/part-of: medvision

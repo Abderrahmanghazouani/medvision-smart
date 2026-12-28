@@ -1,0 +1,59 @@
+# api-gateway (Abderrahman) : seul point d'entrée de l'API, ouvert sur le poste en NodePort (http://localhost:30080).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: api-gateway
+  namespace: medvision
+  labels: {app: api-gateway, app.kubernetes.io/part-of: medvision}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: api-gateway}
+  template:
+    metadata:
+      labels: {app: api-gateway, app.kubernetes.io/part-of: medvision}
+    spec:
+      automountServiceAccountToken: false   # les pods n'appellent pas l'API Kubernetes
+      containers:
+        - name: api-gateway
+          image: medvision/api-gateway:latest
+          imagePullPolicy: IfNotPresent   # image construite en local (Jenkins ou docker compose build), pas de registre
+          ports:
+            - {name: http, containerPort: 8080}
+          envFrom:
+            - configMapRef: {name: medvision-config}
+          env:
+            - name: SPRING_CLOUD_CONSUL_DISCOVERY_HOSTNAME
+              value: "api-gateway"
+            - name: SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_URL
+              value: "http://api-gateway:8080/actuator/health"
+            - name: SPRING_CLOUD_CONSUL_DISCOVERY_INSTANCE_ID
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}   # un identifiant Consul par pod (utile avec plusieurs replicas)
+          startupProbe:                   # Spring Boot met 30 à 60 s à démarrer : jusqu'à 3 min avant d'abandonner
+            httpGet: {path: /actuator/health, port: 8080}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:                 # le Service n'envoie du trafic qu'aux pods prêts
+            httpGet: {path: /actuator/health, port: 8080}
+            periodSeconds: 10
+          livenessProbe:                  # un pod bloqué est redémarré
+            httpGet: {path: /actuator/health, port: 8080}
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 100m, memory: 384Mi, ephemeral-storage: 100Mi}
+            limits: {cpu: "1", memory: 768Mi, ephemeral-storage: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: api-gateway
+  namespace: medvision
+  labels: {app: api-gateway, app.kubernetes.io/part-of: medvision}
+spec:
+  type: NodePort
+  selector: {app: api-gateway}
+  ports:
+    - {name: http, port: 8080, targetPort: 8080, nodePort: 30080}

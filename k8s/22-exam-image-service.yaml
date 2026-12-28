@@ -1,0 +1,75 @@
+# exam-image-service (Hiba) : examens et images ; serveur gRPC GetImage sur 9090 pour segmentation-service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: exam-image-service
+  namespace: medvision
+  labels: {app: exam-image-service, app.kubernetes.io/part-of: medvision}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: exam-image-service}
+  template:
+    metadata:
+      labels: {app: exam-image-service, app.kubernetes.io/part-of: medvision}
+    spec:
+      automountServiceAccountToken: false   # les pods n'appellent pas l'API Kubernetes
+      containers:
+        - name: exam-image-service
+          image: medvision/exam-image-service:latest
+          imagePullPolicy: IfNotPresent   # image construite en local (Jenkins ou docker compose build), pas de registre
+          ports:
+            - {name: http, containerPort: 8082}
+            - {name: grpc, containerPort: 9090}
+          envFrom:
+            - configMapRef: {name: medvision-config}
+          env:
+            - name: SPRING_DATASOURCE_URL
+              valueFrom: {configMapKeyRef: {name: medvision-config, key: EXAM_DB_URL}}
+            - name: DB_USER
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: POSTGRES_USER}}
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: POSTGRES_PASSWORD}}
+            - name: RABBITMQ_USER
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: RABBITMQ_USER}}
+            - name: RABBITMQ_PASSWORD
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: RABBITMQ_PASSWORD}}
+            - name: MINIO_USER
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: MINIO_USER}}
+            - name: MINIO_PASSWORD
+              valueFrom: {secretKeyRef: {name: medvision-secrets, key: MINIO_PASSWORD}}
+            - name: SPRING_CLOUD_CONSUL_DISCOVERY_HOSTNAME
+              value: "exam-image-service"
+            - name: SPRING_CLOUD_CONSUL_DISCOVERY_HEALTH_CHECK_URL
+              value: "http://exam-image-service:8082/actuator/health"
+            - name: SPRING_CLOUD_CONSUL_DISCOVERY_INSTANCE_ID
+              valueFrom: {fieldRef: {fieldPath: metadata.name}}   # un identifiant Consul par pod (utile avec plusieurs replicas)
+          startupProbe:                   # Spring Boot met 30 à 60 s à démarrer : jusqu'à 3 min avant d'abandonner
+            httpGet: {path: /actuator/health, port: 8082}
+            periodSeconds: 5
+            failureThreshold: 36
+          readinessProbe:                 # le Service n'envoie du trafic qu'aux pods prêts
+            httpGet: {path: /actuator/health, port: 8082}
+            periodSeconds: 10
+          livenessProbe:                  # un pod bloqué est redémarré
+            httpGet: {path: /actuator/health, port: 8082}
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+          resources:
+            requests: {cpu: 100m, memory: 384Mi, ephemeral-storage: 100Mi}
+            limits: {cpu: "1", memory: 768Mi, ephemeral-storage: 1Gi}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: exam-image-service
+  namespace: medvision
+  labels: {app: exam-image-service, app.kubernetes.io/part-of: medvision}
+spec:
+  type: ClusterIP
+  selector: {app: exam-image-service}
+  ports:
+    - {name: http, port: 8082, targetPort: 8082}
+    - {name: grpc, port: 9090, targetPort: 9090}
