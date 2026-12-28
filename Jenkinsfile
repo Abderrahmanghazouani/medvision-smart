@@ -174,7 +174,7 @@ pipeline {
                         withCredentials([string(credentialsId: 'sonarcloud-token', variable: 'SONAR_TOKEN')]) {
                             // sonar.qualitygate.wait=true : échoue si le Quality Gate est rouge.
                             bat 'if exist microservices\\ai-inference\\.pytest_cache rmdir /s /q microservices\\ai-inference\\.pytest_cache'   // cache pytest illisible pour le scanner
-                            bat 'docker run --rm --user root -e SONAR_TOKEN -e SONAR_SCANNER_OPTS=-Xmx1536m -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.javascript.node.maxspace=1536 -Dsonar.qualitygate.wait=false'   // analyse envoyee a SonarCloud ; Quality Gate consulte sur le tableau de bord (non bloquant)
+                            bat 'docker run --rm --user root -e SONAR_TOKEN -e SONAR_SCANNER_OPTS=-Xmx1536m -v "%WORKSPACE%:/usr/src" sonarsource/sonar-scanner-cli -Dsonar.javascript.node.maxspace=1536 -Dsonar.qualitygate.wait=false -Dsonar.scm.disabled=true'   // analyse envoyee a SonarCloud ; Quality Gate consulte sur le tableau de bord (non bloquant)
                         }
                     }
                 }
