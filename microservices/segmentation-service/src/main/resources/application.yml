@@ -37,6 +37,10 @@ spring.rabbitmq.listener.simple:
 management:
   endpoints.web.exposure.include: health,info,prometheus
   endpoint.health.probes.enabled: true
+  metrics.distribution.percentiles-histogram.http.server.requests: true   # latence p95 dans Grafana
+  tracing.enabled: ${TRACING_ENABLED:false}   # Zipkin : allume par docker-compose.monitoring.yml
+  tracing.sampling.probability: ${TRACING_SAMPLING:1.0}
+  zipkin.tracing.endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
 resilience4j:
   retry.instances.aiInference:
     max-attempts: 3

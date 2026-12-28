@@ -35,7 +35,7 @@ public class SecurityConfig {
                         // routes publiques : on n'a pas encore de jeton
                         .requestMatchers(HttpMethod.POST, "/api/v1/auth/login", "/api/v1/auth/refresh").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/auth/jwks").permitAll()
-                        .requestMatchers("/actuator/health/**", "/actuator/info", "/error").permitAll()
+                        .requestMatchers("/actuator/health/**", "/actuator/info", "/actuator/prometheus", "/error").permitAll()   // prometheus : lu par Prometheus (reseau Docker)
                         // gestion des comptes : administrateur uniquement
                         .requestMatchers("/api/v1/users/**").hasRole("ADMIN")
                         // tout le reste : jeton valide exigé
