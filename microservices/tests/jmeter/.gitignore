@@ -1,0 +1,6 @@
+local/
+reports/
+*.log
+*.properties
+*.jtl
+backups/

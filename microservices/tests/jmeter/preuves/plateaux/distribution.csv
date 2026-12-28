@@ -1,0 +1,1713 @@
+utilisateurs,label,ms,n
+10,GET exams,3,856
+10,GET exams,4,26643
+10,GET exams,5,42586
+10,GET exams,6,11461
+10,GET exams,7,3175
+10,GET exams,8,1407
+10,GET exams,9,494
+10,GET exams,10,208
+10,GET exams,11,110
+10,GET exams,12,70
+10,GET exams,13,51
+10,GET exams,14,17
+10,GET exams,15,11
+10,GET exams,16,5
+10,GET exams,17,3
+10,GET exams,18,3
+10,GET exams,19,1
+10,GET exams,21,1
+10,GET exams,22,1
+10,GET models,2,238
+10,GET models,3,5166
+10,GET models,4,20508
+10,GET models,5,30026
+10,GET models,6,19396
+10,GET models,7,7580
+10,GET models,8,2576
+10,GET models,9,888
+10,GET models,10,325
+10,GET models,11,158
+10,GET models,12,99
+10,GET models,13,56
+10,GET models,14,35
+10,GET models,15,17
+10,GET models,16,13
+10,GET models,17,9
+10,GET models,18,3
+10,GET models,19,3
+10,GET models,20,1
+10,GET models,21,1
+10,GET models,24,1
+10,GET segmentations/stats,3,4254
+10,GET segmentations/stats,4,43841
+10,GET segmentations/stats,5,30337
+10,GET segmentations/stats,6,5276
+10,GET segmentations/stats,7,2051
+10,GET segmentations/stats,8,744
+10,GET segmentations/stats,9,291
+10,GET segmentations/stats,10,119
+10,GET segmentations/stats,11,80
+10,GET segmentations/stats,12,46
+10,GET segmentations/stats,13,26
+10,GET segmentations/stats,14,13
+10,GET segmentations/stats,15,11
+10,GET segmentations/stats,16,5
+10,GET segmentations/stats,17,2
+10,GET segmentations/stats,18,1
+10,GET segmentations/stats,19,1
+10,Total,2,238
+10,Total,3,10276
+10,Total,4,90992
+10,Total,5,102949
+10,Total,6,36133
+10,Total,7,12806
+10,Total,8,4727
+10,Total,9,1673
+10,Total,10,652
+10,Total,11,348
+10,Total,12,215
+10,Total,13,133
+10,Total,14,65
+10,Total,15,39
+10,Total,16,23
+10,Total,17,14
+10,Total,18,7
+10,Total,19,5
+10,Total,20,1
+10,Total,21,2
+10,Total,22,1
+10,Total,24,1
+50,GET exams,2,5
+50,GET exams,3,985
+50,GET exams,4,19005
+50,GET exams,5,40971
+50,GET exams,6,33311
+50,GET exams,7,21713
+50,GET exams,8,14740
+50,GET exams,9,10025
+50,GET exams,10,6909
+50,GET exams,11,4818
+50,GET exams,12,3501
+50,GET exams,13,2627
+50,GET exams,14,1992
+50,GET exams,15,1534
+50,GET exams,16,1302
+50,GET exams,17,1172
+50,GET exams,18,959
+50,GET exams,19,820
+50,GET exams,20,738
+50,GET exams,21,588
+50,GET exams,22,528
+50,GET exams,23,450
+50,GET exams,24,418
+50,GET exams,25,343
+50,GET exams,26,332
+50,GET exams,27,290
+50,GET exams,28,255
+50,GET exams,29,248
+50,GET exams,30,190
+50,GET exams,31,190
+50,GET exams,32,153
+50,GET exams,33,159
+50,GET exams,34,123
+50,GET exams,35,101
+50,GET exams,36,116
+50,GET exams,37,83
+50,GET exams,38,77
+50,GET exams,39,70
+50,GET exams,40,57
+50,GET exams,41,51
+50,GET exams,42,68
+50,GET exams,43,52
+50,GET exams,44,44
+50,GET exams,45,44
+50,GET exams,46,32
+50,GET exams,47,35
+50,GET exams,48,20
+50,GET exams,49,30
+50,GET exams,50,20
+50,GET exams,51,19
+50,GET exams,52,16
+50,GET exams,53,19
+50,GET exams,54,17
+50,GET exams,55,15
+50,GET exams,56,14
+50,GET exams,57,1
+50,GET exams,58,7
+50,GET exams,59,8
+50,GET exams,60,8
+50,GET exams,61,6
+50,GET exams,62,7
+50,GET exams,63,6
+50,GET exams,64,5
+50,GET exams,65,5
+50,GET exams,66,4
+50,GET exams,67,9
+50,GET exams,68,3
+50,GET exams,69,2
+50,GET exams,70,5
+50,GET exams,71,4
+50,GET exams,72,3
+50,GET exams,73,2
+50,GET exams,74,2
+50,GET exams,75,3
+50,GET exams,76,3
+50,GET exams,77,2
+50,GET exams,78,2
+50,GET exams,79,2
+50,GET exams,80,3
+50,GET exams,81,1
+50,GET exams,82,2
+50,GET exams,84,2
+50,GET exams,85,2
+50,GET exams,86,1
+50,GET exams,87,2
+50,GET exams,88,2
+50,GET exams,95,1
+50,GET exams,96,1
+50,GET exams,97,1
+50,GET exams,98,1
+50,GET exams,101,1
+50,GET exams,102,1
+50,GET exams,105,1
+50,GET exams,107,1
+50,GET exams,108,2
+50,GET exams,110,1
+50,GET exams,123,2
+50,GET exams,124,1
+50,GET models,3,2
+50,GET models,4,2
+50,GET models,5,7
+50,GET models,6,16
+50,GET models,7,24
+50,GET models,8,36
+50,GET models,9,34
+50,GET models,10,49
+50,GET models,11,72
+50,GET models,12,75
+50,GET models,13,105
+50,GET models,14,125
+50,GET models,15,155
+50,GET models,16,156
+50,GET models,17,176
+50,GET models,18,216
+50,GET models,19,266
+50,GET models,20,310
+50,GET models,21,348
+50,GET models,22,424
+50,GET models,23,498
+50,GET models,24,591
+50,GET models,25,721
+50,GET models,26,942
+50,GET models,27,1273
+50,GET models,28,1600
+50,GET models,29,2242
+50,GET models,30,3159
+50,GET models,31,4184
+50,GET models,32,5595
+50,GET models,33,7195
+50,GET models,34,8731
+50,GET models,35,9956
+50,GET models,36,10932
+50,GET models,37,11601
+50,GET models,38,11496
+50,GET models,39,11240
+50,GET models,40,10383
+50,GET models,41,9243
+50,GET models,42,8180
+50,GET models,43,6795
+50,GET models,44,5871
+50,GET models,45,4975
+50,GET models,46,4219
+50,GET models,47,3576
+50,GET models,48,2997
+50,GET models,49,2558
+50,GET models,50,2078
+50,GET models,51,1851
+50,GET models,52,1518
+50,GET models,53,1344
+50,GET models,54,1174
+50,GET models,55,981
+50,GET models,56,833
+50,GET models,57,737
+50,GET models,58,689
+50,GET models,59,572
+50,GET models,60,546
+50,GET models,61,467
+50,GET models,62,421
+50,GET models,63,413
+50,GET models,64,348
+50,GET models,65,324
+50,GET models,66,315
+50,GET models,67,288
+50,GET models,68,279
+50,GET models,69,234
+50,GET models,70,210
+50,GET models,71,227
+50,GET models,72,156
+50,GET models,73,175
+50,GET models,74,137
+50,GET models,75,110
+50,GET models,76,151
+50,GET models,77,107
+50,GET models,78,132
+50,GET models,79,78
+50,GET models,80,109
+50,GET models,81,80
+50,GET models,82,71
+50,GET models,83,62
+50,GET models,84,63
+50,GET models,85,50
+50,GET models,86,34
+50,GET models,87,40
+50,GET models,88,35
+50,GET models,89,33
+50,GET models,90,30
+50,GET models,91,29
+50,GET models,92,24
+50,GET models,93,18
+50,GET models,94,18
+50,GET models,95,21
+50,GET models,96,15
+50,GET models,97,8
+50,GET models,98,7
+50,GET models,99,13
+50,GET models,100,4
+50,GET models,101,7
+50,GET models,102,11
+50,GET models,103,10
+50,GET models,104,4
+50,GET models,105,4
+50,GET models,106,4
+50,GET models,107,1
+50,GET models,108,2
+50,GET models,109,3
+50,GET models,110,2
+50,GET models,111,1
+50,GET models,112,3
+50,GET models,115,2
+50,GET models,117,3
+50,GET models,118,1
+50,GET models,119,2
+50,GET models,120,1
+50,GET models,121,1
+50,GET models,122,1
+50,GET models,123,1
+50,GET models,124,1
+50,GET models,125,1
+50,GET models,126,2
+50,GET models,127,6
+50,GET models,128,6
+50,GET models,129,17
+50,GET models,130,20
+50,GET models,131,22
+50,GET models,132,21
+50,GET models,133,21
+50,GET models,134,29
+50,GET models,135,27
+50,GET models,136,23
+50,GET models,137,39
+50,GET models,138,36
+50,GET models,139,42
+50,GET models,140,50
+50,GET models,141,46
+50,GET models,142,34
+50,GET models,143,26
+50,GET models,144,27
+50,GET models,145,27
+50,GET models,146,17
+50,GET models,147,20
+50,GET models,148,27
+50,GET models,149,27
+50,GET models,150,18
+50,GET models,151,28
+50,GET models,152,28
+50,GET models,153,29
+50,GET models,154,28
+50,GET models,155,24
+50,GET models,156,39
+50,GET models,157,25
+50,GET models,158,24
+50,GET models,159,31
+50,GET models,160,20
+50,GET models,161,20
+50,GET models,162,19
+50,GET models,163,16
+50,GET models,164,11
+50,GET models,165,19
+50,GET models,166,19
+50,GET models,167,11
+50,GET models,168,18
+50,GET models,169,28
+50,GET models,170,21
+50,GET models,171,26
+50,GET models,172,13
+50,GET models,173,8
+50,GET models,174,11
+50,GET models,175,11
+50,GET models,176,7
+50,GET models,177,10
+50,GET models,178,13
+50,GET models,179,7
+50,GET models,180,9
+50,GET models,181,5
+50,GET models,182,2
+50,GET models,183,7
+50,GET models,184,2
+50,GET models,185,4
+50,GET models,186,7
+50,GET models,187,1
+50,GET models,188,2
+50,GET models,189,1
+50,GET models,190,3
+50,GET models,192,1
+50,GET models,193,1
+50,GET models,194,2
+50,GET models,195,1
+50,GET models,196,1
+50,GET models,200,2
+50,GET models,202,2
+50,GET models,203,2
+50,GET models,204,4
+50,GET models,205,6
+50,GET models,206,15
+50,GET models,207,7
+50,GET models,208,12
+50,GET models,209,9
+50,GET models,210,8
+50,GET models,211,4
+50,GET models,212,12
+50,GET models,213,9
+50,GET models,214,6
+50,GET models,215,1
+50,GET models,216,7
+50,GET models,217,4
+50,GET models,218,2
+50,GET models,219,1
+50,GET models,220,2
+50,GET models,221,1
+50,GET models,222,2
+50,GET models,223,1
+50,GET models,224,1
+50,GET models,225,1
+50,GET models,229,1
+50,GET models,231,1
+50,GET models,232,3
+50,GET models,233,1
+50,GET models,234,1
+50,GET models,235,1
+50,GET models,236,2
+50,GET models,237,2
+50,GET models,239,1
+50,GET models,240,1
+50,GET models,242,1
+50,GET models,244,1
+50,GET models,245,1
+50,GET models,246,2
+50,GET models,247,3
+50,GET models,248,1
+50,GET models,249,1
+50,GET models,250,1
+50,GET models,251,1
+50,GET models,252,2
+50,GET models,253,1
+50,GET models,254,1
+50,GET models,258,2
+50,GET models,261,1
+50,GET models,263,1
+50,GET models,264,2
+50,GET models,265,4
+50,GET models,266,3
+50,GET models,267,2
+50,GET models,268,1
+50,GET models,269,2
+50,GET models,270,4
+50,GET models,271,3
+50,GET models,272,3
+50,GET models,273,4
+50,GET models,274,3
+50,GET models,277,2
+50,GET models,278,1
+50,GET models,279,3
+50,GET models,281,1
+50,GET models,282,1
+50,GET models,283,1
+50,GET models,284,1
+50,GET models,285,1
+50,GET models,286,1
+50,GET models,288,3
+50,GET models,291,2
+50,GET segmentations/stats,2,20
+50,GET segmentations/stats,3,4526
+50,GET segmentations/stats,4,36102
+50,GET segmentations/stats,5,42798
+50,GET segmentations/stats,6,27051
+50,GET segmentations/stats,7,17270
+50,GET segmentations/stats,8,11650
+50,GET segmentations/stats,9,7890
+50,GET segmentations/stats,10,5303
+50,GET segmentations/stats,11,3810
+50,GET segmentations/stats,12,2632
+50,GET segmentations/stats,13,1998
+50,GET segmentations/stats,14,1669
+50,GET segmentations/stats,15,1330
+50,GET segmentations/stats,16,1092
+50,GET segmentations/stats,17,889
+50,GET segmentations/stats,18,786
+50,GET segmentations/stats,19,657
+50,GET segmentations/stats,20,641
+50,GET segmentations/stats,21,516
+50,GET segmentations/stats,22,455
+50,GET segmentations/stats,23,392
+50,GET segmentations/stats,24,351
+50,GET segmentations/stats,25,280
+50,GET segmentations/stats,26,257
+50,GET segmentations/stats,27,232
+50,GET segmentations/stats,28,214
+50,GET segmentations/stats,29,191
+50,GET segmentations/stats,30,150
+50,GET segmentations/stats,31,142
+50,GET segmentations/stats,32,140
+50,GET segmentations/stats,33,117
+50,GET segmentations/stats,34,117
+50,GET segmentations/stats,35,76
+50,GET segmentations/stats,36,77
+50,GET segmentations/stats,37,69
+50,GET segmentations/stats,38,74
+50,GET segmentations/stats,39,63
+50,GET segmentations/stats,40,49
+50,GET segmentations/stats,41,42
+50,GET segmentations/stats,42,42
+50,GET segmentations/stats,43,39
+50,GET segmentations/stats,44,33
+50,GET segmentations/stats,45,29
+50,GET segmentations/stats,46,19
+50,GET segmentations/stats,47,22
+50,GET segmentations/stats,48,23
+50,GET segmentations/stats,49,16
+50,GET segmentations/stats,50,16
+50,GET segmentations/stats,51,14
+50,GET segmentations/stats,52,14
+50,GET segmentations/stats,53,7
+50,GET segmentations/stats,54,12
+50,GET segmentations/stats,55,15
+50,GET segmentations/stats,56,9
+50,GET segmentations/stats,57,4
+50,GET segmentations/stats,58,6
+50,GET segmentations/stats,59,3
+50,GET segmentations/stats,60,3
+50,GET segmentations/stats,61,5
+50,GET segmentations/stats,62,6
+50,GET segmentations/stats,63,5
+50,GET segmentations/stats,64,2
+50,GET segmentations/stats,65,7
+50,GET segmentations/stats,66,2
+50,GET segmentations/stats,67,1
+50,GET segmentations/stats,68,4
+50,GET segmentations/stats,69,3
+50,GET segmentations/stats,71,1
+50,GET segmentations/stats,72,3
+50,GET segmentations/stats,73,1
+50,GET segmentations/stats,74,2
+50,GET segmentations/stats,75,3
+50,GET segmentations/stats,76,4
+50,GET segmentations/stats,77,4
+50,GET segmentations/stats,78,3
+50,GET segmentations/stats,79,4
+50,GET segmentations/stats,80,3
+50,GET segmentations/stats,81,1
+50,GET segmentations/stats,83,3
+50,GET segmentations/stats,84,3
+50,GET segmentations/stats,86,1
+50,GET segmentations/stats,93,2
+50,GET segmentations/stats,99,1
+50,GET segmentations/stats,109,1
+50,GET segmentations/stats,111,1
+50,GET segmentations/stats,115,1
+50,GET segmentations/stats,116,1
+50,GET segmentations/stats,117,1
+50,Total,2,25
+50,Total,3,5513
+50,Total,4,55109
+50,Total,5,83776
+50,Total,6,60378
+50,Total,7,39007
+50,Total,8,26426
+50,Total,9,17949
+50,Total,10,12261
+50,Total,11,8700
+50,Total,12,6208
+50,Total,13,4730
+50,Total,14,3786
+50,Total,15,3019
+50,Total,16,2550
+50,Total,17,2237
+50,Total,18,1961
+50,Total,19,1743
+50,Total,20,1689
+50,Total,21,1452
+50,Total,22,1407
+50,Total,23,1340
+50,Total,24,1360
+50,Total,25,1344
+50,Total,26,1531
+50,Total,27,1795
+50,Total,28,2069
+50,Total,29,2681
+50,Total,30,3499
+50,Total,31,4516
+50,Total,32,5888
+50,Total,33,7471
+50,Total,34,8971
+50,Total,35,10133
+50,Total,36,11125
+50,Total,37,11753
+50,Total,38,11647
+50,Total,39,11373
+50,Total,40,10489
+50,Total,41,9336
+50,Total,42,8290
+50,Total,43,6886
+50,Total,44,5948
+50,Total,45,5048
+50,Total,46,4270
+50,Total,47,3633
+50,Total,48,3040
+50,Total,49,2604
+50,Total,50,2114
+50,Total,51,1884
+50,Total,52,1548
+50,Total,53,1370
+50,Total,54,1203
+50,Total,55,1011
+50,Total,56,856
+50,Total,57,742
+50,Total,58,702
+50,Total,59,583
+50,Total,60,557
+50,Total,61,478
+50,Total,62,434
+50,Total,63,424
+50,Total,64,355
+50,Total,65,336
+50,Total,66,321
+50,Total,67,298
+50,Total,68,286
+50,Total,69,239
+50,Total,70,215
+50,Total,71,232
+50,Total,72,162
+50,Total,73,178
+50,Total,74,141
+50,Total,75,116
+50,Total,76,158
+50,Total,77,113
+50,Total,78,137
+50,Total,79,84
+50,Total,80,115
+50,Total,81,82
+50,Total,82,73
+50,Total,83,65
+50,Total,84,68
+50,Total,85,52
+50,Total,86,36
+50,Total,87,42
+50,Total,88,37
+50,Total,89,33
+50,Total,90,30
+50,Total,91,29
+50,Total,92,24
+50,Total,93,20
+50,Total,94,18
+50,Total,95,22
+50,Total,96,16
+50,Total,97,9
+50,Total,98,8
+50,Total,99,14
+50,Total,100,4
+50,Total,101,8
+50,Total,102,12
+50,Total,103,10
+50,Total,104,4
+50,Total,105,5
+50,Total,106,4
+50,Total,107,2
+50,Total,108,4
+50,Total,109,4
+50,Total,110,3
+50,Total,111,2
+50,Total,112,3
+50,Total,115,3
+50,Total,116,1
+50,Total,117,4
+50,Total,118,1
+50,Total,119,2
+50,Total,120,1
+50,Total,121,1
+50,Total,122,1
+50,Total,123,3
+50,Total,124,2
+50,Total,125,1
+50,Total,126,2
+50,Total,127,6
+50,Total,128,6
+50,Total,129,17
+50,Total,130,20
+50,Total,131,22
+50,Total,132,21
+50,Total,133,21
+50,Total,134,29
+50,Total,135,27
+50,Total,136,23
+50,Total,137,39
+50,Total,138,36
+50,Total,139,42
+50,Total,140,50
+50,Total,141,46
+50,Total,142,34
+50,Total,143,26
+50,Total,144,27
+50,Total,145,27
+50,Total,146,17
+50,Total,147,20
+50,Total,148,27
+50,Total,149,27
+50,Total,150,18
+50,Total,151,28
+50,Total,152,28
+50,Total,153,29
+50,Total,154,28
+50,Total,155,24
+50,Total,156,39
+50,Total,157,25
+50,Total,158,24
+50,Total,159,31
+50,Total,160,20
+50,Total,161,20
+50,Total,162,19
+50,Total,163,16
+50,Total,164,11
+50,Total,165,19
+50,Total,166,19
+50,Total,167,11
+50,Total,168,18
+50,Total,169,28
+50,Total,170,21
+50,Total,171,26
+50,Total,172,13
+50,Total,173,8
+50,Total,174,11
+50,Total,175,11
+50,Total,176,7
+50,Total,177,10
+50,Total,178,13
+50,Total,179,7
+50,Total,180,9
+50,Total,181,5
+50,Total,182,2
+50,Total,183,7
+50,Total,184,2
+50,Total,185,4
+50,Total,186,7
+50,Total,187,1
+50,Total,188,2
+50,Total,189,1
+50,Total,190,3
+50,Total,192,1
+50,Total,193,1
+50,Total,194,2
+50,Total,195,1
+50,Total,196,1
+50,Total,200,2
+50,Total,202,2
+50,Total,203,2
+50,Total,204,4
+50,Total,205,6
+50,Total,206,15
+50,Total,207,7
+50,Total,208,12
+50,Total,209,9
+50,Total,210,8
+50,Total,211,4
+50,Total,212,12
+50,Total,213,9
+50,Total,214,6
+50,Total,215,1
+50,Total,216,7
+50,Total,217,4
+50,Total,218,2
+50,Total,219,1
+50,Total,220,2
+50,Total,221,1
+50,Total,222,2
+50,Total,223,1
+50,Total,224,1
+50,Total,225,1
+50,Total,229,1
+50,Total,231,1
+50,Total,232,3
+50,Total,233,1
+50,Total,234,1
+50,Total,235,1
+50,Total,236,2
+50,Total,237,2
+50,Total,239,1
+50,Total,240,1
+50,Total,242,1
+50,Total,244,1
+50,Total,245,1
+50,Total,246,2
+50,Total,247,3
+50,Total,248,1
+50,Total,249,1
+50,Total,250,1
+50,Total,251,1
+50,Total,252,2
+50,Total,253,1
+50,Total,254,1
+50,Total,258,2
+50,Total,261,1
+50,Total,263,1
+50,Total,264,2
+50,Total,265,4
+50,Total,266,3
+50,Total,267,2
+50,Total,268,1
+50,Total,269,2
+50,Total,270,4
+50,Total,271,3
+50,Total,272,3
+50,Total,273,4
+50,Total,274,3
+50,Total,277,2
+50,Total,278,1
+50,Total,279,3
+50,Total,281,1
+50,Total,282,1
+50,Total,283,1
+50,Total,284,1
+50,Total,285,1
+50,Total,286,1
+50,Total,288,3
+50,Total,291,2
+100,GET exams,2,3
+100,GET exams,3,1031
+100,GET exams,4,19788
+100,GET exams,5,42242
+100,GET exams,6,33858
+100,GET exams,7,21013
+100,GET exams,8,12967
+100,GET exams,9,8135
+100,GET exams,10,5482
+100,GET exams,11,3806
+100,GET exams,12,2582
+100,GET exams,13,1945
+100,GET exams,14,1480
+100,GET exams,15,1107
+100,GET exams,16,873
+100,GET exams,17,705
+100,GET exams,18,589
+100,GET exams,19,517
+100,GET exams,20,456
+100,GET exams,21,396
+100,GET exams,22,341
+100,GET exams,23,319
+100,GET exams,24,321
+100,GET exams,25,274
+100,GET exams,26,261
+100,GET exams,27,225
+100,GET exams,28,199
+100,GET exams,29,217
+100,GET exams,30,207
+100,GET exams,31,167
+100,GET exams,32,186
+100,GET exams,33,158
+100,GET exams,34,154
+100,GET exams,35,133
+100,GET exams,36,153
+100,GET exams,37,155
+100,GET exams,38,140
+100,GET exams,39,135
+100,GET exams,40,108
+100,GET exams,41,115
+100,GET exams,42,106
+100,GET exams,43,130
+100,GET exams,44,101
+100,GET exams,45,98
+100,GET exams,46,75
+100,GET exams,47,94
+100,GET exams,48,102
+100,GET exams,49,84
+100,GET exams,50,65
+100,GET exams,51,58
+100,GET exams,52,78
+100,GET exams,53,65
+100,GET exams,54,62
+100,GET exams,55,69
+100,GET exams,56,56
+100,GET exams,57,42
+100,GET exams,58,51
+100,GET exams,59,53
+100,GET exams,60,50
+100,GET exams,61,48
+100,GET exams,62,41
+100,GET exams,63,40
+100,GET exams,64,48
+100,GET exams,65,41
+100,GET exams,66,36
+100,GET exams,67,34
+100,GET exams,68,48
+100,GET exams,69,27
+100,GET exams,70,19
+100,GET exams,71,37
+100,GET exams,72,32
+100,GET exams,73,19
+100,GET exams,74,22
+100,GET exams,75,19
+100,GET exams,76,26
+100,GET exams,77,11
+100,GET exams,78,17
+100,GET exams,79,15
+100,GET exams,80,17
+100,GET exams,81,15
+100,GET exams,82,9
+100,GET exams,83,15
+100,GET exams,84,6
+100,GET exams,85,10
+100,GET exams,86,14
+100,GET exams,87,13
+100,GET exams,88,11
+100,GET exams,89,12
+100,GET exams,90,10
+100,GET exams,91,13
+100,GET exams,92,8
+100,GET exams,93,13
+100,GET exams,94,7
+100,GET exams,95,8
+100,GET exams,96,1
+100,GET exams,97,8
+100,GET exams,98,7
+100,GET exams,99,12
+100,GET exams,100,4
+100,GET exams,101,8
+100,GET exams,102,6
+100,GET exams,103,5
+100,GET exams,104,1
+100,GET exams,105,8
+100,GET exams,106,1
+100,GET exams,108,6
+100,GET exams,109,2
+100,GET exams,110,4
+100,GET exams,111,2
+100,GET exams,112,2
+100,GET exams,113,1
+100,GET exams,114,3
+100,GET exams,115,2
+100,GET exams,117,3
+100,GET exams,119,1
+100,GET exams,120,1
+100,GET exams,121,1
+100,GET exams,122,2
+100,GET exams,129,1
+100,GET exams,132,1
+100,GET exams,136,2
+100,GET exams,137,1
+100,GET exams,139,2
+100,GET exams,140,1
+100,GET models,7,1
+100,GET models,8,2
+100,GET models,9,3
+100,GET models,10,2
+100,GET models,11,6
+100,GET models,12,6
+100,GET models,13,2
+100,GET models,14,6
+100,GET models,15,7
+100,GET models,16,6
+100,GET models,17,8
+100,GET models,18,11
+100,GET models,19,7
+100,GET models,20,5
+100,GET models,21,9
+100,GET models,22,9
+100,GET models,23,19
+100,GET models,24,13
+100,GET models,25,20
+100,GET models,26,15
+100,GET models,27,38
+100,GET models,28,25
+100,GET models,29,25
+100,GET models,30,28
+100,GET models,31,27
+100,GET models,32,31
+100,GET models,33,27
+100,GET models,34,37
+100,GET models,35,34
+100,GET models,36,40
+100,GET models,37,45
+100,GET models,38,40
+100,GET models,39,41
+100,GET models,40,42
+100,GET models,41,51
+100,GET models,42,52
+100,GET models,43,70
+100,GET models,44,58
+100,GET models,45,46
+100,GET models,46,75
+100,GET models,47,63
+100,GET models,48,70
+100,GET models,49,65
+100,GET models,50,81
+100,GET models,51,71
+100,GET models,52,87
+100,GET models,53,72
+100,GET models,54,101
+100,GET models,55,86
+100,GET models,56,69
+100,GET models,57,84
+100,GET models,58,101
+100,GET models,59,99
+100,GET models,60,105
+100,GET models,61,101
+100,GET models,62,113
+100,GET models,63,109
+100,GET models,64,125
+100,GET models,65,131
+100,GET models,66,138
+100,GET models,67,181
+100,GET models,68,162
+100,GET models,69,202
+100,GET models,70,215
+100,GET models,71,249
+100,GET models,72,298
+100,GET models,73,381
+100,GET models,74,488
+100,GET models,75,563
+100,GET models,76,787
+100,GET models,77,1001
+100,GET models,78,1251
+100,GET models,79,1685
+100,GET models,80,2057
+100,GET models,81,2590
+100,GET models,82,3274
+100,GET models,83,3787
+100,GET models,84,4558
+100,GET models,85,5033
+100,GET models,86,5629
+100,GET models,87,6144
+100,GET models,88,6491
+100,GET models,89,6838
+100,GET models,90,7010
+100,GET models,91,6593
+100,GET models,92,6524
+100,GET models,93,6277
+100,GET models,94,5951
+100,GET models,95,5543
+100,GET models,96,4898
+100,GET models,97,4626
+100,GET models,98,4137
+100,GET models,99,3688
+100,GET models,100,3329
+100,GET models,101,3120
+100,GET models,102,2720
+100,GET models,103,2436
+100,GET models,104,2260
+100,GET models,105,2086
+100,GET models,106,1843
+100,GET models,107,1690
+100,GET models,108,1647
+100,GET models,109,1477
+100,GET models,110,1366
+100,GET models,111,1209
+100,GET models,112,1124
+100,GET models,113,1138
+100,GET models,114,992
+100,GET models,115,939
+100,GET models,116,880
+100,GET models,117,824
+100,GET models,118,756
+100,GET models,119,717
+100,GET models,120,674
+100,GET models,121,637
+100,GET models,122,539
+100,GET models,123,538
+100,GET models,124,499
+100,GET models,125,477
+100,GET models,126,445
+100,GET models,127,438
+100,GET models,128,408
+100,GET models,129,368
+100,GET models,130,335
+100,GET models,131,368
+100,GET models,132,325
+100,GET models,133,353
+100,GET models,134,282
+100,GET models,135,258
+100,GET models,136,217
+100,GET models,137,222
+100,GET models,138,189
+100,GET models,139,219
+100,GET models,140,170
+100,GET models,141,199
+100,GET models,142,185
+100,GET models,143,188
+100,GET models,144,187
+100,GET models,145,166
+100,GET models,146,146
+100,GET models,147,141
+100,GET models,148,129
+100,GET models,149,140
+100,GET models,150,117
+100,GET models,151,105
+100,GET models,152,101
+100,GET models,153,91
+100,GET models,154,83
+100,GET models,155,86
+100,GET models,156,68
+100,GET models,157,67
+100,GET models,158,66
+100,GET models,159,49
+100,GET models,160,69
+100,GET models,161,47
+100,GET models,162,58
+100,GET models,163,41
+100,GET models,164,35
+100,GET models,165,35
+100,GET models,166,20
+100,GET models,167,30
+100,GET models,168,23
+100,GET models,169,23
+100,GET models,170,17
+100,GET models,171,12
+100,GET models,172,11
+100,GET models,173,17
+100,GET models,174,12
+100,GET models,175,15
+100,GET models,176,15
+100,GET models,177,17
+100,GET models,178,15
+100,GET models,179,14
+100,GET models,180,12
+100,GET models,181,14
+100,GET models,182,18
+100,GET models,183,22
+100,GET models,184,22
+100,GET models,185,21
+100,GET models,186,24
+100,GET models,187,25
+100,GET models,188,53
+100,GET models,189,61
+100,GET models,190,76
+100,GET models,191,94
+100,GET models,192,114
+100,GET models,193,133
+100,GET models,194,173
+100,GET models,195,193
+100,GET models,196,211
+100,GET models,197,254
+100,GET models,198,248
+100,GET models,199,316
+100,GET models,200,310
+100,GET models,201,322
+100,GET models,202,338
+100,GET models,203,363
+100,GET models,204,314
+100,GET models,205,349
+100,GET models,206,323
+100,GET models,207,299
+100,GET models,208,269
+100,GET models,209,297
+100,GET models,210,264
+100,GET models,211,314
+100,GET models,212,247
+100,GET models,213,200
+100,GET models,214,191
+100,GET models,215,183
+100,GET models,216,180
+100,GET models,217,140
+100,GET models,218,148
+100,GET models,219,146
+100,GET models,220,123
+100,GET models,221,114
+100,GET models,222,90
+100,GET models,223,90
+100,GET models,224,57
+100,GET models,225,80
+100,GET models,226,80
+100,GET models,227,57
+100,GET models,228,49
+100,GET models,229,52
+100,GET models,230,53
+100,GET models,231,61
+100,GET models,232,72
+100,GET models,233,40
+100,GET models,234,62
+100,GET models,235,58
+100,GET models,236,70
+100,GET models,237,63
+100,GET models,238,76
+100,GET models,239,68
+100,GET models,240,58
+100,GET models,241,71
+100,GET models,242,62
+100,GET models,243,59
+100,GET models,244,44
+100,GET models,245,42
+100,GET models,246,60
+100,GET models,247,47
+100,GET models,248,38
+100,GET models,249,34
+100,GET models,250,26
+100,GET models,251,32
+100,GET models,252,32
+100,GET models,253,35
+100,GET models,254,32
+100,GET models,255,26
+100,GET models,256,27
+100,GET models,257,26
+100,GET models,258,22
+100,GET models,259,17
+100,GET models,260,21
+100,GET models,261,23
+100,GET models,262,18
+100,GET models,263,17
+100,GET models,264,26
+100,GET models,265,19
+100,GET models,266,12
+100,GET models,267,19
+100,GET models,268,18
+100,GET models,269,11
+100,GET models,270,9
+100,GET models,271,8
+100,GET models,272,8
+100,GET models,273,6
+100,GET models,274,14
+100,GET models,275,9
+100,GET models,276,7
+100,GET models,277,7
+100,GET models,278,5
+100,GET models,279,4
+100,GET models,280,1
+100,GET models,281,4
+100,GET models,282,3
+100,GET models,283,7
+100,GET models,284,1
+100,GET models,285,4
+100,GET models,286,2
+100,GET models,287,7
+100,GET models,288,2
+100,GET models,289,7
+100,GET models,290,1
+100,GET models,291,3
+100,GET models,292,4
+100,GET models,293,1
+100,GET models,294,1
+100,GET models,295,3
+100,GET models,296,1
+100,GET models,297,1
+100,GET models,298,3
+100,GET models,299,3
+100,GET models,300,2
+100,GET models,301,1
+100,GET models,302,2
+100,GET models,304,4
+100,GET models,305,5
+100,GET models,306,5
+100,GET models,307,1
+100,GET models,308,3
+100,GET models,309,2
+100,GET models,310,4
+100,GET models,313,2
+100,GET models,314,2
+100,GET models,317,4
+100,GET models,319,3
+100,GET models,320,2
+100,GET models,321,4
+100,GET models,322,3
+100,GET models,323,1
+100,GET models,324,2
+100,GET models,325,7
+100,GET models,326,2
+100,GET models,327,4
+100,GET models,328,2
+100,GET models,330,4
+100,GET models,331,2
+100,GET models,332,2
+100,GET models,333,3
+100,GET models,334,2
+100,GET models,335,2
+100,GET models,336,1
+100,GET models,338,1
+100,GET models,342,1
+100,GET models,343,1
+100,GET models,344,1
+100,GET models,352,1
+100,GET models,356,2
+100,GET models,357,1
+100,GET segmentations/stats,2,23
+100,GET segmentations/stats,3,4283
+100,GET segmentations/stats,4,36043
+100,GET segmentations/stats,5,45032
+100,GET segmentations/stats,6,27911
+100,GET segmentations/stats,7,15969
+100,GET segmentations/stats,8,9389
+100,GET segmentations/stats,9,5836
+100,GET segmentations/stats,10,4093
+100,GET segmentations/stats,11,2697
+100,GET segmentations/stats,12,1981
+100,GET segmentations/stats,13,1440
+100,GET segmentations/stats,14,1083
+100,GET segmentations/stats,15,899
+100,GET segmentations/stats,16,694
+100,GET segmentations/stats,17,625
+100,GET segmentations/stats,18,464
+100,GET segmentations/stats,19,432
+100,GET segmentations/stats,20,362
+100,GET segmentations/stats,21,337
+100,GET segmentations/stats,22,312
+100,GET segmentations/stats,23,268
+100,GET segmentations/stats,24,272
+100,GET segmentations/stats,25,213
+100,GET segmentations/stats,26,212
+100,GET segmentations/stats,27,199
+100,GET segmentations/stats,28,193
+100,GET segmentations/stats,29,200
+100,GET segmentations/stats,30,191
+100,GET segmentations/stats,31,162
+100,GET segmentations/stats,32,169
+100,GET segmentations/stats,33,143
+100,GET segmentations/stats,34,149
+100,GET segmentations/stats,35,172
+100,GET segmentations/stats,36,147
+100,GET segmentations/stats,37,132
+100,GET segmentations/stats,38,118
+100,GET segmentations/stats,39,102
+100,GET segmentations/stats,40,91
+100,GET segmentations/stats,41,114
+100,GET segmentations/stats,42,103
+100,GET segmentations/stats,43,90
+100,GET segmentations/stats,44,109
+100,GET segmentations/stats,45,77
+100,GET segmentations/stats,46,92
+100,GET segmentations/stats,47,78
+100,GET segmentations/stats,48,74
+100,GET segmentations/stats,49,80
+100,GET segmentations/stats,50,73
+100,GET segmentations/stats,51,64
+100,GET segmentations/stats,52,62
+100,GET segmentations/stats,53,65
+100,GET segmentations/stats,54,53
+100,GET segmentations/stats,55,60
+100,GET segmentations/stats,56,56
+100,GET segmentations/stats,57,54
+100,GET segmentations/stats,58,47
+100,GET segmentations/stats,59,44
+100,GET segmentations/stats,60,37
+100,GET segmentations/stats,61,46
+100,GET segmentations/stats,62,36
+100,GET segmentations/stats,63,44
+100,GET segmentations/stats,64,29
+100,GET segmentations/stats,65,33
+100,GET segmentations/stats,66,28
+100,GET segmentations/stats,67,20
+100,GET segmentations/stats,68,25
+100,GET segmentations/stats,69,28
+100,GET segmentations/stats,70,28
+100,GET segmentations/stats,71,18
+100,GET segmentations/stats,72,27
+100,GET segmentations/stats,73,23
+100,GET segmentations/stats,74,24
+100,GET segmentations/stats,75,23
+100,GET segmentations/stats,76,26
+100,GET segmentations/stats,77,25
+100,GET segmentations/stats,78,13
+100,GET segmentations/stats,79,21
+100,GET segmentations/stats,80,15
+100,GET segmentations/stats,81,12
+100,GET segmentations/stats,82,6
+100,GET segmentations/stats,83,15
+100,GET segmentations/stats,84,11
+100,GET segmentations/stats,85,9
+100,GET segmentations/stats,86,5
+100,GET segmentations/stats,87,10
+100,GET segmentations/stats,88,8
+100,GET segmentations/stats,89,9
+100,GET segmentations/stats,90,9
+100,GET segmentations/stats,91,10
+100,GET segmentations/stats,92,9
+100,GET segmentations/stats,93,7
+100,GET segmentations/stats,94,11
+100,GET segmentations/stats,95,2
+100,GET segmentations/stats,96,10
+100,GET segmentations/stats,97,4
+100,GET segmentations/stats,98,5
+100,GET segmentations/stats,99,9
+100,GET segmentations/stats,100,5
+100,GET segmentations/stats,101,5
+100,GET segmentations/stats,102,3
+100,GET segmentations/stats,103,1
+100,GET segmentations/stats,105,3
+100,GET segmentations/stats,106,3
+100,GET segmentations/stats,107,2
+100,GET segmentations/stats,108,1
+100,GET segmentations/stats,109,2
+100,GET segmentations/stats,111,2
+100,GET segmentations/stats,112,3
+100,GET segmentations/stats,113,1
+100,GET segmentations/stats,114,1
+100,GET segmentations/stats,115,5
+100,GET segmentations/stats,116,1
+100,GET segmentations/stats,117,1
+100,GET segmentations/stats,118,3
+100,GET segmentations/stats,120,2
+100,GET segmentations/stats,121,1
+100,GET segmentations/stats,122,1
+100,GET segmentations/stats,123,1
+100,GET segmentations/stats,124,2
+100,GET segmentations/stats,125,1
+100,GET segmentations/stats,126,1
+100,GET segmentations/stats,127,1
+100,GET segmentations/stats,132,1
+100,GET segmentations/stats,139,1
+100,GET segmentations/stats,141,1
+100,GET segmentations/stats,143,1
+100,GET segmentations/stats,146,1
+100,GET segmentations/stats,147,1
+100,GET segmentations/stats,177,1
+100,GET segmentations/stats,190,1
+100,Total,2,26
+100,Total,3,5314
+100,Total,4,55831
+100,Total,5,87274
+100,Total,6,61769
+100,Total,7,36983
+100,Total,8,22358
+100,Total,9,13974
+100,Total,10,9577
+100,Total,11,6509
+100,Total,12,4569
+100,Total,13,3387
+100,Total,14,2569
+100,Total,15,2013
+100,Total,16,1573
+100,Total,17,1338
+100,Total,18,1064
+100,Total,19,956
+100,Total,20,823
+100,Total,21,742
+100,Total,22,662
+100,Total,23,606
+100,Total,24,606
+100,Total,25,507
+100,Total,26,488
+100,Total,27,462
+100,Total,28,417
+100,Total,29,442
+100,Total,30,426
+100,Total,31,356
+100,Total,32,386
+100,Total,33,328
+100,Total,34,340
+100,Total,35,339
+100,Total,36,340
+100,Total,37,332
+100,Total,38,298
+100,Total,39,278
+100,Total,40,241
+100,Total,41,280
+100,Total,42,261
+100,Total,43,290
+100,Total,44,268
+100,Total,45,221
+100,Total,46,242
+100,Total,47,235
+100,Total,48,246
+100,Total,49,229
+100,Total,50,219
+100,Total,51,193
+100,Total,52,227
+100,Total,53,202
+100,Total,54,216
+100,Total,55,215
+100,Total,56,181
+100,Total,57,180
+100,Total,58,199
+100,Total,59,196
+100,Total,60,192
+100,Total,61,195
+100,Total,62,190
+100,Total,63,193
+100,Total,64,202
+100,Total,65,205
+100,Total,66,202
+100,Total,67,235
+100,Total,68,235
+100,Total,69,257
+100,Total,70,262
+100,Total,71,304
+100,Total,72,357
+100,Total,73,423
+100,Total,74,534
+100,Total,75,605
+100,Total,76,839
+100,Total,77,1037
+100,Total,78,1281
+100,Total,79,1721
+100,Total,80,2089
+100,Total,81,2617
+100,Total,82,3289
+100,Total,83,3817
+100,Total,84,4575
+100,Total,85,5052
+100,Total,86,5648
+100,Total,87,6167
+100,Total,88,6510
+100,Total,89,6859
+100,Total,90,7029
+100,Total,91,6616
+100,Total,92,6541
+100,Total,93,6297
+100,Total,94,5969
+100,Total,95,5553
+100,Total,96,4909
+100,Total,97,4638
+100,Total,98,4149
+100,Total,99,3709
+100,Total,100,3338
+100,Total,101,3133
+100,Total,102,2729
+100,Total,103,2442
+100,Total,104,2261
+100,Total,105,2097
+100,Total,106,1847
+100,Total,107,1692
+100,Total,108,1654
+100,Total,109,1481
+100,Total,110,1370
+100,Total,111,1213
+100,Total,112,1129
+100,Total,113,1140
+100,Total,114,996
+100,Total,115,946
+100,Total,116,881
+100,Total,117,828
+100,Total,118,759
+100,Total,119,718
+100,Total,120,677
+100,Total,121,639
+100,Total,122,542
+100,Total,123,539
+100,Total,124,501
+100,Total,125,478
+100,Total,126,446
+100,Total,127,439
+100,Total,128,408
+100,Total,129,369
+100,Total,130,335
+100,Total,131,368
+100,Total,132,327
+100,Total,133,353
+100,Total,134,282
+100,Total,135,258
+100,Total,136,219
+100,Total,137,223
+100,Total,138,189
+100,Total,139,222
+100,Total,140,171
+100,Total,141,200
+100,Total,142,185
+100,Total,143,189
+100,Total,144,187
+100,Total,145,166
+100,Total,146,147
+100,Total,147,142
+100,Total,148,129
+100,Total,149,140
+100,Total,150,117
+100,Total,151,105
+100,Total,152,101
+100,Total,153,91
+100,Total,154,83
+100,Total,155,86
+100,Total,156,68
+100,Total,157,67
+100,Total,158,66
+100,Total,159,49
+100,Total,160,69
+100,Total,161,47
+100,Total,162,58
+100,Total,163,41
+100,Total,164,35
+100,Total,165,35
+100,Total,166,20
+100,Total,167,30
+100,Total,168,23
+100,Total,169,23
+100,Total,170,17
+100,Total,171,12
+100,Total,172,11
+100,Total,173,17
+100,Total,174,12
+100,Total,175,15
+100,Total,176,15
+100,Total,177,18
+100,Total,178,15
+100,Total,179,14
+100,Total,180,12
+100,Total,181,14
+100,Total,182,18
+100,Total,183,22
+100,Total,184,22
+100,Total,185,21
+100,Total,186,24
+100,Total,187,25
+100,Total,188,53
+100,Total,189,61
+100,Total,190,77
+100,Total,191,94
+100,Total,192,114
+100,Total,193,133
+100,Total,194,173
+100,Total,195,193
+100,Total,196,211
+100,Total,197,254
+100,Total,198,248
+100,Total,199,316
+100,Total,200,310
+100,Total,201,322
+100,Total,202,338
+100,Total,203,363
+100,Total,204,314
+100,Total,205,349
+100,Total,206,323
+100,Total,207,299
+100,Total,208,269
+100,Total,209,297
+100,Total,210,264
+100,Total,211,314
+100,Total,212,247
+100,Total,213,200
+100,Total,214,191
+100,Total,215,183
+100,Total,216,180
+100,Total,217,140
+100,Total,218,148
+100,Total,219,146
+100,Total,220,123
+100,Total,221,114
+100,Total,222,90
+100,Total,223,90
+100,Total,224,57
+100,Total,225,80
+100,Total,226,80
+100,Total,227,57
+100,Total,228,49
+100,Total,229,52
+100,Total,230,53
+100,Total,231,61
+100,Total,232,72
+100,Total,233,40
+100,Total,234,62
+100,Total,235,58
+100,Total,236,70
+100,Total,237,63
+100,Total,238,76
+100,Total,239,68
+100,Total,240,58
+100,Total,241,71
+100,Total,242,62
+100,Total,243,59
+100,Total,244,44
+100,Total,245,42
+100,Total,246,60
+100,Total,247,47
+100,Total,248,38
+100,Total,249,34
+100,Total,250,26
+100,Total,251,32
+100,Total,252,32
+100,Total,253,35
+100,Total,254,32
+100,Total,255,26
+100,Total,256,27
+100,Total,257,26
+100,Total,258,22
+100,Total,259,17
+100,Total,260,21
+100,Total,261,23
+100,Total,262,18
+100,Total,263,17
+100,Total,264,26
+100,Total,265,19
+100,Total,266,12
+100,Total,267,19
+100,Total,268,18
+100,Total,269,11
+100,Total,270,9
+100,Total,271,8
+100,Total,272,8
+100,Total,273,6
+100,Total,274,14
+100,Total,275,9
+100,Total,276,7
+100,Total,277,7
+100,Total,278,5
+100,Total,279,4
+100,Total,280,1
+100,Total,281,4
+100,Total,282,3
+100,Total,283,7
+100,Total,284,1
+100,Total,285,4
+100,Total,286,2
+100,Total,287,7
+100,Total,288,2
+100,Total,289,7
+100,Total,290,1
+100,Total,291,3
+100,Total,292,4
+100,Total,293,1
+100,Total,294,1
+100,Total,295,3
+100,Total,296,1
+100,Total,297,1
+100,Total,298,3
+100,Total,299,3
+100,Total,300,2
+100,Total,301,1
+100,Total,302,2
+100,Total,304,4
+100,Total,305,5
+100,Total,306,5
+100,Total,307,1
+100,Total,308,3
+100,Total,309,2
+100,Total,310,4
+100,Total,313,2
+100,Total,314,2
+100,Total,317,4
+100,Total,319,3
+100,Total,320,2
+100,Total,321,4
+100,Total,322,3
+100,Total,323,1
+100,Total,324,2
+100,Total,325,7
+100,Total,326,2
+100,Total,327,4
+100,Total,328,2
+100,Total,330,4
+100,Total,331,2
+100,Total,332,2
+100,Total,333,3
+100,Total,334,2
+100,Total,335,2
+100,Total,336,1
+100,Total,338,1
+100,Total,342,1
+100,Total,343,1
+100,Total,344,1
+100,Total,352,1
+100,Total,356,2
+100,Total,357,1
