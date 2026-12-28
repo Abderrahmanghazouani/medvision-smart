@@ -1,0 +1,8 @@
+# Configuration Gitleaks : règles par défaut + faux positifs justifiés
+[extend]
+useDefault = true
+
+[allowlist]
+description = "URLs de health-check Spring Actuator (ex. http://auth-service:8081/actuator/health dans k8s/) : ce ne sont pas des secrets"
+regexTarget = "line"
+regexes = ['''https?://[a-z0-9.-]+:[0-9]+/actuator/health''']
