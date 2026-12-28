@@ -201,6 +201,34 @@ docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 4. **Review the mask** (*Review*): validate it, provide a corrected mask (black-and-white PNG of the same size) or reject it, with an optional comment.
 5. **Follow the results** on the dashboard: number of segmentations, mean AI–radiologist Dice and mean latency per model; the *History* page keeps every decision.
 
+## Demo Video
+
+The following demonstration presents the complete MedVision Smart
+workflow, from medical image upload and AI-assisted segmentation
+to human validation, traceability and microservices supervision.
+
+
+
+https://github.com/user-attachments/assets/74467e9e-4915-4b32-ad36-156dc6f6993e
+
+
+
+
+
+### Demonstration workflow
+
+| Timestamp | Feature |
+|---|---|
+| 00:00 | Radiologist authentication |
+| 00:15 | Dashboard and Dice metrics |
+| 00:30 | Kvasir-SEG image upload |
+| 00:50 | SegFormer segmentation |
+| 01:20 | U-Net++ model comparison |
+| 01:40 | Radiologist review and mask validation |
+| 02:10 | Decision history |
+| 02:20 | AI model catalogue |
+| 02:35 | Microservices monitoring with Consul |
+
 ## API overview
 
 All routes are prefixed with `/api/v1` and called through the gateway (`http://localhost:8080`) with `Authorization: Bearer <token>`.
