@@ -1,0 +1,9 @@
+# Source Zipkin : dans Grafana, menu Explore → Zipkin pour chercher une trace par service ou par traceId
+apiVersion: 1
+datasources:
+  - name: Zipkin
+    uid: zipkin
+    type: zipkin
+    access: proxy
+    url: http://zipkin:9411
+    editable: false

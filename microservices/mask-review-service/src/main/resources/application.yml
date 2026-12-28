@@ -50,6 +50,17 @@ management:
   metrics:
     tags:
       application: ${spring.application.name}   # pour filtrer par service dans Grafana
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true   # histogrammes de durée : Grafana en tire la latence p95
+  # Traçage Zipkin (bonus) : coupé par défaut, allumé par docker-compose.monitoring.yml
+  tracing:
+    enabled: ${TRACING_ENABLED:false}
+    sampling:
+      probability: ${TRACING_SAMPLING:1.0}   # 1.0 = toutes les requêtes sont tracées (démo)
+  zipkin:
+    tracing:
+      endpoint: ${ZIPKIN_URL:http://localhost:9411/api/v2/spans}
 
 # Contrat OpenAPI : /v3/api-docs (JSON) et /swagger-ui.html (page pour tester les routes)
 springdoc:
