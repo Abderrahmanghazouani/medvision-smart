@@ -76,6 +76,10 @@ The platform is made of **six microservices** behind a single gateway:
 
 The detailed design (BPMN processes, UML diagrams, data models, event topology) is in [`microservices/docs/`](microservices/docs).
 
+Sequence of an assisted segmentation (source: [`docs/images/sequence_medvision.drawio`](docs/images/sequence_medvision.drawio)):
+
+![Sequence of an assisted segmentation](docs/images/sequence_medvision.png)
+
 ## Microservices
 
 | Service | Port | Responsibility | Storage | Stack |
@@ -263,9 +267,17 @@ All 1,274,554 requests returned HTTP 200. Measurements come from a single machin
 
 ## Screenshots
 
-| Examination with AI mask | Radiologist review |
+The web console is in French (the platform was built for a Moroccan engineering programme).
+
+| Sign-in | Dashboard |
 |---|---|
+| ![Sign-in](docs/images/screen-login.png) | ![Dashboard](docs/images/screen-dashboard.png) |
+| **Examinations** | **Review history** |
+| ![Examinations](docs/images/screen-examinations.png) | ![Review history](docs/images/screen-history.png) |
+| **Examination with AI mask** | **Radiologist review** |
 | ![Examination detail](docs/images/screen-examination.png) | ![Review screen](docs/images/screen-review.png) |
+| **Model catalogue (administrator)** | |
+| ![Models](docs/images/screen-models.png) | |
 
 ## Limitations
 
