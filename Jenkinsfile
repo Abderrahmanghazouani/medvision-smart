@@ -76,7 +76,7 @@ pipeline {
                 script {
                     String historique = params.GITLEAKS_HISTORIQUE_COMPLET ? '' : '--log-opts="--max-count=30"'
                     // --redact : le rapport ne recopie jamais la valeur trouvée.
-                    bat "docker run --rm -v \"%WORKSPACE%:/repo\" zricethezav/gitleaks:latest detect --source /repo --gitleaks-ignore-path /repo/.gitleaksignore ${historique} --no-banner --redact --report-format json --report-path /repo/gitleaks-report.json"
+                    bat "docker run --rm -v \"%WORKSPACE%:/repo\" zricethezav/gitleaks:latest detect --source /repo --config /repo/.gitleaks.toml --gitleaks-ignore-path /repo/.gitleaksignore ${historique} --no-banner --redact --report-format json --report-path /repo/gitleaks-report.json"
                 }
             }
         }
