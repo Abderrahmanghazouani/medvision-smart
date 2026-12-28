@@ -40,12 +40,15 @@
         <protobuf.version>3.25.5</protobuf.version>
         <grpc-spring-boot.version>3.1.0.RELEASE</grpc-spring-boot.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+      <tomcat.version>10.1.62</tomcat.version>   <!-- Securite (Trivy) : corrige CVE-2025-24813 et CVE-2026-118028 -->
     </properties>
 
     <!-- dependencyManagement = on fixe les versions, mais on n'ajoute rien :
          chaque service déclare ensuite ce dont il a besoin, SANS écrire de version. -->
     <dependencyManagement>
         <dependencies>
+          <!-- Securite (Trivy) : BouncyCastle corrige CVE-2025-14813 -->
+          <dependency><groupId>org.bouncycastle</groupId><artifactId>bcprov-jdk18on</artifactId><version>1.85</version></dependency>
             <!-- Spring Cloud : Gateway, Consul, OpenFeign... -->
             <dependency>
                 <groupId>org.springframework.cloud</groupId>

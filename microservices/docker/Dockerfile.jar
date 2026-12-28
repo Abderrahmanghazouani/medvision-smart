@@ -1,0 +1,17 @@
+# Image d'exécution générique pour un service Java, utilisée par le pipeline Jenkins.
+# Le .jar est DÉJÀ compilé et testé par l'étape « Build » : ici on l'emballe seulement
+# (quelques secondes, aucun téléchargement Maven). Les Dockerfiles de chaque service
+# (compilation dans Docker) restent pour « docker compose up --build » en local.
+#
+#   docker build -f docker/Dockerfile.jar -t medvision/auth-service:latest auth-service
+FROM eclipse-temurin:17-jre
+# curl : utilisé par les healthchecks de docker-compose
+RUN apt-get update && apt-get install -y --no-install-recommends curl \
+    && rm -rf /var/lib/apt/lists/* \
+    && useradd --system --uid 1001 medvision
+WORKDIR /app
+# Contexte = dossier du service : on prend le .jar exécutable produit par spring-boot-maven-plugin
+COPY target/*.jar app.jar
+USER medvision
+ENV JAVA_OPTS="-XX:MaxRAMPercentage=75"
+ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

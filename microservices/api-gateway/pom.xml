@@ -14,6 +14,11 @@
     <artifactId>api-gateway</artifactId>
     <name>api-gateway</name>
 
+    <properties>
+        <!-- Trivy : failles CRITICAL corrigées dans Netty 4.1.137 (Spring Boot 3.3.5 embarque 4.1.114) -->
+        <netty.version>4.1.137.Final</netty.version>
+    </properties>
+
     <dependencies>
         <dependency>   <!-- la passerelle (réactive : WebFlux + Netty) -->
             <groupId>org.springframework.cloud</groupId>

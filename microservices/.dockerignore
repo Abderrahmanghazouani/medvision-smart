@@ -5,3 +5,7 @@
 **/.vscode/
 docs/
 .env
+# Front et Python : inutiles pour les images Java (et très lourds)
+frontend/
+ai-inference/.venv/
+**/__pycache__/

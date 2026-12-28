@@ -12,3 +12,8 @@ poids_v2_fp16
 runs
 runs_*
 *.pth
+# Le contexte de segmentation-service et ai-inference est la racine : ne pas envoyer le front ni les venv
+**/node_modules
+**/.angular
+**/dist
+**/.venv

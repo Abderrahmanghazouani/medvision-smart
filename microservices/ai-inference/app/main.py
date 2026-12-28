@@ -119,7 +119,7 @@ async def predict(image: UploadFile = File(...), modele: str = Form(...), datase
             mask = (torch.sigmoid(net(x))[0, 0] > .5).byte().cpu().numpy()
         latency = (time.perf_counter() - start) * 1000
     except Exception as exc:
-        log.exception("Inference failed model=%s dataset=%s", modele, dataset)
+        log.exception("Inference failed")  # pas de valeur saisie par l'utilisateur dans les logs (injection de log)
         raise HTTPException(503, detail={"code": "INFERENCE_INDISPONIBLE"}) from exc
     mask = cv2.resize(mask, (w, h), interpolation=cv2.INTER_NEAREST)
     ok, png = cv2.imencode(".png", mask * 255)
