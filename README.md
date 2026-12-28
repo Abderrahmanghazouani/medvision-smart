@@ -1,4 +1,4 @@
-# MedVision Smart 🩺
+# MedVision Smart
 
 *AI-assisted lesion segmentation, validated by the radiologist*
 
@@ -28,27 +28,27 @@ MedVision Smart is an open-source microservices platform that brings deep-learni
 
 ## Table of Contents
 
-- [Features](#features-)
-- [Software Architecture](#software-architecture-)
-- [Microservices](#microservices-)
-- [Deep-learning models](#deep-learning-models-)
-- [Repository structure](#repository-structure-)
-- [Getting Started](#getting-started-)
-- [Usage](#usage-)
-- [API overview](#api-overview-)
-- [Monitoring and tracing](#monitoring-and-tracing-)
-- [Kubernetes deployment](#kubernetes-deployment-)
-- [CI/CD pipeline](#cicd-pipeline-)
-- [Tests and load tests](#tests-and-load-tests-)
-- [Screenshots](#screenshots-)
-- [Limitations](#limitations-)
-- [Contributors](#contributors-)
-- [Contact](#contact-)
-- [License](#license-)
+- [Features](#features)
+- [Software Architecture](#software-architecture)
+- [Microservices](#microservices)
+- [Deep-learning models](#deep-learning-models)
+- [Repository structure](#repository-structure)
+- [Getting Started](#getting-started)
+- [Usage](#usage)
+- [API overview](#api-overview)
+- [Monitoring and tracing](#monitoring-and-tracing)
+- [Kubernetes deployment](#kubernetes-deployment)
+- [CI/CD pipeline](#cicd-pipeline)
+- [Tests and load tests](#tests-and-load-tests)
+- [Screenshots](#screenshots)
+- [Limitations](#limitations)
+- [Contributors](#contributors)
+- [Contact](#contact)
+- [License](#license)
 
 ---
 
-## Features 🌟
+## Features
 
 - **Secure access** — sign-in, token refresh, accounts and two roles (radiologist, administrator); JWT signed with RS256 and verified at the gateway.
 - **Examination management** — upload of an image with its metadata (dataset family, modality, comment), storage in MinIO, status tracking (*uploaded → segmented → validated*).
@@ -59,7 +59,7 @@ MedVision Smart is an open-source microservices platform that brings deep-learni
 - **Observability** — Prometheus metrics, Grafana dashboard and Zipkin distributed tracing.
 - **Automated delivery** — Jenkins pipeline (37 stages) with tests, coverage, secret scan, image scan, static analysis and deployment.
 
-## Software Architecture 🏗️
+## Software Architecture
 
 ![MedVision Smart architecture](docs/images/architecture.png)
 
@@ -76,7 +76,7 @@ The platform is made of **six microservices** behind a single gateway:
 
 The detailed design (BPMN processes, UML diagrams, data models, event topology) is in [`microservices/docs/`](microservices/docs).
 
-## Microservices 🧩
+## Microservices
 
 | Service | Port | Responsibility | Storage | Stack |
 |---|---|---|---|---|
@@ -90,7 +90,7 @@ The detailed design (BPMN processes, UML diagrams, data models, event topology) 
 
 Infrastructure: PostgreSQL 16 (5432), RabbitMQ (5672, console 15672), MinIO (9100, console 9101), Consul (8500).
 
-## Deep-learning models 🧠
+## Deep-learning models
 
 The served networks come from a comparison of **seven algorithms** (Otsu, simple CNN, U-Net, U-Net++, Attention U-Net, DeepLabV3+, SegFormer) under one protocol: near-duplicate images grouped before a stratified 70/15/15 split, 256×256 inputs, BCE + Dice loss, early stopping, **five seeds**, and a single evaluation on the test set.
 
@@ -103,7 +103,7 @@ The served networks come from a comparison of **seven algorithms** (Otsu, simple
 Datasets: [BUSI](https://www.kaggle.com/datasets/aryashah2k/breast-ultrasound-images-dataset) (breast ultrasound) and [Kvasir-SEG](https://datasets.simula.no/kvasir-seg/) (colonoscopy).
 The full study (data cleaning, statistics, ablations, notebooks and reports) is documented in [`deep-learning/README.md`](deep-learning/README.md).
 
-## Repository structure 📂
+## Repository structure
 
 ```
 medvision-smart/
@@ -124,11 +124,12 @@ medvision-smart/
 │   ├── tests/jmeter/          load-test plan, scripts and raw results
 │   ├── scripts/               start and deployment-check scripts (PowerShell)
 │   └── docs/                  architecture and design files (draw.io, BPMN, UML, LaTeX)
+├── docs/images/               figures used in this README
 ├── k8s/                       Kubernetes manifests (Docker Desktop)
 └── article/                   SoftwareX article
 ```
 
-## Getting Started 🚀
+## Getting Started
 
 ### Prerequisites
 
@@ -188,7 +189,7 @@ docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 | http://localhost:9101 | MinIO console |
 | http://localhost:3000 · :9092 · :9411 | Grafana · Prometheus · Zipkin (monitoring stack) |
 
-## Usage 🩻
+## Usage
 
 1. **Sign in** as administrator and create a radiologist account (*Accounts*).
 2. **Upload an examination** (*Examinations → Upload*): image, dataset family (BUSI or Kvasir-SEG), modality and comment.
@@ -196,7 +197,7 @@ docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d
 4. **Review the mask** (*Review*): validate it, provide a corrected mask (black-and-white PNG of the same size) or reject it, with an optional comment.
 5. **Follow the results** on the dashboard: number of segmentations, mean AI–radiologist Dice and mean latency per model; the *History* page keeps every decision.
 
-## API overview 📡
+## API overview
 
 All routes are prefixed with `/api/v1` and called through the gateway (`http://localhost:8080`) with `Authorization: Bearer <token>`.
 
@@ -213,13 +214,13 @@ All routes are prefixed with `/api/v1` and called through the gateway (`http://l
 
 OpenAPI documentation (Swagger UI) is available at `/swagger-ui.html` on `exam-image-service` (8082) and `mask-review-service` (8084).
 
-## Monitoring and tracing 📈
+## Monitoring and tracing
 
 - Every Spring service exposes `/actuator/health` and `/actuator/prometheus` (including HTTP latency histograms).
 - **Prometheus** scrapes all services; the provisioned **Grafana** dashboard *MedVision Smart: services* shows services up, requests per second, p95 latency and 5xx errors.
 - **Zipkin** receives the traces of the gateway and the services (Micrometer Tracing with Brave). Tracing is off by default and enabled by the monitoring compose file (`TRACING_ENABLED=true`).
 
-## Kubernetes deployment ☸️
+## Kubernetes deployment
 
 The [`k8s/`](k8s) folder deploys the whole platform on the Kubernetes cluster of Docker Desktop: one Deployment and Service per microservice, a ConfigMap, a Secret created from your `.env` (never committed), persistent volumes, and readiness and start-up probes.
 
@@ -231,7 +232,7 @@ kubectl -n medvision scale deployment ai-inference --replicas=2
 
 The web console is then available at http://localhost:30300 and the gateway at http://localhost:30080. See [`k8s/README.md`](k8s/README.md) for the secret creation and the full procedure.
 
-## CI/CD pipeline ⚙️
+## CI/CD pipeline
 
 ![Jenkins pipeline](docs/images/pipeline-jenkins.png)
 
@@ -247,7 +248,7 @@ The declarative [`Jenkinsfile`](Jenkinsfile) runs at each change (about one hour
 
 Reports (JaCoCo, Trivy, Gitleaks) are archived as build artifacts.
 
-## Tests and load tests 🧪
+## Tests and load tests
 
 - **Unit and integration tests** — 91 JUnit tests in the Spring services (integration tests run real PostgreSQL and RabbitMQ containers with Testcontainers) and pytest tests for the inference API. Run them with `mvn verify` in `microservices/` and `pytest` in `microservices/ai-inference/`.
 - **Load tests** — Apache JMeter 5.6.3, read routes through the gateway, measured on a plateau after ramp-up ([`microservices/tests/jmeter/`](microservices/tests/jmeter)):
@@ -260,19 +261,19 @@ Reports (JaCoCo, Trivy, Gitleaks) are archived as build artifacts.
 
 All 1,274,554 requests returned HTTP 200. Measurements come from a single machine with closed-loop users: they describe the behaviour of the platform, not a production capacity.
 
-## Screenshots 📸
+## Screenshots
 
 | Examination with AI mask | Radiologist review |
 |---|---|
 | ![Examination detail](docs/images/screen-examination.png) | ![Review screen](docs/images/screen-review.png) |
 
-## Limitations ⚠️
+## Limitations
 
 - Models are trained and evaluated on public datasets only (BUSI, Kvasir-SEG); no external clinical validation.
 - In the default Docker deployment, inference runs on CPU (about 2–5 s per segmentation including storage and events).
 - MedVision Smart is a research and teaching prototype, **not a certified medical device**; its outputs must not be used for clinical decisions.
 
-## Contributors 👥
+## Contributors
 
 - **Abderrahman Ghazouani** — EMSI Marrakesh
 - **Hibatallah Hamrani** ([@Hiba-hamrani](https://github.com/Hiba-hamrani)) — EMSI Marrakesh
@@ -280,7 +281,7 @@ All 1,274,554 requests returned HTTP 200. Measurements come from a single machin
 
 Supervised by **Pr. Oumayma Ouedrhiri** (EMSI) and **Pr. Mohamed Lachgar** ([ResearchGate](https://www.researchgate.net/profile/Mohamed-Lachgar)).
 
-## Contact 📧
+## Contact
 
 For questions, feedback or support, open an [issue](https://github.com/Abderrahmanghazouani/medvision-smart/issues) or write to:
 
@@ -288,18 +289,18 @@ For questions, feedback or support, open an [issue](https://github.com/Abderrahm
 - **Hibatallah Hamrani**: Hibahamrani2020@gmail.com
 - **Mohammed Anas Latifi**: Anaslatifi39@gmail.com
 
-## Contributing 🤝
+## Contributing
 
 1. Fork the repository
 2. Create a feature branch (`git checkout -b feature/my-feature`)
 3. Commit your changes
 4. Push the branch and open a pull request to `develop`
 
-## License 📄
+## License
 
 This project is released under the [MIT License](Licence.txt).
 
-## Acknowledgments 🙏
+## Acknowledgments
 
 - BUSI dataset (Al-Dhabyani et al., 2020) and Kvasir-SEG dataset (Jha et al., 2020)
 - [Segmentation Models PyTorch](https://github.com/qubvel-org/segmentation_models.pytorch)
