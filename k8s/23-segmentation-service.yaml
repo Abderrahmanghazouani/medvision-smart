@@ -39,6 +39,10 @@ spec:
               valueFrom: {secretKeyRef: {name: medvision-secrets, key: MINIO_PASSWORD}}
             - name: SPRING_CLOUD_CONSUL_DISCOVERY_INSTANCE_ID
               valueFrom: {fieldRef: {fieldPath: metadata.name}}   # un identifiant Consul par pod (utile avec plusieurs replicas)
+            # Kubernetes injecte RABBITMQ_PORT et CONSUL_PORT sous la forme tcp://IP:port (Services rabbitmq et consul),
+            # alors que Spring attend un nombre : on fixe donc les ports ici, sinon le service plante au démarrage.
+            - {name: RABBITMQ_PORT, value: "5672"}
+            - {name: CONSUL_PORT, value: "8500"}
           startupProbe:                   # Spring Boot met 30 à 60 s à démarrer : jusqu'à 3 min avant d'abandonner
             httpGet: {path: /actuator/health, port: 8083}
             periodSeconds: 5
