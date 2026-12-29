@@ -316,7 +316,7 @@ The web console is in French (the platform was built for a Moroccan engineering 
 ## Contributors
 
 - **Abderrahman Ghazouani** — EMSI Marrakesh
-- **Hibatallah Hamrani** ([@Hiba-hamrani](https://github.com/Hiba-hamrani)) — EMSI Marrakesh
+- **Hibatalah Hamrani** ([@Hiba-hamrani](https://github.com/Hiba-hamrani)) — EMSI Marrakesh
 - **Mohammed Anas Latifi** — EMSI Marrakesh
 
 Supervised by **Pr. Oumayma Ouedrhiri** (EMSI) and **Pr. Mohamed Lachgar** ([ResearchGate](https://www.researchgate.net/profile/Mohamed-Lachgar)).
@@ -326,7 +326,7 @@ Supervised by **Pr. Oumayma Ouedrhiri** (EMSI) and **Pr. Mohamed Lachgar** ([Res
 For questions, feedback or support, open an [issue](https://github.com/Abderrahmanghazouani/medvision-smart/issues) or write to:
 
 - **Abderrahman Ghazouani**: ghazouaniabderrahman447@gmail.com
-- **Hibatallah Hamrani**: Hibahamrani2020@gmail.com
+- **Hibatalah Hamrani**: Hibahamrani2020@gmail.com
 - **Mohammed Anas Latifi**: Anaslatifi39@gmail.com
 
 ## Contributing

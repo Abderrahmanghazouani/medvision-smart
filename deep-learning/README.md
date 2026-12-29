@@ -3,7 +3,7 @@
 Comparaison rigoureuse d'algorithmes de segmentation de lésions sur deux jeux de données médicaux, en vue de leur intégration dans une plateforme en microservices avec validation humaine des masques.
 
 **Sujet 1.5 — [SAI-3]** · Module Deep Learning et Microservices · 5IIR, 2026–2027
-**Équipe :** Abderrahman Ghazouani · Hibatallah Hamrani · Mohammed Anas Latifi
+**Équipe :** Abderrahman Ghazouani · Hibatalah Hamrani · Mohammed Anas Latifi
 
 ---
 
