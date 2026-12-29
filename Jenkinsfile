@@ -62,10 +62,12 @@ pipeline {
                 withCredentials([file(credentialsId: 'medvision-env', variable: 'ENV_FILE')]) {
                     bat 'copy /Y "%ENV_FILE%" microservices\\.env > nul'
                 }
-                // Pom parent + contrat gRPC installés UNE fois : les branches parallèles s'en servent
+                // Pom parent, contrat gRPC et module commun installés UNE fois : les branches parallèles s'en servent
                 // sans recompiler medvision-proto en même temps (sinon conflits dans target/).
                 bat '%MVN% -q -N install'
                 bat '%MVN% -q -pl medvision-proto install -DskipTests'
+                // Module commun (sécurité) : tests + couverture JaCoCo, puis installé pour les services.
+                bat '%MVN% -q -pl medvision-commons clean %JACOCO%:prepare-agent install %JACOCO%:report'
                                 bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-db-only --no-progress'
                                 bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-java-db-only --no-progress'
             }

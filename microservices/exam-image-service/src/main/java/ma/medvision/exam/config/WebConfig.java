@@ -1,9 +1,10 @@
 package ma.medvision.exam.config;
 
 import ma.medvision.exam.entity.JeuDonnees;
-import ma.medvision.exam.security.ControleRolesInterceptor;
-import ma.medvision.exam.security.UtilisateurArgumentResolver;
+import ma.medvision.commons.security.ControleRolesInterceptor;
+import ma.medvision.commons.security.UtilisateurArgumentResolver;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Import;
 import org.springframework.format.FormatterRegistry;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
@@ -13,6 +14,7 @@ import java.util.List;
 
 /** Branche le contrôle des rôles et le paramètre Utilisateur dans Spring MVC. */
 @Configuration
+@Import({ControleRolesInterceptor.class, UtilisateurArgumentResolver.class})   // beans du module medvision-commons
 public class WebConfig implements WebMvcConfigurer {
 
     private final ControleRolesInterceptor controleRoles;

@@ -25,6 +25,7 @@
     <!-- La liste des projets construits ensemble. Les services seront ajoutés à l'étape 2.3. -->
     <modules>
         <module>medvision-proto</module>
+        <module>medvision-commons</module>
         <module>auth-service</module>
         <module>api-gateway</module>
         <module>mask-review-service</module>
@@ -75,6 +76,12 @@
                 <groupId>net.devh</groupId>
                 <artifactId>grpc-client-spring-boot-starter</artifactId>
                 <version>${grpc-spring-boot.version}</version>
+            </dependency>
+            <!-- Code commun aux services REST (identité X-User-*, contrôle des rôles) -->
+            <dependency>
+                <groupId>ma.medvision</groupId>
+                <artifactId>medvision-commons</artifactId>
+                <version>${project.version}</version>
             </dependency>
             <!-- Notre propre contrat gRPC, utilisé par exam-image et segmentation -->
             <dependency>

@@ -1,8 +1,7 @@
-package ma.medvision.exam.security;
+package ma.medvision.commons.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
-import org.springframework.stereotype.Component;
 import org.springframework.web.method.HandlerMethod;
 import org.springframework.web.servlet.HandlerInterceptor;
 
@@ -13,7 +12,7 @@ import java.util.Arrays;
  * et refuse (401 ou 403) s'il n'a aucun des rôles demandés.
  * Les exceptions levées ici passent par le GlobalExceptionHandler, comme les autres.
  */
-@Component
+
 public class ControleRolesInterceptor implements HandlerInterceptor {
 
     @Override

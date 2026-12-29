@@ -23,6 +23,11 @@
 
     <!-- Aucune version ici : c'est le parent qui les donne -->
     <dependencies>
+        <!-- Identité X-User-* et contrôle des rôles, partagés avec l'autre service REST -->
+        <dependency>
+            <groupId>ma.medvision</groupId>
+            <artifactId>medvision-commons</artifactId>
+        </dependency>
         <dependency>   <!-- API REST -->
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

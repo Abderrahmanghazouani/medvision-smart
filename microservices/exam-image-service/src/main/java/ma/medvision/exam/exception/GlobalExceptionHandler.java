@@ -1,7 +1,8 @@
 package ma.medvision.exam.exception;
 
 import jakarta.servlet.http.HttpServletRequest;
-import ma.medvision.exam.security.AccesRefuseException;
+import ma.medvision.commons.security.AccesRefuseException;
+import ma.medvision.commons.security.NonAuthentifieException;
 import ma.medvision.exam.storage.ObjetIntrouvableException;
 import ma.medvision.exam.storage.StockageIndisponibleException;
 import org.springframework.http.HttpStatus;
