@@ -1,4 +1,4 @@
-﻿# MedVision Smart · Tests JMeter
+# MedVision Smart · Tests JMeter
 
 Campagne locale du 27 décembre 2026 sur la branche feature/jmeter-tests, base 303f999.
 Le plan reprend le groupe de lecture, le contrôleur de connexion unique et l'extracteur du JMX initial.
@@ -57,14 +57,15 @@ Pour une exécution native avec Java 21, utiliser Auth sur 8181 et AUTH_JWKS_URI
 Pour Docker, exécuter le client dans le même espace réseau que la Gateway comme décrit ci-dessus.
 
 Préparer un fichier Java Properties protégé hors dépôt avec les deux clés email et motDePasse du compte de test.
-Fournir son chemin dans JMETER_PROPERTIES. Aucun secret en option -J. Employer un dossier de sortie neuf.
+Fournir son chemin dans JMETER_PROPERTIES, et celui de JMeter dans JMETER_BIN (sinon jmeter est cherché dans le PATH). Aucun secret en option -J. Employer un dossier de sortie neuf.
 Vérifier l'autorisation et le caractère synthétique de l'examen avant de renseigner TEST_EXAM_ID.
 Un UUID valide seul ne démontre pas cette autorisation. L'option --exam déclenche une écriture réelle.
 
 ~~~powershell
-$jm = 'C:\Users\HP\tools\apache-jmeter-5.6.3\bin\jmeter.bat'
+$env:JMETER_BIN = 'C:\Users\HP\tools\apache-jmeter-5.6.3\bin\jmeter.bat'
+$jm = $env:JMETER_BIN
 Invoke-RestMethod http://localhost:8080/actuator/health
-py campagne.py --jmeter $jm --properties $env:JMETER_PROPERTIES --out reports/rejeu --exam $env:TEST_EXAM_ID --strict
+py campagne.py --out reports/rejeu --exam $env:TEST_EXAM_ID --strict
 ~~~
 
 Omettre --exam et sa valeur pour les lectures seules. Le script Python 3.9+ utilise la bibliothèque standard.
