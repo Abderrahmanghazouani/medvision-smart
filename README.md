@@ -268,7 +268,7 @@ The web console is then available at http://localhost:30300 and the gateway at h
 
 ![Jenkins pipeline](docs/images/pipeline-jenkins.png)
 
-The declarative [`Jenkinsfile`](Jenkinsfile) runs at each change (about one hour on a laptop):
+The declarative [`Jenkinsfile`](Jenkinsfile) is run from Jenkins on the `develop` branch (about one hour on a laptop). Jenkins runs locally and cannot be reached by a GitHub webhook, so builds are started manually; automatic triggering (`pollSCM`) is planned. Its stages:
 
 1. **Checkout** and **preparation** (scanner caches).
 2. **Gitleaks** — secret detection in the recent Git history.
@@ -310,7 +310,7 @@ The web console is in French (the platform was built for a Moroccan engineering 
 ## Limitations
 
 - Models are trained and evaluated on public datasets only (BUSI, Kvasir-SEG); no external clinical validation.
-- In the default Docker deployment, inference runs on CPU (about 2–5 s per segmentation including storage and events).
+- In the default Docker deployment, inference runs on CPU: about 2–5 s of model inference per image on a laptop CPU (Intel Core i5-8365U), against 15–26 ms on an RTX 3060 GPU.
 - MedVision Smart is a research and teaching prototype, **not a certified medical device**; its outputs must not be used for clinical decisions.
 
 ## Contributors
