@@ -30,7 +30,7 @@ Version & Modifications \\
 \midrule
 v1.0 (déc. 2026) & Version rendue du sprint 1. \\
 v1.1 (20 déc. 2026) & Alignement sur le cours~\cite{cours} avant le développement : appel \code{segmentation} $\rightarrow$ \code{exam-image} en gRPC (ADR-10) ; pipeline Jenkins et SonarQube (ADR-11) ; déploiement Kubernetes (ADR-12, ADR-09 révisé) ; matrice, tableaux des technologies et résilience mis à jour ; répartition du développement (annexe). Les autres décisions sont inchangées, en particulier ADR-03 et BNF-11 (REST/JSON vers \code{ai-inference}). \\
-v1.2 (29 déc. 2026) & Mise en conformité avec le déploiement réalisé : Kubernetes de Docker Desktop à la place de Minikube, un réplica par défaut et montée en charge avec \code{kubectl scale} (ADR-12) ; SonarCloud à la place de SonarQube, images conservées en local sans Docker Hub (ADR-11) ; Angular 22 et Apache JMeter. \\
+v1.2 (29 déc. 2026) & Mise en conformité avec le déploiement réalisé : Kubernetes de Docker Desktop à la place de Minikube, un réplica par défaut et montée en charge avec \code{kubectl scale} (ADR-12) ; SonarCloud à la place de SonarQube, images conservées en local sans Docker Hub (ADR-11) ; Angular 22 et Apache JMeter ; Jenkins lancé manuellement ; Alertmanager et deux tableaux de bord Grafana indiqués comme prévus, non réalisés ; politiques de résilience alignées sur le code. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -228,7 +228,7 @@ La figure~\ref{fig:archi} présente l'architecture complète, selon les conventi
 \begin{figure}[p]
 \centering
 \includegraphics[width=\linewidth,height=0.86\textheight,keepaspectratio]{fig/architecture.pdf}
-\caption[Architecture microservices de MedVision Smart.]{Architecture microservices de MedVision Smart. Depuis la v1.1, l'appel n\textsuperscript{o}~4 \code{segmentation} $\rightarrow$ \code{exam-image} passe en gRPC (\code{ImageService/GetImage}, ADR-10).}\label{fig:archi}
+\caption[Architecture microservices de MedVision Smart.]{Architecture microservices de MedVision Smart. Depuis la v1.1, l'appel n\textsuperscript{o}~4 \code{segmentation} $\rightarrow$ \code{exam-image} passe en gRPC (\code{ImageService/GetImage}, ADR-10). Alertmanager et les règles d'alerte, présents sur le schéma, sont prévus, non réalisés.}\label{fig:archi}
 \end{figure}
 \end{landscape}
 
@@ -410,7 +410,7 @@ api-gateway & point d'entrée, routage, JWT & Spring Cloud Gateway & aucune & to
 \end{tabularx}
 \end{table}
 
-\textbf{Versions retenues.} Java 17 et Spring Boot 3.3, Spring Cloud 2023.0 (Gateway, OpenFeign, Consul, LoadBalancer), Resilience4j 2, Python 3.11 avec FastAPI et PyTorch 2, PostgreSQL 16 avec Flyway, MinIO, RabbitMQ 3.13, Consul 1.18, Prometheus, Alertmanager, Grafana, Zipkin, Docker Compose et Angular 22. Les contrats OpenAPI 3 sont générés par springdoc-openapi et par FastAPI. Depuis la v1.1 : grpc-java avec grpc-spring-boot-starter et Protobuf 3 (ADR-10) ; Jenkins, SonarCloud, JaCoCo, Testcontainers, Gitleaks et Trivy (ADR-11) ; Kubernetes intégré à Docker Desktop, avec kubectl (ADR-12) ; Apache JMeter pour les tests de charge.
+\textbf{Versions retenues.} Java 17 et Spring Boot 3.3, Spring Cloud 2023.0 (Gateway, OpenFeign, Consul, LoadBalancer), Resilience4j 2, Python 3.11 avec FastAPI et PyTorch 2, PostgreSQL 16 avec Flyway, MinIO, RabbitMQ 3.13, Consul 1.18, Prometheus, Grafana, Zipkin, Docker Compose et Angular 22. Les contrats OpenAPI 3 sont générés par springdoc-openapi et par FastAPI. Depuis la v1.1 : grpc-java avec grpc-spring-boot-starter et Protobuf 3 (ADR-10) ; Jenkins, SonarCloud, JaCoCo, Testcontainers, Gitleaks et Trivy (ADR-11) ; Kubernetes intégré à Docker Desktop, avec kubectl (ADR-12) ; Apache JMeter pour les tests de charge.
 
 \textbf{Persistance polyglotte.} PostgreSQL stocke les données structurées, qui demandent contraintes et transactions ; MinIO stocke les images et les masques, trop lourds pour une base relationnelle (BNF-13).
 
@@ -472,7 +472,7 @@ Consul centralise aussi la configuration (Spring Cloud Consul Config) : paramèt
 
 \section{Résilience}
 
-Les paramètres de Resilience4j sont stockés dans Consul et ajustables sans redéploiement.
+Les paramètres de Resilience4j se trouvent dans la configuration de \code{segmentation-service} (\code{application.yml}).
 
 \begin{table}[H]
 \centering\small
@@ -481,17 +481,17 @@ Les paramètres de Resilience4j sont stockés dans Consul et ajustables sans red
 \toprule
 Appel protégé & Politique & En cas d'échec \\
 \midrule
-segmentation $\rightarrow$ ai-inference & timeout 10 s ; 2 nouvelles tentatives (0,5 s puis 1 s) ; circuit breaker ouvert 30 s si la moitié des 10 derniers appels échoue ; bulkhead de 4 appels simultanés & tâche \code{ECHEC}, réponse 503 explicite ; le reste de la plateforme continue \\
-segmentation $\rightarrow$ exam-image (gRPC) & deadline 3 s ; 2 nouvelles tentatives sur \code{UNAVAILABLE} ou \code{DEADLINE\_EXCEEDED} & réponse 503, tâche \code{ECHEC} \\
-consommateurs RabbitMQ & 3 tentatives espacées (TTL) puis DLQ ; ACK manuel ; idempotence sur \code{eventId} & message isolé en DLQ et alerte \\
-Gateway & timeout de réponse 15 s ; limitation de débit sur la connexion & réponse 504 ou 429 \\
+segmentation $\rightarrow$ ai-inference & timeout 10 s ; 2 nouvelles tentatives espacées de 0,2 s ; circuit breaker ouvert 10 s si la moitié des 10 derniers appels échoue & tâche \code{ECHEC}, réponse 503 explicite ; le reste de la plateforme continue \\
+segmentation $\rightarrow$ exam-image (gRPC) & deadline 10 s, réglable (\code{EXAM\_GRPC\_TIMEOUT\_SECONDS}) ; pas de nouvelle tentative automatique & réponse 503, tâche \code{ECHEC} \\
+consommateurs RabbitMQ & \code{exam-image} et \code{mask-review} : 3 nouvelles tentatives espacées puis DLQ, idempotence sur \code{eventId} ; \code{segmentation} : DLQ dès le premier échec ; ACK automatique après traitement & message isolé en DLQ (alerte prévue, non réalisée) \\
+Gateway & timeout de réponse et limitation de débit prévus, non réalisés & erreur renvoyée au client \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
 \section{Supervision}
 
-Chaque service Spring expose ses métriques sur \code{/actuator/prometheus} (Actuator, Micrometer) et \code{ai-inference} sur \code{/metrics} ; Prometheus les collecte toutes les 15 secondes. Trois tableaux de bord Grafana sont prévus : \textbf{Système} (CPU, mémoire, conteneurs), \textbf{Services} (méthode RED : débit, taux d'erreur, latence p95) et \textbf{Métier} (segmentations par modèle, latence d'inférence, part des masques validés sans correction, messages en attente). Alertmanager alerte si un service est arrêté depuis plus d'une minute, si les erreurs 5xx dépassent 5 \%, si la latence d'inférence p95 dépasse 2 s, si un circuit breaker est ouvert ou si un message arrive en DLQ.
+Chaque service Spring expose ses métriques sur \code{/actuator/prometheus} (Actuator, Micrometer) et \code{ai-inference} sur \code{/metrics} ; Prometheus les collecte toutes les 15 secondes. Un tableau de bord Grafana, « MedVision Smart : services », est réalisé : services en ligne, méthode RED (débit, taux d'erreur, latence p95), mémoire et processeur. Deux autres tableaux sont prévus, non réalisés : \textbf{Système} (conteneurs) et \textbf{Métier} (segmentations par modèle, latence d'inférence, part des masques validés sans correction, messages en attente). Les alertes avec Alertmanager sont également prévues, non réalisées : service arrêté depuis plus d'une minute, erreurs 5xx au-dessus de 5 \%, latence d'inférence p95 au-dessus de 2 s, circuit breaker ouvert ou message arrivé en DLQ.
 
 \section{Traçabilité}
 
@@ -532,7 +532,7 @@ ADR-04 & RabbitMQ limité à deux événements & \code{segmentation.terminee} et
 ADR-05 & Une base par service, MinIO pour les fichiers & Écartés : une base partagée (monolithe distribué) et des images en BLOB. Plus de jointure entre services : passage par l'API ou les événements du propriétaire. \emph{(BNF-10, BNF-13)} \\
 ADR-06 & Consul plutôt qu'Eureka & Découverte, health checks et configuration clé-valeur en un seul outil, utilisable depuis Python. Eureka, pensé pour Java, aurait demandé un Config Server en plus. Secrets hors de Consul. \emph{(BNF-09, BNF-11)} \\
 ADR-07 & Gateway et JWT signés en RS256 & Vérification locale par clé publique. Écartés : jetons opaques (appel à \code{auth-service} à chaque requête) et Keycloak (trop lourd). Un jeton révoqué reste valable jusqu'à expiration, d'où 15 minutes. \emph{(BNF-02)} \\
-ADR-08 & Supervision dès la conception & Prometheus, Grafana, Alertmanager, Zipkin et identifiant de corrélation pour localiser rapidement un incident. Quatre composants d'infrastructure en plus. \emph{(BNF-07, BNF-08)} \\
+ADR-08 & Supervision dès la conception & Prometheus, Grafana, Zipkin et identifiant de corrélation pour localiser rapidement un incident. Trois composants d'infrastructure en plus ; Alertmanager est prévu, non réalisé. \emph{(BNF-07, BNF-08)} \\
 ADR-09 & Docker Compose pour le développement & Démarrage en une commande, environnement identique pour l'équipe. \emph{Révisé en v1.1 :} le déploiement de démonstration passe sur Kubernetes avec les mêmes images (ADR-12). \emph{(BNF-12)} \\
 ADR-10 & gRPC pour \code{segmentation} $\rightarrow$ \code{exam-image} & Appel Java vers Java qui transporte une image : Protobuf la transmet en octets, avec un contrat typé et du code généré. Écartés : REST/JSON (image en base64, environ 33~\% plus lourde, contrat moins strict) et gRPC aussi vers \code{ai-inference} (refusé pour conserver ADR-03 et BNF-11, et éviter gRPC entre Java et Python). Un contrat \code{image.proto} à maintenir ; le reste des échanges ne change pas. \emph{(BNF-03, BNF-11)} \\
 ADR-11 & Pipeline Jenkins avec SonarCloud & Compilation, tests, analyse SonarCloud (Quality Gate non bloquant), images Docker et déploiement à chaque \code{push}. Écartés : GitHub Actions (non vu en cours) et un déploiement manuel (erreurs et oublis). Un serveur Jenkins à faire tourner localement ; SonarCloud est un service en ligne. \emph{(BNF-12)} \\
