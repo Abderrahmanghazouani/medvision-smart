@@ -1,7 +1,8 @@
-﻿"""Campagne non GUI. Les secrets proviennent du fichier -q uniquement."""
+"""Campagne non GUI. Les secrets proviennent du fichier -q uniquement."""
 import argparse
 import csv
 import json
+import os
 import shutil
 import subprocess
 from collections import Counter
@@ -53,30 +54,26 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--out", type=Path, default=Path("reports"))
     parser.add_argument("--verify", action="store_true")
-    parser.add_argument("--jmeter", default="jmeter")
-    parser.add_argument("--properties")
     parser.add_argument("--exam")
     parser.add_argument("--strict", action="store_true")
     args = parser.parse_args()
     if not args.verify:
-        if not args.properties:
-            parser.error("--properties obligatoire")
-        # Arguments venant de la ligne de commande : on n'exécute qu'un vrai JMeter
-        # et on ne passe qu'un fichier .properties existant.
-        jmeter = shutil.which(args.jmeter)
+        # L'exécutable JMeter et le fichier de propriétés (identifiants du compte de test) viennent
+        # de variables d'environnement, jamais de la ligne de commande : aucune valeur libre n'est
+        # transmise à subprocess. On vérifie qu'il s'agit bien de JMeter et d'un vrai fichier .properties.
+        jmeter = shutil.which(os.environ.get("JMETER_BIN", "jmeter"))
         if jmeter is None or not Path(jmeter).name.lower().startswith("jmeter"):
-            parser.error("--jmeter doit désigner l'exécutable JMeter")
-        proprietes = Path(args.properties).resolve()
+            parser.error("JMETER_BIN doit désigner l'exécutable JMeter (ou jmeter dans le PATH)")
+        proprietes = Path(os.environ.get("JMETER_PROPERTIES", "")).resolve()
         if proprietes.suffix != ".properties" or not proprietes.is_file():
-            parser.error("--properties doit être un fichier .properties existant")
-        args.jmeter, args.properties = jmeter, str(proprietes)
+            parser.error("JMETER_PROPERTIES doit désigner un fichier .properties existant")
         args.out.mkdir(parents=True, exist_ok=False)
     results = []
     for name, (users, ramp, loops) in SCENARIOS.items():
         if not users and not args.exam and not (args.verify and (args.out / "segmentation.jtl").exists()):
             continue
         if not args.verify:
-            cmd = [args.jmeter, "-n", "-t", "medvision.jmx", "-q", args.properties,
+            cmd = [jmeter, "-n", "-t", "medvision.jmx", "-q", str(proprietes),
                    f"-Jusers={users}", f"-JrampUp={ramp}", f"-Jloops={loops}",
                    f"-JsegUsers={int(not users)}", "-l", str(args.out / (name + ".jtl")),
                    "-j", str(args.out / (name + ".log")), "-e", "-o", str(args.out / name)]
