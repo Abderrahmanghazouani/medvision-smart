@@ -102,3 +102,19 @@ Tout supprimer (bases et fichiers MinIO compris) : `kubectl delete namespace med
 - `exam-image-service` est joint en gRPC par `segmentation-service` via le Service (`static://exam-image-service:9090`).
 - Une instance supprimée (pod arrêté) est retirée de Consul au bout d'une minute, et la Gateway n'utilise que
   les instances en bonne santé (`SPRING_CLOUD_CONSUL_DISCOVERY_QUERY_PASSING`).
+
+## Résultat du test
+
+Test réalisé les 28 et 29 décembre 2026 sur Docker Desktop (kubeadm, Kubernetes v1.34.1).
+
+![Pods, services et passage à 2 replicas](../docs/images/k8s-pods-services-scale.png)
+
+*Tous les pods sont `READY 1/1`. Seuls le frontend (30300) et la Gateway (30080) sont exposés en `NodePort`, les autres services restent internes (`ClusterIP`). `ai-inference` tourne avec 2 replicas.*
+
+![Application MedVision servie par Kubernetes](../docs/images/k8s-application.png)
+
+*Le tableau de bord, ouvert sur http://localhost:30300 (Service `NodePort` du frontend).*
+
+![Segmentation SegFormer dans le cluster](../docs/images/k8s-segmentation.png)
+
+*Segmentation SegFormer d'une échographie du jeu public BUSI, image `malignant (123)` : masque de 26 527 px, Dice de 0,899 (0,896 dans notre étude).*
