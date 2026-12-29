@@ -151,8 +151,10 @@ pipeline {
                                 dir('microservices/ai-inference') {
                                     bat """
                                         if not exist "%VENV_IA%\\Scripts\\python.exe" "%PYTHON%" -m venv "%VENV_IA%" || exit /b 1
-                                        "%VENV_IA%\\Scripts\\python.exe" -m pip install -q --timeout 120 --retries 5 -r requirements.txt pytest || exit /b 1
-                                        "%VENV_IA%\\Scripts\\python.exe" -m pytest -m "not integration" --junitxml=pytest-report.xml
+                                        "%VENV_IA%\\Scripts\\python.exe" -m pip install -q --timeout 120 --retries 5 -r requirements.txt pytest pytest-cov || exit /b 1
+                                        "%VENV_IA%\\Scripts\\python.exe" -m pytest -m "not integration" --junitxml=pytest-report.xml --cov=app --cov-report=xml:coverage.xml || exit /b 1
+                                        rem Le scanner Sonar tourne dans Docker (dossier /usr/src) : on y fait pointer le chemin du rapport.
+                                        "%VENV_IA%\\Scripts\\python.exe" -c "import re,pathlib;p=pathlib.Path('coverage.xml');p.write_text(re.sub(r'<source>.*?</source>','<source>/usr/src/microservices/ai-inference</source>',p.read_text()))"
                                     """
                                 }
                             }
