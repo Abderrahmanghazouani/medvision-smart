@@ -67,7 +67,7 @@ pipeline {
                 bat '%MVN% -q -N install'
                 bat '%MVN% -q -pl medvision-proto install -DskipTests'
                 // Module commun (sécurité) : tests + couverture JaCoCo, puis installé pour les services.
-                bat '%MVN% -q -pl medvision-commons clean %JACOCO%:prepare-agent install %JACOCO%:report'
+                bat '%MVN% -q -pl medvision-commons clean %JACOCO%:prepare-agent install %JACOCO%:report %JACOCO%:check'
                                 bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-db-only --no-progress'
                                 bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-java-db-only --no-progress'
             }
@@ -231,7 +231,7 @@ pipeline {
 
 /** Tests + couverture JaCoCo d'un module Java (le parent et medvision-proto sont déjà installés). */
 def buildJava(String module) {
-    bat "%MVN% -pl ${module} clean %JACOCO%:prepare-agent verify %JACOCO%:report"   // clean : jamais de vieux .jar dans target/
+    bat "%MVN% -pl ${module} clean %JACOCO%:prepare-agent verify %JACOCO%:report %JACOCO%:check"   // clean : jamais de vieux .jar ; check : échoue sous 70 % de lignes couvertes
 }
 
 /**
