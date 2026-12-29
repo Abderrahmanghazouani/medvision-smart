@@ -3,6 +3,7 @@ package ma.medvision.gateway.security;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.reactive.AutoConfigureWebTestClient;
 import org.springframework.boot.test.autoconfigure.web.reactive.WebFluxTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
@@ -25,6 +26,7 @@ import static org.mockito.Mockito.when;
  * le décodeur de JWT est simulé (« Bearer admin » / « Bearer radio »).
  */
 @WebFluxTest(controllers = SecurityConfigTest.FauxServices.class)
+@AutoConfigureWebTestClient(timeout = "PT30S")   // machine Jenkins chargée (builds en parallèle) : 5 s par défaut, trop court
 @Import({SecurityConfig.class, SecurityConfigTest.FauxServices.class})
 class SecurityConfigTest {
 
