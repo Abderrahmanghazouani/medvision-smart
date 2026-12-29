@@ -62,10 +62,12 @@ pipeline {
                 withCredentials([file(credentialsId: 'medvision-env', variable: 'ENV_FILE')]) {
                     bat 'copy /Y "%ENV_FILE%" microservices\\.env > nul'
                 }
-                // Pom parent + contrat gRPC installés UNE fois : les branches parallèles s'en servent
+                // Pom parent, contrat gRPC et module commun installés UNE fois : les branches parallèles s'en servent
                 // sans recompiler medvision-proto en même temps (sinon conflits dans target/).
                 bat '%MVN% -q -N install'
                 bat '%MVN% -q -pl medvision-proto install -DskipTests'
+                // Module commun (sécurité) : tests + couverture JaCoCo, puis installé pour les services.
+                bat '%MVN% -q -pl medvision-commons clean %JACOCO%:prepare-agent install %JACOCO%:report %JACOCO%:check'
                                 bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-db-only --no-progress'
                                 bat 'docker run --rm -v trivy-cache:/root/.cache/ aquasec/trivy:latest image --download-java-db-only --no-progress'
             }
@@ -149,8 +151,10 @@ pipeline {
                                 dir('microservices/ai-inference') {
                                     bat """
                                         if not exist "%VENV_IA%\\Scripts\\python.exe" "%PYTHON%" -m venv "%VENV_IA%" || exit /b 1
-                                        "%VENV_IA%\\Scripts\\python.exe" -m pip install -q --timeout 120 --retries 5 -r requirements.txt pytest || exit /b 1
-                                        "%VENV_IA%\\Scripts\\python.exe" -m pytest -m "not integration" --junitxml=pytest-report.xml
+                                        "%VENV_IA%\\Scripts\\python.exe" -m pip install -q --timeout 120 --retries 5 -r requirements.txt pytest pytest-cov || exit /b 1
+                                        "%VENV_IA%\\Scripts\\python.exe" -m pytest -m "not integration" --junitxml=pytest-report.xml --cov=app --cov-report=xml:coverage.xml || exit /b 1
+                                        rem Le scanner Sonar tourne dans Docker (dossier /usr/src) : on y fait pointer le chemin du rapport.
+                                        "%VENV_IA%\\Scripts\\python.exe" -c "import re,pathlib;p=pathlib.Path('coverage.xml');p.write_text(re.sub(r'<source>.*?</source>','<source>/usr/src/microservices/ai-inference</source>',p.read_text()))"
                                     """
                                 }
                             }
@@ -227,7 +231,7 @@ pipeline {
 
 /** Tests + couverture JaCoCo d'un module Java (le parent et medvision-proto sont déjà installés). */
 def buildJava(String module) {
-    bat "%MVN% -pl ${module} clean %JACOCO%:prepare-agent verify %JACOCO%:report"   // clean : jamais de vieux .jar dans target/
+    bat "%MVN% -pl ${module} clean %JACOCO%:prepare-agent verify %JACOCO%:report %JACOCO%:check"   // clean : jamais de vieux .jar ; check : échoue sous 70 % de lignes couvertes
 }
 
 /**

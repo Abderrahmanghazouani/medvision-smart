@@ -8,10 +8,11 @@ import ma.medvision.exam.entity.StatutExamen;
 import ma.medvision.exam.exception.ExamenIntrouvableException;
 import ma.medvision.exam.repository.ExamenRepository;
 import ma.medvision.exam.repository.ExamenSpecifications;
-import ma.medvision.exam.security.AccesRefuseException;
-import ma.medvision.exam.security.Role;
-import ma.medvision.exam.security.Utilisateur;
+import ma.medvision.commons.security.AccesRefuseException;
+import ma.medvision.commons.security.Role;
+import ma.medvision.commons.security.Utilisateur;
 import ma.medvision.exam.storage.StockageImages;
+import org.hibernate.Hibernate;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -23,12 +24,18 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.time.LocalDate;
 import java.time.Year;
+import java.time.ZoneId;
+import java.util.Arrays;
+import java.util.Objects;
 import java.util.HexFormat;
 import java.util.UUID;
 
 /** La logique métier d'exam-image-service. Le contrôleur ne fait que l'appeler. */
 @Service
 public class ExamenService {
+
+    /** Fuseau du projet : l'année de la référence EX-AAAA-… ne dépend pas du fuseau du serveur. */
+    private static final ZoneId FUSEAU = ZoneId.of("Africa/Casablanca");
 
     private final ExamenRepository repository;
     private final StockageImages stockage;
@@ -50,7 +57,7 @@ public class ExamenService {
         ValidateurTeleversement.ImageVerifiee verifiee = validateur.verifierImage(contenu);
         validateur.verifierMetadonnees(dto.metadonnees());
 
-        String reference = "EX-%d-%06d".formatted(Year.now().getValue(), repository.prochainNumero());
+        String reference = "EX-%d-%06d".formatted(Year.now(FUSEAU).getValue(), repository.prochainNumero());
         Examen examen = new Examen(reference, dto.jeuDonnees(), dto.modalite(), creePar);
         examen.setDateExamen(dto.dateExamen());
         examen.setCommentaire(dto.commentaire());
@@ -75,7 +82,7 @@ public class ExamenService {
     @Transactional(readOnly = true)
     public Examen lire(UUID id) {
         Examen examen = repository.findById(id).orElseThrow(() -> new ExamenIntrouvableException(id));
-        examen.getMetadonnees().size();   // charge les métadonnées pendant que la transaction est ouverte
+        Hibernate.initialize(examen.getMetadonnees());   // charge les métadonnées pendant que la transaction est ouverte
         examen.getImage().getLargeur();
         return examen;
     }
@@ -89,6 +96,24 @@ public class ExamenService {
     }
 
     public record ImageLue(Examen examen, String typeMime, byte[] contenu) {
+
+        @Override
+        public boolean equals(Object o) {
+            return o instanceof ImageLue autre
+                    && Objects.equals(examen, autre.examen)
+                    && Objects.equals(typeMime, autre.typeMime)
+                    && Arrays.equals(contenu, autre.contenu);
+        }
+
+        @Override
+        public int hashCode() {
+            return 31 * Objects.hash(examen, typeMime) + Arrays.hashCode(contenu);
+        }
+
+        @Override
+        public String toString() {
+            return "ImageLue[typeMime=" + typeMime + ", contenu=" + (contenu == null ? 0 : contenu.length) + " octets]";
+        }
     }
 
     /**

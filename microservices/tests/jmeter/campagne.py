@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import shutil
 import subprocess
 from collections import Counter
 from pathlib import Path
@@ -60,6 +61,15 @@ def main():
     if not args.verify:
         if not args.properties:
             parser.error("--properties obligatoire")
+        # Arguments venant de la ligne de commande : on n'exécute qu'un vrai JMeter
+        # et on ne passe qu'un fichier .properties existant.
+        jmeter = shutil.which(args.jmeter)
+        if jmeter is None or not Path(jmeter).name.lower().startswith("jmeter"):
+            parser.error("--jmeter doit désigner l'exécutable JMeter")
+        proprietes = Path(args.properties).resolve()
+        if proprietes.suffix != ".properties" or not proprietes.is_file():
+            parser.error("--properties doit être un fichier .properties existant")
+        args.jmeter, args.properties = jmeter, str(proprietes)
         args.out.mkdir(parents=True, exist_ok=False)
     results = []
     for name, (users, ramp, loops) in SCENARIOS.items():

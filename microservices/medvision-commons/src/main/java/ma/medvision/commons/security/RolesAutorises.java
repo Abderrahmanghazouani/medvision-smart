@@ -1,4 +1,4 @@
-package ma.medvision.exam.security;
+package ma.medvision.commons.security;
 
 import java.lang.annotation.ElementType;
 import java.lang.annotation.Retention;

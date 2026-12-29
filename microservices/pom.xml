@@ -25,6 +25,7 @@
     <!-- La liste des projets construits ensemble. Les services seront ajoutés à l'étape 2.3. -->
     <modules>
         <module>medvision-proto</module>
+        <module>medvision-commons</module>
         <module>auth-service</module>
         <module>api-gateway</module>
         <module>mask-review-service</module>
@@ -76,6 +77,12 @@
                 <artifactId>grpc-client-spring-boot-starter</artifactId>
                 <version>${grpc-spring-boot.version}</version>
             </dependency>
+            <!-- Code commun aux services REST (identité X-User-*, contrôle des rôles) -->
+            <dependency>
+                <groupId>ma.medvision</groupId>
+                <artifactId>medvision-commons</artifactId>
+                <version>${project.version}</version>
+            </dependency>
             <!-- Notre propre contrat gRPC, utilisé par exam-image et segmentation -->
             <dependency>
                 <groupId>ma.medvision</groupId>
@@ -84,4 +91,32 @@
             </dependency>
         </dependencies>
     </dependencyManagement>
+
+    <!-- Seuil de couverture appliqué par Jenkins (goal jacoco:check après les tests de chaque module) :
+         le build échoue si moins de 70 % des lignes sont couvertes. Objectif de l'équipe : 75 % et plus. -->
+    <build>
+        <pluginManagement>
+            <plugins>
+                <plugin>
+                    <groupId>org.jacoco</groupId>
+                    <artifactId>jacoco-maven-plugin</artifactId>
+                    <version>0.8.12</version>
+                    <configuration>
+                        <rules>
+                            <rule>
+                                <element>BUNDLE</element>
+                                <limits>
+                                    <limit>
+                                        <counter>LINE</counter>
+                                        <value>COVEREDRATIO</value>
+                                        <minimum>0.70</minimum>
+                                    </limit>
+                                </limits>
+                            </rule>
+                        </rules>
+                    </configuration>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+    </build>
 </project>

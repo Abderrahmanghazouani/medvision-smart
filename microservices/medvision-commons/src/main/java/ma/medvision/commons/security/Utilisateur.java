@@ -1,4 +1,4 @@
-package ma.medvision.review.security;
+package ma.medvision.commons.security;
 
 import java.util.Set;
 import java.util.UUID;

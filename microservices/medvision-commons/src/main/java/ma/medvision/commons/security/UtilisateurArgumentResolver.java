@@ -1,15 +1,14 @@
-package ma.medvision.review.security;
+package ma.medvision.commons.security;
 
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.MethodParameter;
-import org.springframework.stereotype.Component;
 import org.springframework.web.bind.support.WebDataBinderFactory;
 import org.springframework.web.context.request.NativeWebRequest;
 import org.springframework.web.method.support.HandlerMethodArgumentResolver;
 import org.springframework.web.method.support.ModelAndViewContainer;
 
 /** Permet d'écrire « Utilisateur utilisateur » en paramètre d'une méthode de contrôleur. */
-@Component
+
 public class UtilisateurArgumentResolver implements HandlerMethodArgumentResolver {
 
     @Override

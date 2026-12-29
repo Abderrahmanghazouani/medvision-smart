@@ -9,7 +9,9 @@ foreach ($s in $services) {
         try {
             $instances = Invoke-RestMethod "http://localhost:8500/v1/health/service/$($s)?passing=true" -TimeoutSec 5
             $ok = @($instances).Count -gt 0
-        } catch { }
+        } catch {
+            Write-Verbose "$s pas encore joignable : $($_.Exception.Message)"
+        }
         if (-not $ok) { Start-Sleep -Seconds 5 }
     }
     if ($ok) { Write-Host "[OK]    $s : passing dans Consul" }

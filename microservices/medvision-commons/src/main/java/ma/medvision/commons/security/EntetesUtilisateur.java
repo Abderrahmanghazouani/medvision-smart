@@ -1,7 +1,6 @@
-package ma.medvision.review.security;
+package ma.medvision.commons.security;
 
 import jakarta.servlet.http.HttpServletRequest;
-import ma.medvision.review.exception.NonAuthentifieException;
 
 import java.util.Arrays;
 import java.util.EnumSet;

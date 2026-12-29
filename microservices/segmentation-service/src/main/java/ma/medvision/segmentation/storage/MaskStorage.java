@@ -11,10 +11,15 @@ import org.springframework.stereotype.Component;
 @Component
 public class MaskStorage {
     private final MinioClient client; private final String bucket;
+    @org.springframework.beans.factory.annotation.Autowired
     public MaskStorage(org.springframework.core.env.Environment env) {
-        bucket=env.getProperty("minio.bucket", "masks");
-        client=MinioClient.builder().endpoint(env.getProperty("minio.url", "http://localhost:9100"))
-          .credentials(env.getRequiredProperty("minio.user"), env.getRequiredProperty("minio.password")).build();
+        this(MinioClient.builder().endpoint(env.getProperty("minio.url", "http://localhost:9100"))
+          .credentials(env.getRequiredProperty("minio.user"), env.getRequiredProperty("minio.password")).build(),
+          env.getProperty("minio.bucket", "masks"));
+    }
+    /** Client MinIO fourni directement : utilisé par les tests unitaires (client simulé). */
+    MaskStorage(MinioClient client, String bucket) {
+        this.client=client; this.bucket=bucket;
     }
     public void put(String key,byte[] value) throws Exception {
         if(!client.bucketExists(BucketExistsArgs.builder().bucket(bucket).build())) client.makeBucket(MakeBucketArgs.builder().bucket(bucket).build());
