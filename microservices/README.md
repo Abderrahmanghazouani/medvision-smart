@@ -9,11 +9,19 @@ modèles entraînés dans la partie Deep Learning de ce dépôt.
 | Dossier | Contenu |
 |---|---|
 | `docs/sprint1/` | Sprint 1 : architecture microservices (diagramme, fiches, matrice des communications, technologies, justification) |
-| `docs/sprint2/` | Sprint 2 : conception détaillée (BPMN, UML, modèles de données, API, événements) — à venir |
+| `docs/bpmn/`, `docs/uml/`, `docs/latex/` | Sprint 2 : conception détaillée (BPMN, UML, modèles de données, API, événements) |
+| `auth-service/` | Comptes, rôles et jetons JWT |
+| `api-gateway/` | Point d'entrée unique de l'API, vérification du JWT |
+| `exam-image-service/` | Examens et images (REST et gRPC) |
+| `segmentation-service/` | Tâches de segmentation |
+| `mask-review-service/` | Revue des masques par le radiologue |
+| `ai-inference/` | Inférence des modèles (Python / FastAPI) |
+| `frontend/` | Interface web Angular |
+| `medvision-proto/` | Contrat gRPC partagé |
+| `infra/`, `monitoring/`, `docker/`, `scripts/`, `tests/` | Bases PostgreSQL, supervision, images Docker, scripts et tests de charge |
 
-Les dossiers des services (`api-gateway/`, `auth-service/`, `exam-image-service/`,
-`segmentation-service/`, `mask-review-service/`, `ai-inference/`) seront créés au
-démarrage du développement.
+Démarrage avec Docker Compose : voir le [README principal](../README.md#getting-started).
+Déploiement sur Kubernetes : voir [`k8s/README.md`](../k8s/README.md).
 
 ## Livrables d'architecture et de conception (sprints 1 et 2)
 
@@ -24,7 +32,8 @@ démarrage du développement.
 | `docs/architecture_medvision.drawio` | Diagramme d'architecture éditable (draw.io), exports `.png` et `.pdf` |
 | `docs/bpmn/*.bpmn` | Processus métier BPMN 2.0 (P1 téléversement, P2 segmentation, P3 revue), ouvrables dans bpmn.io |
 | `docs/uml/*.puml` | Sources PlantUML : cas d'utilisation, classes, séquences, modèle de données, architecture interne, topologie RabbitMQ |
-| `docs/rapport/` | Sources LaTeX des deux dossiers (`dossier_architecture.tex`, `dossier_conception.tex`, compilation pdfLaTeX) |
+| `docs/latex/` | Sources LaTeX à jour des deux dossiers (`dossier_architecture.tex`, `dossier_conception.tex`, compilation pdfLaTeX) |
+| `docs/rapport/` | Sources LaTeX de la première version (v1.0) des deux dossiers |
 
 ## Méthode de travail
 

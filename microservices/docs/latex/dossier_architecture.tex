@@ -30,6 +30,7 @@ Version & Modifications \\
 \midrule
 v1.0 (déc. 2026) & Version rendue du sprint 1. \\
 v1.1 (20 déc. 2026) & Alignement sur le cours~\cite{cours} avant le développement : appel \code{segmentation} $\rightarrow$ \code{exam-image} en gRPC (ADR-10) ; pipeline Jenkins et SonarQube (ADR-11) ; déploiement Kubernetes (ADR-12, ADR-09 révisé) ; matrice, tableaux des technologies et résilience mis à jour ; répartition du développement (annexe). Les autres décisions sont inchangées, en particulier ADR-03 et BNF-11 (REST/JSON vers \code{ai-inference}). \\
+v1.2 (29 déc. 2026) & Mise en conformité avec le déploiement réalisé : Kubernetes de Docker Desktop à la place de Minikube, un réplica par défaut et montée en charge avec \code{kubectl scale} (ADR-12) ; SonarCloud à la place de SonarQube, images conservées en local sans Docker Hub (ADR-11) ; Angular 22 et Apache JMeter. \\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -409,7 +410,7 @@ api-gateway & point d'entrée, routage, JWT & Spring Cloud Gateway & aucune & to
 \end{tabularx}
 \end{table}
 
-\textbf{Versions retenues.} Java 17 et Spring Boot 3.3, Spring Cloud 2023.0 (Gateway, OpenFeign, Consul, LoadBalancer), Resilience4j 2, Python 3.11 avec FastAPI et PyTorch 2, PostgreSQL 16 avec Flyway, MinIO, RabbitMQ 3.13, Consul 1.18, Prometheus, Alertmanager, Grafana, Zipkin, Docker Compose et Angular 17. Les contrats OpenAPI 3 sont générés par springdoc-openapi et par FastAPI. Depuis la v1.1 : grpc-java avec grpc-spring-boot-starter et Protobuf 3 (ADR-10) ; Jenkins, SonarQube, JaCoCo, Testcontainers et Docker Hub (ADR-11) ; Kubernetes sur Minikube avec kubectl (ADR-12) ; k6 pour les tests de charge.
+\textbf{Versions retenues.} Java 17 et Spring Boot 3.3, Spring Cloud 2023.0 (Gateway, OpenFeign, Consul, LoadBalancer), Resilience4j 2, Python 3.11 avec FastAPI et PyTorch 2, PostgreSQL 16 avec Flyway, MinIO, RabbitMQ 3.13, Consul 1.18, Prometheus, Alertmanager, Grafana, Zipkin, Docker Compose et Angular 22. Les contrats OpenAPI 3 sont générés par springdoc-openapi et par FastAPI. Depuis la v1.1 : grpc-java avec grpc-spring-boot-starter et Protobuf 3 (ADR-10) ; Jenkins, SonarCloud, JaCoCo, Testcontainers, Gitleaks et Trivy (ADR-11) ; Kubernetes intégré à Docker Desktop, avec kubectl (ADR-12) ; Apache JMeter pour les tests de charge.
 
 \textbf{Persistance polyglotte.} PostgreSQL stocke les données structurées, qui demandent contraintes et transactions ; MinIO stocke les images et les masques, trop lourds pour une base relationnelle (BNF-13).
 
@@ -498,7 +499,7 @@ Micrometer Tracing propage le contexte (en-têtes W3C \code{traceparent}) dans l
 
 \section{Intégration et déploiement continus}\label{sec:cicd}
 
-Chaque \code{push} sur GitHub déclenche, par un webhook (exposé avec ngrok en local), une pipeline Jenkins décrite dans un \code{Jenkinsfile} versionné. Elle enchaîne : compilation Maven et tests unitaires (JUnit 5, Mockito) ; tests d'intégration avec Testcontainers (PostgreSQL, RabbitMQ) ; analyse SonarQube avec couverture JaCoCo, la pipeline s'arrêtant si le Quality Gate échoue ; construction des images Docker multi-étapes, étiquetées par version et par commit, puis envoi sur Docker Hub ; déploiement. Docker Compose sert au poste de développement ; Kubernetes (Minikube) sert au déploiement de démonstration, avec un \code{Deployment} et un \code{Service} par microservice, deux réplicas pour \code{api-gateway} et \code{segmentation-service}, et des sondes de vivacité et de disponibilité branchées sur Actuator (ADR-11, ADR-12).
+Chaque \code{push} sur GitHub déclenche, par un webhook (exposé avec ngrok en local), une pipeline Jenkins décrite dans un \code{Jenkinsfile} versionné. Elle enchaîne : recherche de secrets avec Gitleaks ; pour chaque service, compilation, tests unitaires (JUnit 5, Mockito, pytest) et tests d'intégration avec Testcontainers (PostgreSQL, RabbitMQ), couverture JaCoCo des services Java, construction de l'image Docker, analyse de ses vulnérabilités avec Trivy, puis déploiement avec Docker Compose ; analyse du code par SonarCloud, dont le Quality Gate est consulté sur le tableau de bord sans bloquer la pipeline ; tests, construction et déploiement de l'application Angular ; vérification finale des services dans Consul et par la Gateway. Les images restent sur le poste local, sans envoi vers un registre. Docker Compose sert aussi au poste de développement ; Kubernetes (cluster local de Docker Desktop) sert au déploiement de démonstration, avec un \code{Deployment} et un \code{Service} par microservice, un réplica par défaut, une montée en charge démontrée avec \code{kubectl scale} (deux réplicas de \code{ai-inference}), et des sondes de vivacité et de disponibilité branchées sur Actuator (ADR-11, ADR-12).
 
 \section{Conclusion}
 
@@ -534,8 +535,8 @@ ADR-07 & Gateway et JWT signés en RS256 & Vérification locale par clé publiqu
 ADR-08 & Supervision dès la conception & Prometheus, Grafana, Alertmanager, Zipkin et identifiant de corrélation pour localiser rapidement un incident. Quatre composants d'infrastructure en plus. \emph{(BNF-07, BNF-08)} \\
 ADR-09 & Docker Compose pour le développement & Démarrage en une commande, environnement identique pour l'équipe. \emph{Révisé en v1.1 :} le déploiement de démonstration passe sur Kubernetes avec les mêmes images (ADR-12). \emph{(BNF-12)} \\
 ADR-10 & gRPC pour \code{segmentation} $\rightarrow$ \code{exam-image} & Appel Java vers Java qui transporte une image : Protobuf la transmet en octets, avec un contrat typé et du code généré. Écartés : REST/JSON (image en base64, environ 33~\% plus lourde, contrat moins strict) et gRPC aussi vers \code{ai-inference} (refusé pour conserver ADR-03 et BNF-11, et éviter gRPC entre Java et Python). Un contrat \code{image.proto} à maintenir ; le reste des échanges ne change pas. \emph{(BNF-03, BNF-11)} \\
-ADR-11 & Pipeline Jenkins avec SonarQube & Compilation, tests, Quality Gate SonarQube, images Docker et déploiement à chaque \code{push}. Écartés : GitHub Actions (non vu en cours) et un déploiement manuel (erreurs et oublis). Un serveur Jenkins et un SonarQube à faire tourner localement. \emph{(BNF-12)} \\
-ADR-12 & Kubernetes pour le déploiement & \code{Deployment} et \code{Service} par microservice, plusieurs réplicas et redémarrage automatique. Écarté : Docker Compose seul, qui ne gère ni la répartition ni l'auto-réparation. Kubernetes est limité au déploiement de démonstration (Minikube) ; le poste de développement reste sous Docker Compose. \emph{(BNF-04, BNF-12)} \\
+ADR-11 & Pipeline Jenkins avec SonarCloud & Compilation, tests, analyse SonarCloud (Quality Gate non bloquant), images Docker et déploiement à chaque \code{push}. Écartés : GitHub Actions (non vu en cours) et un déploiement manuel (erreurs et oublis). Un serveur Jenkins à faire tourner localement ; SonarCloud est un service en ligne. \emph{(BNF-12)} \\
+ADR-12 & Kubernetes pour le déploiement & \code{Deployment} et \code{Service} par microservice, plusieurs réplicas et redémarrage automatique. Écarté : Docker Compose seul, qui ne gère ni la répartition ni l'auto-réparation. Kubernetes est limité au déploiement de démonstration (Docker Desktop) ; le poste de développement reste sous Docker Compose. \emph{(BNF-04, BNF-12)} \\
 \end{longtable}}
 
 \section{Conclusion}
@@ -555,7 +556,7 @@ L'architecture proposée répond aux exigences du sujet avec un nombre de servic
 \begin{itemize}
 \item \textbf{Sprint 2 :} détailler l'architecture --- processus BPMN, diagrammes UML, modèle de données, contrats d'API et d'événements~\cite{conception}.
 \item \textbf{Réalisation :} démarrer par l'infrastructure (\code{docker-compose.yml}), puis \code{auth-service} et la Gateway, dont dépendent tous les autres services.
-\item \textbf{Évolutions :} registre de modèles (MLflow), TLS entre services (y compris pour gRPC) et passage de Minikube à un cluster Kubernetes réel.
+\item \textbf{Évolutions :} registre de modèles (MLflow), TLS entre services (y compris pour gRPC) et passage du cluster local de Docker Desktop à un cluster Kubernetes réel.
 \end{itemize}
 
 % =====================================================================
@@ -602,7 +603,7 @@ Le diagramme d'architecture est fourni au format modifiable (\code{architecture\
 Membre & Contribution \\
 \midrule
 Abderrahman Ghazouani & besoins et acteurs, domaines et découpage, fiche \code{ai-inference}, diagramme d'architecture, décisions d'architecture, assemblage du dossier \\
-Hibatallah Hamrani & fiches \code{exam-image-service}, \code{mask-review-service} et \code{auth-service}, technologies et bases de données, stratégie de sécurité \\
+Hibatalah Hamrani & fiches \code{exam-image-service}, \code{mask-review-service} et \code{auth-service}, technologies et bases de données, stratégie de sécurité \\
 Mohammed Anas Latifi & fiche \code{segmentation-service}, matrice des communications, infrastructure (Gateway, Consul), résilience, supervision et traçage \\
 \bottomrule
 \end{tabularx}
@@ -616,7 +617,7 @@ Mohammed Anas Latifi & fiche \code{segmentation-service}, matrice des communicat
 Membre & Services développés \\
 \midrule
 Abderrahman Ghazouani & \code{api-gateway}, \code{auth-service} ; squelette commun et pipeline Jenkins \\
-Hibatallah Hamrani & \code{exam-image-service} (dont le serveur gRPC), \code{mask-review-service} (dont \code{@Version}) \\
+Hibatalah Hamrani & \code{exam-image-service} (dont le serveur gRPC), \code{mask-review-service} (dont \code{@Version}) \\
 Mohammed Anas Latifi & \code{segmentation-service} (client gRPC, Resilience4j), \code{ai-inference} \\
 \bottomrule
 \end{tabularx}
