@@ -109,7 +109,7 @@ Test réalisé les 28 et 29 décembre 2026 sur Docker Desktop (kubeadm, Kubernet
 
 ![Pods, services et passage à 2 replicas](../docs/images/k8s-pods-services-scale.png)
 
-*Tous les pods sont `READY 1/1`, les services sont exposés, et `ai-inference` tourne avec 2 replicas.*
+*Tous les pods sont `READY 1/1`. Seuls le frontend (30300) et la Gateway (30080) sont exposés en `NodePort`, les autres services restent internes (`ClusterIP`). `ai-inference` tourne avec 2 replicas.*
 
 ![Application MedVision servie par Kubernetes](../docs/images/k8s-application.png)
 
